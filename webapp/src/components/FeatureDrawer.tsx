@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { MATCH } from '../engine/search';
 import { writeSpectrum } from '../engine/spectra-io';
-import { ACTION, GRADE_D } from '../engine/types';
 import { useDb } from '../lib/db';
 import {
-  compare, featureIndex, getPlaylist, peaksFor, peakText, precursorOf, qualityOf, refKey, spectraOf, spectrumId, spectrumLabels,
-  standardsOf, stepTo, type RowResult, type SpectrumRef,
+  featureIndex, getPlaylist, peaksFor, peakText, precursorOf, refKey, spectraOf, spectrumLabels,
+  stepTo, type SpectrumRef,
 } from '../lib/features';
 import { copyText, saveFile, useFlash } from '../lib/files';
-import { cosineText, fixed, fold, formulaOf, nameOf, percent } from '../lib/format';
+import { fold, formulaOf, nameOf } from '../lib/format';
 import {
-  BLANKS, CONTAINERS, ELUTION, GRADES, INSTRUMENTS, LEVELS, MS1_ADVICE, PAPER, paperNumber, REASON_TEXT, sourceLabel, TYPES, unitLabel, VERDICT,
+  BLANKS, CONTAINERS, ELUTION, GRADES, INSTRUMENTS, LEVELS, PAPER, paperNumber, sourceLabel, unitLabel,
 } from '../lib/labels';
 import { closeParam, href, setParam, useRoute } from '../lib/router';
 import { hasSelection } from './DataTable';
@@ -25,7 +23,7 @@ const close = () => closeParam('feature');
 /** Details of one entry. Open whenever the address contains ?feature=ID */
 export function FeatureDrawer() {
   const db = useDb();
-  const { page, params } = useRoute();
+  const { params } = useRoute();
   const id = params.get('feature');
   const feat = id ? featureIndex(db, id) : -1;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -103,7 +101,7 @@ export function FeatureDrawer() {
             <IconButton label="Close" icon="close" onClick={close} />
           </header>
           <div className="drawer-body" ref={body} tabIndex={-1}>
-            {feat >= 0 ? <Detail key={feat} feat={feat} row={page === 'screen' ? list.rows?.[at] : undefined} /> : <Empty icon="search" title={`${id} is not in this version.`} />}
+            {feat >= 0 ? <Detail key={feat} feat={feat} /> : <Empty icon="search" title={`${id} is not in this version.`} />}
           </div>
         </div>
       )}
@@ -111,8 +109,7 @@ export function FeatureDrawer() {
   );
 }
 
-/** `row`: the entry was opened from a screened table, so its result is shown and not the general advice */
-function Detail({ feat, row }: { feat: number; row?: RowResult }) {
+function Detail({ feat }: { feat: number }) {
   const db = useDb();
   const { comp, strings, vocab, structures } = db;
   const f = db.feat;
@@ -120,10 +117,6 @@ function Detail({ feat, row }: { feat: number; row?: RowResult }) {
   const full = strings[comp.name[c]];
   const short = nameOf(db, feat);
   const structure = comp.structure[c];
-  const type = TYPES[f.action[feat]];
-  const lipid = f.action[feat] === ACTION.lipid;
-  const weak = f.grade[feat] === GRADE_D && !lipid;
-  const verdict = row && VERDICT[row.verdict];
   const level = LEVELS[f.level[feat]];
   const grade = GRADES[f.grade[feat]];
   const spectra = useMemo(() => spectraOf(db, feat), [db, feat]);
@@ -135,38 +128,37 @@ function Detail({ feat, row }: { feat: number; row?: RowResult }) {
   return (
     <>
       <div className="detail-head">
-        <h2>{short || <span className="muted">Unknown</span>}</h2>
-        {full && full !== short && <p className="muted detail-full">{full}</p>}
+        <div className="detail-head-row">
+          <div className="detail-titles">
+            <h2>{short || <span className="muted">Unknown</span>}</h2>
+            {full && full !== short && <p className="muted detail-full">{full}</p>}
+          </div>
+          <Menu
+            label={linked ? 'Link copied' : 'Export'}
+            icon={linked ? 'check' : 'download'}
+            items={[
+              ...(spectra.length
+                ? [
+                    { label: 'Spectra', hint: 'MSP', onSelect: () => exportSpectra('msp') },
+                    { label: 'Spectra', hint: 'MGF', onSelect: () => exportSpectra('mgf') },
+                  ]
+                : []),
+              {
+                label: 'Copy link',
+                onSelect: async () => {
+                  await copyText(new URL(href('database', { feature: f.id[feat] }), document.baseURI).href);
+                  flash();
+                },
+              },
+            ]}
+          />
+        </div>
         <div className="badges">
           <TypeBadge action={f.action[feat]} />
           <Tip focusable text={level.help}><Badge>{level.label}</Badge></Tip>
           <Tip focusable text={grade.help}><Badge>Grade {grade.label}</Badge></Tip>
           {comp.family[c] === 1 && <Tip focusable text="One name for many related entries. The exact structure is open."><Badge>Family name</Badge></Tip>}
         </div>
-      </div>
-
-      <div className={cx('verdict-line', `tone-${verdict?.tone ?? (lipid ? 'amber' : 'plain')}`)}>
-        <Icon name={verdict?.icon ?? (lipid ? 'flag' : 'info')} size={18} />
-        <span>{verdict ? `${verdict.label}. ${REASON_TEXT[row.reason]}.` : weak ? MS1_ADVICE : type.advice}</span>
-        <Menu
-          label={linked ? 'Link copied' : 'Export'}
-          icon={linked ? 'check' : 'download'}
-          items={[
-            ...(spectra.length
-              ? [
-                  { label: 'Spectra', hint: 'MSP', onSelect: () => exportSpectra('msp') },
-                  { label: 'Spectra', hint: 'MGF', onSelect: () => exportSpectra('mgf') },
-                ]
-              : []),
-            {
-              label: 'Copy link',
-              onSelect: async () => {
-                await copyText(new URL(href('database', { feature: f.id[feat] }), document.baseURI).href);
-                flash();
-              },
-            },
-          ]}
-        />
       </div>
 
       <div className={cx('facts-grid', structure < 0 && 'no-structure')}>
@@ -177,7 +169,6 @@ function Detail({ feat, row }: { feat: number; row?: RowResult }) {
         )}
         <dl className="facts">
           <div><dt>m/z</dt><dd className="num strong">{f.mz[feat].toFixed(4)}</dd></div>
-          <div><dt>Reference RT</dt><dd className="num strong">{fixed(f.rt[feat], 2)} min</dd></div>
           <div><dt>Adduct</dt><dd>{vocab.adducts[f.adduct[feat]]}</dd></div>
           <div><dt>Formula</dt><dd><Formula>{strings[comp.formula[c]]}</Formula></dd></div>
           <div><dt>Class</dt><dd>{vocab.categories[comp.cat[c]].label}</dd></div>
@@ -203,26 +194,19 @@ function Detail({ feat, row }: { feat: number; row?: RowResult }) {
         </dl>
       </div>
 
-      <Spectra feat={feat} spectra={spectra} />
+      <Spectra spectra={spectra} />
       <Containers feat={feat} />
-      <RetentionTimes feat={feat} />
       <Related feat={feat} />
       <Note feat={feat} />
     </>
   );
 }
 
-function Spectra({ feat, spectra }: { feat: number; spectra: SpectrumRef[] }) {
+function Spectra({ spectra }: { spectra: SpectrumRef[] }) {
   const db = useDb();
-  const standards = useMemo(() => standardsOf(db, feat), [db, feat]);
-  const labels = useMemo(() => spectrumLabels(db, [...spectra, ...standards]), [db, spectra, standards]);
+  const labels = useMemo(() => spectrumLabels(db, spectra), [db, spectra]);
   const label = (s: SpectrumRef) => labels.get(refKey(s))!;
   const [shown, setShown] = useState(0);
-  // first choice for the comparison: a standard, then another instrument
-  const [other, setOther] = useState<string>(() => {
-    const best = standards[0] ?? spectra.find((s) => db.spec.inst[s.index] !== db.spec.inst[spectra[0]?.index]);
-    return best ? refKey(best) : '';
-  });
 
   if (!spectra.length) {
     return (
@@ -234,62 +218,21 @@ function Spectra({ feat, spectra }: { feat: number; spectra: SpectrumRef[] }) {
   }
 
   const a = spectra[Math.min(shown, spectra.length - 1)];
-  const choices = [...spectra.filter((s) => s !== a), ...standards];
-  const b = choices.find((s) => refKey(s) === other);
   const pa = peaksFor(db, a);
-  const pb = b && peaksFor(db, b);
-  const cmp = b && pb ? compare(pa, precursorOf(db, a), pb, precursorOf(db, b), 50) : null;
-  const purity = db.spec.purity[a.index];
 
   return (
     <section>
-      <div className="section-head">
-        <h3>MS/MS</h3>
-        <span className="spacer" />
-        {cmp && (
-          <span className="num scores">
-            Cosine <strong>{cosineText(cmp.cosine)}</strong>
-            <Help>1 = identical, 0 = nothing in common. {MATCH.toFixed(2)} or more counts as a match.</Help>
-          </span>
-        )}
-      </div>
+      <h3>MS/MS</h3>
       <div className="plot-controls">
         <Select
           label="Spectrum"
           value={shown}
-          onChange={(i) => {
-            // the compared spectrum moves to the top: swap the two
-            if (refKey(spectra[i]) === other) setOther(refKey(a));
-            setShown(i);
-          }}
+          onChange={setShown}
           options={spectra.map((s, i) => ({ value: i, label: label(s) }))}
         />
-        {choices.length > 0 && (
-          <>
-            <span className="muted">vs</span>
-            <Select
-              label="Compare with"
-              value={b ? other : ''}
-              onChange={setOther}
-              options={[{ value: '', label: 'No comparison' }, ...choices.map((s) => ({ value: refKey(s), label: label(s) }))]}
-            />
-          </>
-        )}
-      </div>
-      <SpectrumPlot
-        top={{ peaks: pa, label: b && label(a), compared: cmp?.a }}
-        bottom={b && pb ? { peaks: pb, label: label(b), compared: cmp?.b } : undefined}
-        precursor={precursorOf(db, a)}
-      />
-      <div className="plot-meta">
-        {db.spec.conflict[a.index] > 0 && <span className="caution"><Icon name="warn" size={14} /> Differs from another platform</span>}
-        <span>{qualityOf(db, a)}</span>
-        {Number.isFinite(purity) && <span>Purity {percent(purity, 1)}</span>}
-        <span className="num">{pa.mz.length} peaks</span>
-        <span className="mono">{spectrumId(db, a)}</span>
-        <span className="spacer" />
         <CopyButton label="Copy peaks" text={() => peakText(pa)} />
       </div>
+      <SpectrumPlot top={{ peaks: pa, label: label(a) }} precursor={precursorOf(db, a)} />
     </section>
   );
 }
@@ -332,37 +275,6 @@ function Containers({ feat }: { feat: number }) {
   );
 }
 
-function RetentionTimes({ feat }: { feat: number }) {
-  const f = useDb().feat;
-  const predicted = (code: number) => code >= 2;
-  const items = [
-    { label: 'Reference', rt: f.rt[feat] },
-    { label: 'Bruker maXis II', rt: f.rtB[feat] },
-    { label: 'Q Exactive HF', rt: f.rtQ[feat] },
-    { label: 'Agilent 6546', rt: f.rtA[feat], predicted: predicted(f.rtAs[feat]) },
-    { label: 'Exploris 240', rt: f.rtE[feat], predicted: predicted(f.rtEs[feat]) },
-  ].filter((x) => Number.isFinite(x.rt));
-  return (
-    <section>
-      <h3>
-        RT per platform (min) <Help>Two LC batches were run on the Exploris 240. Use the reference RT to compare entries.</Help>
-      </h3>
-      <ul className="rt-list num">
-        {items.map((x) => (
-          <li key={x.label}>
-            <span className="muted">{x.label}</span>
-            <strong>
-              {x.predicted && '≈ '}
-              {x.rt.toFixed(2)}
-            </strong>
-            {x.predicted && <small className="muted">Predicted</small>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** Other ions of the compound, and other members of its homologue series. */
 function Related({ feat }: { feat: number }) {
   const db = useDb();
@@ -392,7 +304,6 @@ function Related({ feat }: { feat: number }) {
           <tr>
             <th>{first}</th>
             <th className="is-num">m/z</th>
-            <th className="is-num">RT</th>
           </tr>
         </thead>
         <tbody>
@@ -410,7 +321,6 @@ function Related({ feat }: { feat: number }) {
             >
               <td>{cell(i)}</td>
               <td className="is-num">{f.mz[i].toFixed(4)}</td>
-              <td className="is-num">{fixed(f.rt[i], 2)}</td>
             </tr>
           ))}
         </tbody>

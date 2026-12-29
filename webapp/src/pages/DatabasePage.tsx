@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PagedTable, type Column } from '../components/DataTable';
 import { ContainerMarks, FeatureName, Formula, TypeBadge } from '../components/FeatureParts';
 import { Icon } from '../components/Icon';
-import { Button, Checkbox, cx, Empty, Help, IconButton, Menu, MultiSelect, PageHeader, Select } from '../components/ui';
+import { Button, Checkbox, Empty, Help, IconButton, Menu, MultiSelect, PageHeader, Select } from '../components/ui';
 import { call } from '../engine/client';
 import { useDb } from '../lib/db';
 import { openFeature } from '../lib/features';
@@ -40,18 +40,13 @@ export function DatabasePage() {
 
   const slow = useDeferredValue(filters);
   const query = useMemo(() => parseQuery(slow.q, slow.ppm), [slow.q, slow.ppm]);
-  const { rows, perType } = useMemo(() => filterFeatures(db, slow), [db, slow]);
+  const { rows } = useMemo(() => filterFeatures(db, slow), [db, slow]);
   const sorted = useMemo(() => sortFeatures(db, rows, sort, query), [db, rows, sort, query]);
 
-  const total = perType.reduce((a, b) => a + b, 0);
   const hasGradeD = filters.grades.includes(GRADE_D);
   const extra = [filters.grades.length > 0, filters.platforms.length > 0, filters.elution >= 0].filter(Boolean).length;
   const filtered = JSON.stringify(filters) !== JSON.stringify(searchOnly(filters));
   const reset = () => setFilters(searchOnly(filters));
-  const toggleType = (t: number) => {
-    const next = filters.types.includes(t) ? filters.types.filter((x) => x !== t) : [...filters.types, t];
-    set({ types: next.length === TYPE_ORDER.length ? [] : next });
-  };
   const withSpectra = useMemo(() => sorted.some((f) => feat.grade[f] !== GRADE_D), [sorted, feat]);
 
   /** Nothing is listed: is the entry only hidden, or not in the database? */
@@ -128,6 +123,13 @@ export function DatabasePage() {
           ]}
         />
         <MultiSelect
+          label="Type"
+          placeholder="All types"
+          values={filters.types}
+          onChange={(types) => set({ types })}
+          options={TYPE_ORDER.map((t) => ({ value: t, label: TYPES[t].label, hint: TYPES[t].help }))}
+        />
+        <MultiSelect
           label="Class"
           placeholder="All classes"
           values={filters.cats}
@@ -168,13 +170,6 @@ export function DatabasePage() {
             options={[{ ...any, label: 'All elution types' }, ...ELUTION.map((l, i) => ({ value: i, label: l }))]} />
         </div>
       )}
-
-      <div className="chips type-bar" role="group" aria-label="Type">
-        <TypeChip label="All" count={total} on={filters.types.length === 0} onClick={() => set({ types: [] })} />
-        {TYPE_ORDER.map((t) => (
-          <TypeChip key={t} label={TYPES[t].label} color={TYPES[t].color} count={perType[t]} on={filters.types.includes(t)} help={TYPES[t].help} onClick={() => toggleType(t)} />
-        ))}
-      </div>
 
       <div className="list-head">
         <p className="list-count" role="status">
@@ -221,15 +216,5 @@ export function DatabasePage() {
         />
       )}
     </>
-  );
-}
-
-function TypeChip({ label, count, color, on, onClick, help }: { label: string; count: number; color?: string; on: boolean; onClick: () => void; help?: string }) {
-  return (
-    <button type="button" aria-pressed={on} title={help} className={cx('chip', on && 'is-on')} onClick={onClick}>
-      {color && <i className="dot" style={{ background: `var(${color})` }} />}
-      {label}
-      <span className="num">{int(count)}</span>
-    </button>
   );
 }

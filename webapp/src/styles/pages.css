@@ -227,8 +227,24 @@ html:has(dialog[open]) .app {
   margin-bottom: 9px;
 }
 
-.drawer-body .section-head h3 {
-  margin: 0;
+.detail-head {
+  margin-bottom: 20px;
+}
+
+.detail-head-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+
+.detail-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail-head-row .menu {
+  flex: none;
+  margin-left: auto;
 }
 
 .detail-head h2 {
@@ -248,35 +264,6 @@ html:has(dialog[open]) .app {
   flex-wrap: wrap;
   gap: 7px;
   margin-top: 12px;
-}
-
-.verdict-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 18px 0;
-  padding: 7px 8px 7px 14px;
-  border-radius: 10px;
-  font-weight: 500;
-  color: var(--ink-2);
-  background: var(--soft);
-}
-
-.verdict-line > svg {
-  color: var(--accent);
-}
-
-.verdict-line .menu {
-  margin-left: auto;
-}
-
-.verdict-line.tone-amber {
-  color: var(--amber-ink);
-  background: var(--amber-bg);
-}
-
-.verdict-line.tone-amber > svg {
-  color: var(--amber);
 }
 
 .facts-grid {
@@ -351,16 +338,6 @@ html:has(dialog[open]) .app {
   min-width: 0;
 }
 
-.plot-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 16px;
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-
 .caution {
   display: inline-flex;
   align-items: center;
@@ -370,35 +347,6 @@ html:has(dialog[open]) .app {
 
 .yes {
   color: var(--accent);
-}
-
-.rt-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--line);
-  overflow: hidden;
-}
-
-.rt-list li {
-  display: grid;
-  flex: 1 1 112px;
-  align-content: start;
-  padding: 10px 13px;
-  background: var(--panel);
-}
-
-.rt-list span,
-.rt-list small {
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.rt-list strong {
-  font-size: 15px;
-  font-weight: 600;
 }
 
 .fold {
@@ -933,14 +881,6 @@ fieldset {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .plot-controls {
-    flex-wrap: wrap;
-  }
-
-  .plot-controls .select {
-    flex: 1 1 100%;
-  }
-
   .summary-bar {
     flex-wrap: wrap;
     padding: 14px;
@@ -1099,6 +1039,14 @@ fieldset {
 
   .save-row .btn {
     flex: 1 1 auto;
+  }
+
+  .detail-head-row {
+    flex-wrap: wrap;
+  }
+
+  .detail-titles {
+    flex: 1 1 160px;
   }
 }
 
