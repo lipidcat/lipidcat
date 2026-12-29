@@ -52,3 +52,11 @@ jobs:
       - name: Typecheck and build static web app
         working-directory: webapp
         run: npm run build
+
+      - name: Upload static web app bundle
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: webapp-dist
+          path: webapp/dist
+          retention-days: 7
