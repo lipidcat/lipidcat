@@ -4,6 +4,36 @@
   box-sizing: border-box;
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--line-strong);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 html {
   -webkit-text-size-adjust: 100%;
 }
@@ -62,6 +92,11 @@ textarea {
   font: inherit;
   color: inherit;
   letter-spacing: inherit;
+}
+
+input,
+textarea {
+  caret-color: var(--accent);
 }
 
 button {
@@ -136,6 +171,13 @@ svg {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
   }
 }
 

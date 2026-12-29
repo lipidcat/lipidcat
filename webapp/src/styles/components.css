@@ -475,29 +475,44 @@ textarea::placeholder {
   color: var(--muted);
 }
 
-.select select {
+.select {
+  justify-content: space-between;
+  gap: 8px;
   width: 100%;
-  height: 100%;
-  padding: 0 32px 0 12px;
-  border: 0;
-  border-radius: inherit;
-  background: none;
-  appearance: none;
-  outline: none;
+  padding: 0 10px 0 12px;
+  text-align: left;
   cursor: pointer;
+}
+
+.select:focus-visible,
+.select.is-open {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.select-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.select option {
-  color: var(--ink);
-  background: var(--panel);
-}
-
-.select svg {
-  position: absolute;
-  right: 10px;
+.select-caret {
+  flex: none;
   color: var(--muted);
-  pointer-events: none;
+  transition: transform 0.16s var(--ease), color 0.15s;
+}
+
+.select.is-open .select-caret {
+  color: var(--accent-ink);
+  transform: rotate(180deg);
 }
 
 .select.is-active {
@@ -505,6 +520,75 @@ textarea::placeholder {
   color: var(--accent-ink);
   background: var(--accent-bg);
   font-weight: 500;
+}
+
+.select.is-active .select-caret {
+  color: var(--accent-ink);
+}
+
+.select-list {
+  position: fixed;
+  z-index: 90;
+  display: grid;
+  gap: 2px;
+  padding: 5px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.14s var(--ease);
+}
+
+.select-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  font-size: 13.5px;
+  line-height: 19px;
+  color: var(--ink-2);
+  background: none;
+  text-align: left;
+  transition: background 0.1s, color 0.1s;
+}
+
+.select-opt:hover,
+.select-opt.is-cursor {
+  color: var(--accent-ink);
+  background: var(--accent-bg);
+}
+
+.select-opt.is-selected {
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+
+.select-opt-text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.select-opt-text > span {
+  overflow-wrap: anywhere;
+}
+
+.select-opt-text small {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.select-check {
+  flex: none;
+  color: var(--accent);
 }
 
 .segmented {
@@ -874,6 +958,18 @@ textarea::placeholder {
 
 .menu-caret {
   color: var(--muted);
+  transition: transform 0.16s var(--ease), color 0.15s;
+}
+
+.menu .btn[aria-expanded='true'] {
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+
+.menu .btn[aria-expanded='true'] .menu-caret {
+  color: var(--accent-ink);
+  transform: rotate(180deg);
 }
 
 .menu-list {
@@ -881,7 +977,9 @@ textarea::placeholder {
   right: 0;
   top: calc(100% + 6px);
   z-index: 30;
-  min-width: 168px;
+  display: grid;
+  gap: 2px;
+  min-width: 172px;
   padding: 5px;
   scroll-margin: 8px;
   border: 1px solid var(--line);
@@ -890,7 +988,7 @@ textarea::placeholder {
   font-weight: 400;
   background: var(--panel);
   box-shadow: var(--shadow-pop);
-  animation: fade-in 0.12s;
+  animation: pop-in 0.14s var(--ease);
 }
 
 .menu-list button {
@@ -898,11 +996,13 @@ textarea::placeholder {
   justify-content: space-between;
   gap: 20px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 7px 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
+  font-size: 13.5px;
   background: none;
   text-align: left;
+  transition: background 0.1s, color 0.1s;
 }
 
 .menu-list button:hover,

@@ -1101,6 +1101,8 @@ fieldset {
   .segmented label.is-on,
   .result-tab.is-on,
   .chip.is-on,
+  .select-opt.is-selected,
+  .select-opt.is-cursor,
   .table tr.is-selected,
   .themes button[aria-pressed='true'] {
     outline: 2px solid Highlight;

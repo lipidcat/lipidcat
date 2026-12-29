@@ -117,7 +117,7 @@ export function DatabasePage() {
         <Select label="Class" active={filters.cat >= 0} value={filters.cat} onChange={(cat) => set({ cat })}
           options={[{ ...any, label: 'All classes' }, ...vocab.categories.map((c, i) => ({ value: i, label: c.label }))]} />
         <Select label="Annotation level" active={filters.level >= 0} value={filters.level} onChange={(level) => set({ level })}
-          options={[{ ...any, label: 'All levels' }, ...LEVELS.map((l, i) => ({ value: i, label: `${l.label} · ${l.help}` }))]} />
+          options={[{ ...any, label: 'All levels' }, ...LEVELS.map((l, i) => ({ value: i, label: l.label, hint: l.help }))]} />
         <Select label="Polarity" active={filters.pol >= 0} value={filters.pol} onChange={(pol) => set({ pol })}
           options={[{ ...any, label: 'Both polarities' }, { value: 0, label: 'Positive' }, { value: 1, label: 'Negative' }]} />
         <Button variant="ghost" icon="sliders" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -128,7 +128,7 @@ export function DatabasePage() {
       {more && (
         <div className="filter-row is-extra">
           <Select label="Grade" active={filters.grade >= 0} value={filters.grade} onChange={(grade) => set({ grade })}
-            options={[{ ...any, label: 'All grades' }, ...GRADES.map((g, i) => ({ value: i, label: `Grade ${g.label} · ${g.help}` }))]} />
+            options={[{ ...any, label: 'All grades' }, ...GRADES.map((g, i) => ({ value: i, label: `Grade ${g.label}`, hint: g.help }))]} />
           <Select label="Platform" active={filters.platform >= 0} value={filters.platform} onChange={(platform) => set({ platform })}
             options={[{ ...any, label: 'All platforms' }, ...vocab.instruments.map((p, i) => ({ value: i, label: INSTRUMENTS[p] }))]} />
           <Select label="Elution" active={filters.elution >= 0} value={filters.elution} onChange={(elution) => set({ elution })}

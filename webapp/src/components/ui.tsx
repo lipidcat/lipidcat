@@ -7,7 +7,9 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type InputHTMLAttributes,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
@@ -269,23 +271,180 @@ export function Select<T extends string | number>({ value, options, onChange, la
   disabled?: boolean;
 }) {
   const id = useFieldId();
+  const listId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const typeBuf = useRef({ text: '', at: 0 });
+  const [open, setOpen] = useState(false);
+  const [cursor, setCursor] = useState(-1);
+  const [pos, setPos] = useState<CSSProperties | null>(null);
+
+  const selectedIndex = Math.max(0, options.findIndex((o) => o.value === value));
+  const selected = options[selectedIndex];
+
+  const openList = (initial?: number) => {
+    if (disabled || !options.length) return;
+    setCursor(initial ?? selectedIndex);
+    setOpen(true);
+  };
+
+  const closeList = (restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const choose = (i: number) => {
+    const opt = options[i];
+    if (opt) onChange(opt.value);
+    closeList(true);
+  };
+
+  useLayoutEffect(() => {
+    if (!open || !triggerRef.current) return;
+    const place = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const minW = Math.min(Math.max(rect.width, 168), vw - 16);
+      const maxW = Math.min(Math.max(rect.width + 88, 280), vw - 16);
+      const below = vh - rect.bottom - 12;
+      const above = rect.top - 12;
+      const flip = below < 180 && above > below;
+      const maxH = Math.min(300, Math.max(120, flip ? above : below));
+      const left = Math.min(Math.max(8, rect.left), Math.max(8, vw - minW - 8));
+      setPos(
+        flip
+          ? { left, bottom: vh - rect.top + 6, minWidth: minW, maxWidth: maxW, maxHeight: maxH }
+          : { left, top: rect.bottom + 6, minWidth: minW, maxWidth: maxW, maxHeight: maxH },
+      );
+    };
+    place();
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && listRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [open, options.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      const target = e.target as Node;
+      if (triggerRef.current?.contains(target) || listRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeList(true);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', onEsc, true);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', onEsc, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || cursor < 0) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${cursor}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [open, cursor]);
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled || !options.length) return;
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openList(selectedIndex);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setCursor((c) => (c + 1) % options.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setCursor((c) => (c - 1 + options.length) % options.length);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setCursor(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setCursor(options.length - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (cursor >= 0) choose(cursor);
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const now = Date.now();
+      const next = now - typeBuf.current.at < 600 ? typeBuf.current.text + e.key.toLowerCase() : e.key.toLowerCase();
+      typeBuf.current = { text: next, at: now };
+      const hit = options.findIndex((o) => o.label.toLowerCase().startsWith(next));
+      if (hit >= 0) setCursor(hit);
+    }
+  };
+
   return (
-    <span className={cx('select', active && 'is-active')}>
-      <select
+    <>
+      <button
+        ref={triggerRef}
         id={id}
+        type="button"
+        role="combobox"
         aria-label={label}
-        value={String(value)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && cursor >= 0 ? `${listId}-${cursor}` : undefined}
         disabled={disabled}
-        onChange={(e) => onChange(options[e.target.selectedIndex].value)}
+        className={cx('select', active && 'is-active', open && 'is-open')}
+        onClick={() => (open ? closeList() : openList())}
+        onKeyDown={handleKeyDown}
       >
-        {options.map((o) => (
-          <option key={String(o.value)} value={String(o.value)}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="down" size={15} />
-    </span>
+        <span className="select-value">{selected?.label ?? ''}</span>
+        <Icon name="down" size={15} className="select-caret" />
+      </button>
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={listRef} id={listId} role="listbox" aria-label={label} className="select-list" style={pos}>
+            {options.map((o, i) => {
+              const isSelected = o.value === value;
+              return (
+                <button
+                  key={String(o.value)}
+                  id={`${listId}-${i}`}
+                  data-idx={i}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  className={cx('select-opt', isSelected && 'is-selected', cursor === i && 'is-cursor')}
+                  onPointerEnter={() => setCursor(i)}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => choose(i)}
+                >
+                  <span className="select-opt-text">
+                    <span>{o.label}</span>
+                    {o.hint && <small>{o.hint}</small>}
+                  </span>
+                  {isSelected && <Icon name="check" size={14} className="select-check" />}
+                </button>
+              );
+            })}
+          </div>,
+          triggerRef.current?.closest('dialog') ?? document.body,
+        )}
+    </>
   );
 }
 
