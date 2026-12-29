@@ -2,7 +2,6 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PagedTable, type Column } from '../components/DataTable';
 import { ContainerMarks, FeatureName, Formula, TypeBadge } from '../components/FeatureParts';
 import { Icon } from '../components/Icon';
-import { ScatterMap, type Box } from '../components/ScatterMap';
 import { Button, Checkbox, cx, Empty, Help, IconButton, Menu, PageHeader, Select } from '../components/ui';
 import { call } from '../engine/client';
 import { useDb } from '../lib/db';
@@ -14,9 +13,6 @@ import { CONTAINERS, ELUTION, GRADES, INSTRUMENTS, LEVELS, TYPES, TYPE_ORDER } f
 import { filterFeatures, NO_FILTERS, parseQuery, searchOnly, sortFeatures, type Filters, type Sort, type SortKey } from '../lib/query';
 import { setParam, useRoute } from '../lib/router';
 
-const ORDER = [1, 2, 3, 0];
-const COLORS = TYPES.map((t) => t.color);
-
 export function DatabasePage() {
   const db = useDb();
   const { feat, vocab } = db;
@@ -24,8 +20,6 @@ export function DatabasePage() {
   const [filters, setFilters] = useState<Filters>(() => ({ ...NO_FILTERS, q: route.params.get('q') ?? '' }));
   const [sort, setSort] = useState<Sort>({ key: 'best', desc: false });
   const [more, setMore] = useState(false);
-  // on a phone it would fill the screen
-  const [map, setMap] = useState(() => window.innerWidth > 560);
   const field = useRef<HTMLInputElement>(null);
 
   const set = (change: Partial<Filters>) => setFilters((o) => ({ ...o, ...change }));
@@ -48,25 +42,6 @@ export function DatabasePage() {
   const query = useMemo(() => parseQuery(slow.q, slow.ppm), [slow.q, slow.ppm]);
   const { rows, perType } = useMemo(() => filterFeatures(db, slow), [db, slow]);
   const sorted = useMemo(() => sortFeatures(db, rows, sort, query), [db, rows, sort, query]);
-  // zooming the map must not remove its own points
-  const mapped = useMemo(() => (slow.box ? filterFeatures(db, { ...slow, box: null }).rows : rows), [db, slow, rows]);
-  const points = useMemo(
-    () => ({
-      x: Float64Array.from(mapped, (f) => feat.rt[f]),
-      y: Float64Array.from(mapped, (f) => feat.mz[f]),
-      group: Uint8Array.from(mapped, (f) => feat.action[f]),
-    }),
-    [mapped, feat],
-  );
-  const domain = useMemo<Box>(() => {
-    let rt = 0;
-    let mz = 0;
-    for (let i = 0; i < feat.mz.length; i++) {
-      if (feat.rt[i] > rt) rt = feat.rt[i];
-      if (feat.mz[i] > mz) mz = feat.mz[i];
-    }
-    return { x: [0, Math.ceil(rt)], y: [0, Math.ceil(mz / 100) * 100] };
-  }, [feat]);
 
   const total = perType.reduce((a, b) => a + b, 0);
   const extra = [filters.grade >= 0, filters.platform >= 0, filters.elution >= 0].filter(Boolean).length;
@@ -161,35 +136,11 @@ export function DatabasePage() {
         </div>
       )}
 
-      <div className="panel map-panel">
-        <div className="map-head">
-          <div className="chips" role="group" aria-label="Type">
-            <TypeChip label="All" count={total} on={filters.type < 0} onClick={() => set({ type: -1 })} />
-            {TYPE_ORDER.map((t) => (
-              <TypeChip key={t} label={TYPES[t].label} color={TYPES[t].color} count={perType[t]} on={filters.type === t} help={TYPES[t].help} onClick={() => set({ type: filters.type === t ? -1 : t })} />
-            ))}
-          </div>
-          <Button variant="ghost" className="map-toggle" aria-expanded={map} onClick={() => setMap(!map)}>{map ? 'Hide map' : 'Show map'}</Button>
-        </div>
-        {map && (
-          <ScatterMap
-            {...points}
-            colors={COLORS}
-            order={ORDER}
-            domain={domain}
-            zoom={filters.box}
-            onZoom={(box) => set({ box })}
-            onPick={(i) => open(mapped[i])}
-            describe={(i) => (
-              <>
-                <strong>{nameOf(db, mapped[i]) || 'Unknown'}</strong>
-                <span className="num">m/z {feat.mz[mapped[i]].toFixed(4)}</span>
-                <span className="num">{fixed(feat.rt[mapped[i]], 2)} min</span>
-              </>
-            )}
-            label={`Map of ${mapped.length} entries by RT and m/z. The table below lists the same entries.`}
-          />
-        )}
+      <div className="chips type-bar" role="group" aria-label="Type">
+        <TypeChip label="All" count={total} on={filters.type < 0} onClick={() => set({ type: -1 })} />
+        {TYPE_ORDER.map((t) => (
+          <TypeChip key={t} label={TYPES[t].label} color={TYPES[t].color} count={perType[t]} on={filters.type === t} help={TYPES[t].help} onClick={() => set({ type: filters.type === t ? -1 : t })} />
+        ))}
       </div>
 
       <div className="list-head">
@@ -200,7 +151,6 @@ export function DatabasePage() {
           <Checkbox checked={filters.ms1 || filters.grade === GRADE_D} disabled={filters.grade === GRADE_D} onChange={(ms1) => set({ ms1 })}>Include MS1-only</Checkbox>
           <Help>{int(db.counts.ms1_candidate_pool)} more entries without a usable MS/MS spectrum. Less certain.</Help>
         </div>
-        {filters.box && !map && <Button variant="ghost" icon="reset" onClick={() => set({ box: null })}>Reset zoom</Button>}
         <span className="spacer" />
         {sorted.length > 0 && (
           <Menu

@@ -88,7 +88,7 @@ describe('database page', () => {
   });
 
   it('an entry hidden by a filter is still found by the search alone', () => {
-    const o: Filters = { ...NO_FILTERS, q: 'dicyclohexylamine', type: ACTION.lipid, box: { x: [20, 21], y: [0, 100] } };
+    const o: Filters = { ...NO_FILTERS, q: 'dicyclohexylamine', type: ACTION.lipid, pol: 1 };
     expect(filterFeatures(db, o).rows.length).toBe(0);
     expect([...filterFeatures(db, searchOnly(o)).rows]).toContain(db.feat.id.indexOf('LCAT_E_POS_0627'));
   });

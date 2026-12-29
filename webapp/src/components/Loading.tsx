@@ -27,8 +27,7 @@ export function Loading() {
       </div>
       <div className="skeleton" aria-hidden="true">
         <span style={{ height: 92 }} />
-        <span style={{ height: 260 }} />
-        <span style={{ height: 180 }} />
+        <span style={{ height: 420 }} />
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-import type { Box } from '../components/ScatterMap';
 import { GRADE_D, type Db } from '../engine/types';
 
 /** -1 = any */
@@ -16,11 +15,10 @@ export interface Filters {
   elution: number;
   /** show entries without MS/MS too */
   ms1: boolean;
-  box: Box | null;
 }
 
 export const NO_FILTERS: Filters = {
-  q: '', ppm: 10, type: -1, container: -1, cat: -1, level: -1, grade: -1, platform: -1, pol: -1, elution: -1, ms1: false, box: null,
+  q: '', ppm: 10, type: -1, container: -1, cat: -1, level: -1, grade: -1, platform: -1, pol: -1, elution: -1, ms1: false,
 };
 
 /** The same search without any filter */
@@ -107,7 +105,6 @@ export function filterFeatures(db: Db, o: Filters): { rows: Uint32Array; perType
     if (o.container >= 0 && !(feat.cont[f] & (1 << o.container))) continue;
     if (o.container === -2 && !(feat.cont[f] & (feat.cont[f] - 1))) continue;
     if (!match(f)) continue;
-    if (o.box && !(feat.rt[f] >= o.box.x[0] && feat.rt[f] <= o.box.x[1] && feat.mz[f] >= o.box.y[0] && feat.mz[f] <= o.box.y[1])) continue;
     perType[feat.action[f]]++;
     if (o.type < 0 || feat.action[f] === o.type) out.push(f);
   }

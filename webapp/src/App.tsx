@@ -1,7 +1,7 @@
 import { Activity, useEffect, useRef, useState, type ComponentType } from 'react';
 import { FeatureDrawer } from './components/FeatureDrawer';
 import { Loading } from './components/Loading';
-import { Sidebar } from './components/Sidebar';
+import { TopNav } from './components/TopNav';
 import { useDbState } from './lib/db';
 import { useRoute, type Page } from './lib/router';
 import { DatabasePage } from './pages/DatabasePage';
@@ -48,7 +48,7 @@ export function App() {
         Skip to content
       </a>
       <div className="app">
-        <Sidebar page={page} />
+        <TopNav page={page} />
         <main ref={main} id="main" tabIndex={-1}>
           {db ? (
             visited.map((p) => {

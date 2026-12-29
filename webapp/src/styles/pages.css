@@ -54,24 +54,8 @@
   animation: page-in 0.2s var(--ease);
 }
 
-.map-panel {
-  padding: 16px 18px 12px;
-}
-
-.map-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-
-.map-panel > .legend {
-  margin-bottom: 8px;
-}
-
-.map-toggle {
-  height: 32px;
+.type-bar {
+  margin-bottom: 14px;
 }
 
 .chips {
@@ -116,7 +100,7 @@
   align-items: center;
   gap: 8px 12px;
   min-height: 38px;
-  margin: 22px 0 10px;
+  margin: 14px 0 10px;
 }
 
 .list-count strong {
@@ -175,13 +159,6 @@ html:has(dialog[open]) {
 /* the page behind does not jump: --bar = width of its scroll bar */
 html:has(dialog[open]) .app {
   padding-right: var(--bar, 0);
-}
-
-/* with a mouse the scroll bar would go, and the page would jump */
-@media (pointer: coarse) {
-  html:has(.sidebar.is-open) {
-    overflow: hidden;
-  }
 }
 
 .drawer {
@@ -786,7 +763,7 @@ fieldset {
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   padding-top: 14px;
-  scroll-margin-top: 12px;
+  scroll-margin-top: 76px;
 }
 
 /* ------------------------------------------------------------- downloads */
@@ -858,77 +835,34 @@ fieldset {
   }
 }
 
-@media (max-width: 959px) {
-  .app {
-    display: block;
+@media (max-width: 920px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 0;
+    min-height: 0;
+    padding-top: 10px;
   }
 
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 58px;
-    padding: 0 12px;
-    background: var(--sidebar);
+  .top-tabs {
+    order: 3;
+    flex: 1 0 100%;
+    overflow-x: auto;
+    margin-top: 10px;
+    padding: 8px 0 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    scrollbar-width: none;
   }
 
-  .sidebar,
-  .sidebar.is-rail {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: 272px;
-    visibility: hidden;
-    transform: translateX(-100%);
-    transition: transform 0.25s var(--ease), visibility 0.25s;
-  }
-
-  .sidebar.is-open {
-    visibility: visible;
-    transform: none;
-    transition: transform 0.25s var(--ease); /* visible at once, to take the focus */
-    box-shadow: var(--shadow-pop);
-  }
-
-  .is-rail .brand-text,
-  .is-rail .nav-link span {
-    display: grid;
-  }
-
-  .is-rail .themes {
-    display: flex;
-  }
-
-  .is-rail .nav-link {
-    justify-content: flex-start;
-    padding: 0 12px;
-  }
-
-  .rail-toggle {
+  .top-tabs::-webkit-scrollbar {
     display: none;
   }
 
-  .icon-btn.drawer-only {
-    display: inline-grid;
-  }
-
-  .scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 35;
-    background: var(--scrim);
-    animation: fade-in 0.2s;
-  }
-
   .batch-detail {
-    scroll-margin-top: 70px;
+    scroll-margin-top: 124px;
   }
 
   .paged {
-    scroll-margin-top: 122px;
+    scroll-margin-top: 124px;
   }
 
   .spectrum-form {
@@ -962,10 +896,6 @@ fieldset {
 
   .panel {
     padding: 18px 16px;
-  }
-
-  .map-panel {
-    padding: 14px 12px 10px;
   }
 
   .filter-row .select {
@@ -1095,12 +1025,11 @@ fieldset {
     margin-left: 0;
   }
 
-  .map-head {
-    display: block;
-  }
-
-  .map-toggle {
-    margin: 8px 0 0 -12px;
+  .nav-link {
+    height: 34px;
+    padding: 0 11px;
+    gap: 6px;
+    font-size: 13px;
   }
 
   .span-2 {

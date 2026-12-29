@@ -51,16 +51,45 @@ export function Icon({ name, size = 18, className }: { name: IconName; size?: nu
   );
 }
 
-/** Placeholder logo: a lipid (head and two tails). Replace this drawing and public/favicon.svg. */
-export function Logo({ size = 34 }: { size?: number }) {
+/** Lipid CAT vial-and-cat brand mark (Option A1). Master SVGs live in public/brand/. */
+export function Logo({ size = 34, variant = 'dark' }: { size?: number; variant?: 'dark' | 'light' }) {
+  const dark = variant === 'dark';
+  const outline = dark ? '#FFFFFF' : '#172842';
+  const vialFill = dark ? 'none' : '#FFFFFF';
+  const capFill = dark ? '#82E1D6' : '#32A39B';
+  const catFill = dark ? '#72C4F6' : '#2E84D6';
+  const eyeStroke = dark ? '#172842' : '#FFFFFF';
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="8.5" fill="#fff" fillOpacity="0.14" />
-      <rect x="0.5" y="0.5" width="31" height="31" rx="8" fill="none" stroke="#fff" strokeOpacity="0.22" />
-      <g fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round">
-        <circle cx="16" cy="9.5" r="3.6" />
-        <path d="M14.2 13.4c-2.6 2-2.6 4 0 5.8s2.6 3.8 0 5.8M17.8 13.4c2.6 2 2.6 4 0 5.8s-2.6 3.8 0 5.8" />
-      </g>
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <path
+        fill={vialFill}
+        stroke={outline}
+        strokeWidth="3.1"
+        strokeLinejoin="round"
+        d="M21 13V17.6C21 23 12 23.6 12 29.6V52.5A7 7 0 0 0 19 59.5H45A7 7 0 0 0 52 52.5V29.6C52 23.6 43 23 43 17.6V13Z"
+      />
+      <rect
+        x="17.5"
+        y="4.5"
+        width="29"
+        height="8.5"
+        rx="2.75"
+        fill={capFill}
+        stroke={outline}
+        strokeWidth="3.1"
+        strokeLinejoin="round"
+      />
+      <path
+        fill={catFill}
+        d="M15.4 39.4H17.3L19.7 32.1Q21 29.9 22.9 31.2L27.5 35.2Q32 34.3 36.5 35.2L41.1 31.2Q43 29.9 44.3 32.1L46.7 39.4H48.6V52.6A3.4 3.4 0 0 1 45.2 56H18.8A3.4 3.4 0 0 1 15.4 52.6Z"
+      />
+      <path
+        fill="none"
+        stroke={eyeStroke}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        d="M21.6 47A3.4 2.85 0 0 1 28.4 47M35.6 47A3.4 2.85 0 0 1 42.4 47"
+      />
     </svg>
   );
 }

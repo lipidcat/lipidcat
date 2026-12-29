@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PagedTable, useSort, type Column } from '../components/DataTable';
 import { FeatureName } from '../components/FeatureParts';
 import { Icon } from '../components/Icon';
-import { ScatterMap, type Box } from '../components/ScatterMap';
 import {
   Alert, Button, CancelButton, Checkbox, cx, DropZone, Empty, Field, FileBadge, Help, IconButton, PageHeader, ProgressBar, SaveButton,
   Segmented, Select, Spinner, TextInput,
@@ -528,9 +527,6 @@ function Standards({ config, odd, marked, error, onChange }: {
 
 /* --------------------------------------------------------------- results */
 
-const COLORS = VERDICTS.map((v) => VERDICT[v].color);
-const DRAW_ORDER = VERDICTS.map((_, i) => i);
-const HOLLOW = VERDICTS.indexOf('review');
 /** strongest verdict first */
 const LISTED = [...VERDICTS].reverse();
 
@@ -539,7 +535,6 @@ function Results({ done }: { done: Done }) {
   const { result: r, options: o, table } = done;
   const count = useMemo(() => counts(r), [r]);
   const [tab, setTab] = useState(LISTED.find((v) => count[v] > 0) ?? 'keep');
-  const [zoom, setZoom] = useState<Box | null>(null);
 
   const rows = useMemo(() => {
     const code = VERDICTS.indexOf(tab);
@@ -549,16 +544,6 @@ function Results({ done }: { done: Done }) {
     if (tab !== 'keep') out.sort((a, b) => r.evidence[b] - r.evidence[a] || (r.cosine[b] || 0) - (r.cosine[a] || 0) || a - b);
     return out;
   }, [r, tab]);
-
-  const domain = useMemo<Box | null>(() => {
-    let rt = 0;
-    let mz = 0;
-    for (let i = 0; i < r.rows; i++) {
-      if (r.rt[i] > rt) rt = r.rt[i];
-      if (r.mz[i] > mz) mz = r.mz[i];
-    }
-    return rt > 0 && mz > 0 ? { x: [0, rt * 1.03], y: [0, mz * 1.03] } : null;
-  }, [r]);
 
   const base = baseName(table.fileName);
   const ext = table.delimiter === '\t' ? 'txt' : 'csv';
@@ -619,41 +604,6 @@ function Results({ done }: { done: Done }) {
         </SaveButton>
         <Help>Cleaned: without the {plural(count.remove, 'row')} marked Remove. Annotated: all rows, results in new columns.</Help>
       </div>
-
-      {domain && (
-        <div className="panel map-panel">
-          <ul className="legend">
-            {LISTED.map((v) => (
-              <li key={v}>
-                <i className="dot" style={v === 'review' ? { boxShadow: `inset 0 0 0 2px var(${VERDICT[v].color})` } : { background: `var(${VERDICT[v].color})` }} />
-                {VERDICT[v].label}
-              </li>
-            ))}
-          </ul>
-          <ScatterMap
-            x={r.rt}
-            y={r.mz}
-            group={r.verdict}
-            colors={COLORS}
-            order={DRAW_ORDER}
-            hollow={HOLLOW}
-            domain={domain}
-            zoom={zoom}
-            onZoom={setZoom}
-            canPick={(i) => r.feat[i] >= 0}
-            onPick={(i) => openFeature(db, r.feat[i], { feats: [r.feat[i]], at: 0, rows: [resultOf(i)] })}
-            describe={(i) => (
-              <>
-                <strong>{r.name[i] || r.label[i]}</strong>
-                <span className="num">m/z {fixed(r.mz[i], 4)}</span>
-                <span className="num">{fixed(r.rt[i], 2)} min</span>
-                <span>{VERDICT[VERDICTS[r.verdict[i]]].label}</span>
-              </>
-            )}
-            label="Your features by RT and m/z. The table below lists them."
-          />
-        </div>
-      )}
 
       <div className="list-head">
         <p className="list-count">

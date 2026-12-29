@@ -35,7 +35,7 @@ Live: https://lipidcat.github.io (GitHub Pages) and https://lipidcat.lipidplus.o
 
 | What | Where |
 |---|---|
-| Logo (placeholder) | `Logo` in `src/components/Icon.tsx`, and `public/favicon.svg` |
+| Logo & brand SVGs | `Logo` in `src/components/Icon.tsx`, `public/brand/*.svg`, and `public/favicon.svg` |
 | Colours, fonts, sizes | `src/styles/tokens.css` |
 | Words shown in the app | `src/lib/labels.ts` |
 | Short names and classes of compounds | `../pipeline/build_db/web_labels.py` |
