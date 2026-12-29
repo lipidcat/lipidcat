@@ -6,8 +6,6 @@
   --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
 
   /* brand: sapphire blue */
-  --sidebar: #122b55;
-  --sidebar-deep: #0d2145;
   --accent: #1f55a5;
   --accent-hover: #184687;
   --accent-ink: #1b4a91;
@@ -53,8 +51,6 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --sidebar: #0f1e3a;
-  --sidebar-deep: #0b172e;
   --accent: #7ea8ea;
   --accent-hover: #98baf0;
   --accent-ink: #a9c6f4;

@@ -1,6 +1,6 @@
 import { useDbState } from '../lib/db';
 import { href, type Page } from '../lib/router';
-import { setTheme, useThemeChoice, type ThemeChoice } from '../lib/theme';
+import { setTheme, useDark } from '../lib/theme';
 import { Icon, Logo, type IconName } from './Icon';
 import { cx } from './ui';
 
@@ -11,21 +11,15 @@ const NAV: { page: Page; label: string; icon: IconName }[] = [
   { page: 'download', label: 'Downloads', icon: 'download' },
 ];
 
-const THEMES: { value: ThemeChoice; label: string; icon: IconName }[] = [
-  { value: 'light', label: 'Light', icon: 'sun' },
-  { value: 'system', label: 'System', icon: 'screen' },
-  { value: 'dark', label: 'Dark', icon: 'moon' },
-];
-
 export function TopNav({ page }: { page: Page }) {
   const { manifest } = useDbState();
-  const theme = useThemeChoice();
+  const dark = useDark();
 
   return (
     <header className="topbar">
       <div className="topbar-inner">
         <a className="brand" href={href('database')}>
-          <Logo size={34} />
+          <Logo size={32} variant={dark ? 'dark' : 'light'} />
           <span className="brand-text">
             <strong>
               Lipid <span className="brand-cat">CAT</span>
@@ -42,26 +36,21 @@ export function TopNav({ page }: { page: Page }) {
               className={cx('nav-link', n.page === page && 'is-active')}
               aria-current={n.page === page ? 'page' : undefined}
             >
-              <Icon name={n.icon} size={17} />
+              <Icon name={n.icon} size={16} />
               <span>{n.label}</span>
             </a>
           ))}
         </nav>
 
-        <div className="themes" role="group" aria-label="Theme">
-          {THEMES.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              aria-pressed={theme === t.value}
-              aria-label={t.label}
-              title={t.label}
-              onClick={() => setTheme(t.value)}
-            >
-              <Icon name={t.icon} size={16} />
-            </button>
-          ))}
-        </div>
+        <button
+          type="button"
+          className="theme-toggle"
+          aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={dark ? 'Dark mode · switch to light' : 'Light mode · switch to dark'}
+          onClick={() => setTheme(dark ? 'light' : 'dark')}
+        >
+          <Icon name={dark ? 'moon' : 'sun'} size={18} />
+        </button>
       </div>
     </header>
   );
