@@ -1,0 +1,28 @@
+# Large binary raw/intermediate MS data, literature, and local internal files
+raw_data/
+processed_data/
+literature/
+admin/
+target_lists/
+pipeline/build_db/public_run_codes.tsv
+
+# Python caches & temporary/backup artifacts
+**/__pycache__/
+*.pyc
+*.pyo
+*.tmp
+*.bak
+
+# OS & local tool metadata
+.claude/
+.DS_Store
+Thumbs.db
+
+# Web app: installed packages, build output, copies of ref_db files
+webapp/node_modules/
+webapp/dist/
+webapp/public/data/
+webapp/public/downloads/
+webapp/release/
+webapp/*.zip
+webapp/tests/.local/

@@ -1,0 +1,91 @@
+/* All colours, sizes and fonts of the app. Change the look here. */
+:root {
+  color-scheme: light;
+
+  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Menlo, monospace;
+
+  /* brand: sapphire blue */
+  --sidebar: #122b55;
+  --sidebar-deep: #0d2145;
+  --accent: #1f55a5;
+  --accent-hover: #184687;
+  --accent-ink: #1b4a91;
+  --accent-bg: #eef4fc;
+  --accent-line: #c6d8f0;
+  --on-accent: #ffffff;
+
+  /* text */
+  --ink: #131a26;
+  --ink-2: #364052;
+  --muted: #5f6b7e;
+  --faint: #98a2b3;
+
+  /* surfaces */
+  --bg: #f7f9fc;
+  --panel: #ffffff;
+  --soft: #f4f7fb;
+  --line: #e4e9f1;
+  --line-strong: #cfd7e3;
+  --scrim: rgba(13, 25, 48, 0.38);
+
+  /* "Keep & flag" */
+  --amber: #cc7a00;
+  --amber-ink: #8a5200;
+  --amber-bg: #fdf5e7;
+  --amber-line: #f0d3a0;
+
+  /* chart series, checked for colour-blind readers */
+  --c-contaminant: #1f55a5;
+  --c-lipid: #cc7a00;
+  --c-solvent: #1d9e8f;
+  --c-unannotated: #9db2cf;
+  --c-review: #6b7688;
+  --c-grid: #e9edf4;
+
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-pop: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --sidebar: #0f1e3a;
+  --sidebar-deep: #0b172e;
+  --accent: #7ea8ea;
+  --accent-hover: #98baf0;
+  --accent-ink: #a9c6f4;
+  --accent-bg: rgba(126, 168, 234, 0.13);
+  --accent-line: rgba(126, 168, 234, 0.36);
+  --on-accent: #0b1424;
+
+  --ink: #e6eaf2;
+  --ink-2: #c2cad8;
+  --muted: #95a0b3;
+  --faint: #69748a;
+
+  --bg: #0e131b;
+  --panel: #151c28;
+  --soft: #1b2331;
+  --line: #243044;
+  --line-strong: #35435c;
+  --scrim: rgba(3, 7, 14, 0.62);
+
+  --amber: #d0882a;
+  --amber-ink: #f0b968;
+  --amber-bg: rgba(208, 136, 42, 0.13);
+  --amber-line: rgba(208, 136, 42, 0.4);
+
+  --c-contaminant: #6a90ee;
+  --c-lipid: #d0882a;
+  --c-solvent: #2fa58a;
+  --c-unannotated: #56678a;
+  --c-review: #8e99ac;
+  --c-grid: #222c3e;
+
+  --shadow-sm: none;
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}

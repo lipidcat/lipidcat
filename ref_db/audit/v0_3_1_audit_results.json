@@ -1,0 +1,1452 @@
+{
+  "version": "v0.3.1",
+  "status": "ALL_PASS",
+  "sqlite_size_mb": 30.26,
+  "n_issues": 0,
+  "issues": [],
+  "elapsed_sec": 56.83,
+  "table_counts": {
+    "compounds": 10840,
+    "features": 11977,
+    "spectra": 11125,
+    "quarantine_artifacts": 16,
+    "primary_ms2_features": 6578,
+    "ms1_candidate_pool": 5399,
+    "feature_container_evidence": 13535,
+    "level1_authentic_standards": 414
+  },
+  "quality_grades_features": {
+    "A": 1375,
+    "B": 3252,
+    "C": 1951,
+    "D": 5399
+  },
+  "quality_grades_compounds": {
+    "A": 1309,
+    "B": 2964,
+    "C": 1804,
+    "D": 4763
+  },
+  "schymanski_compounds": {
+    "Level_5": 8789,
+    "Level_3": 1378,
+    "Level_4": 359,
+    "Level_2b": 182,
+    "Level_2a": 119,
+    "Level_1": 11,
+    "Unannotated_Paper_Discrepancy": 2
+  },
+  "schymanski_features": {
+    "Level_5": 9342,
+    "Level_3": 1621,
+    "Level_4": 436,
+    "Level_2a": 299,
+    "Level_2b": 264,
+    "Level_1": 13,
+    "Unannotated_Paper_Discrepancy": 2
+  },
+  "schymanski_primary_ms2": {
+    "Level_5": 4383,
+    "Level_3": 1358,
+    "Level_4": 391,
+    "Level_2a": 221,
+    "Level_2b": 210,
+    "Level_1": 13,
+    "Unannotated_Paper_Discrepancy": 2
+  },
+  "schymanski_cross_container_primary_ms2": {
+    "Level_3": 351,
+    "Level_4": 157,
+    "Level_2a": 87,
+    "Level_2b": 62,
+    "Level_5": 48,
+    "Level_1": 6
+  },
+  "elution_profile_features": {
+    "chromatographic_peak": 10533,
+    "continuous_bleed": 1444
+  },
+  "elution_profile_primary_ms2": {
+    "chromatographic_peak": 5550,
+    "continuous_bleed": 1028
+  },
+  "sirius_canopus_annotated_features": 670,
+  "compounds_with_smiles": 132,
+  "compounds_with_formula": 1975,
+  "recommended_action_compounds": {
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10646,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 80,
+    "WARN_QUANT_INTERFERENCE": 72,
+    "EXCLUDE_SOLVENT_BACKGROUND": 42
+  },
+  "recommended_action_features": {
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 11584,
+    "WARN_QUANT_INTERFERENCE": 190,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 152,
+    "EXCLUDE_SOLVENT_BACKGROUND": 51
+  },
+  "recommended_action_spectra": {
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10137,
+    "WARN_QUANT_INTERFERENCE": 547,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 399,
+    "EXCLUDE_SOLVENT_BACKGROUND": 42
+  },
+  "library_role_features": {
+    "CANDIDATE_MS1_POOL": 5399,
+    "PRIMARY_MS2_CORE": 4627,
+    "PRIMARY_MS2_EXTENDED": 1951
+  },
+  "library_role_compounds": {
+    "CANDIDATE_MS1_POOL": 4763,
+    "PRIMARY_MS2_CORE": 4273,
+    "PRIMARY_MS2_EXTENDED": 1804
+  },
+  "candidate_substatus": {
+    "MS1_Only": 5278,
+    "C_LowSignal_Only": 121
+  },
+  "containers_fce": {
+    "Fisher": 8627,
+    "Axygen": 3281,
+    "Eppendorf": 1572,
+    "Corning": 55
+  },
+  "per_container_breakdown": {
+    "Eppendorf": {
+      "features_total": 1572,
+      "primary_ms2": 679,
+      "grades": {
+        "A": 217,
+        "B": 290,
+        "C": 172,
+        "D": 893
+      },
+      "unique_to_container": 1079,
+      "cross_container": 493,
+      "actions": {
+        "EXCLUDE_UNANNOTATED_LEACHABLE": 1310,
+        "WARN_QUANT_INTERFERENCE": 146,
+        "EXCLUDE_CONFIRMED_EXOGENOUS": 85,
+        "EXCLUDE_SOLVENT_BACKGROUND": 31
+      },
+      "schymanski_primary_ms2": {
+        "Level_5": 222,
+        "Level_2a": 146,
+        "Level_3": 139,
+        "Level_2b": 87,
+        "Level_4": 79,
+        "Level_1": 4,
+        "Unannotated_Paper_Discrepancy": 2
+      },
+      "primary_ms2_L1_4": 455
+    },
+    "Fisher": {
+      "features_total": 8627,
+      "primary_ms2": 5098,
+      "grades": {
+        "A": 1055,
+        "B": 2453,
+        "C": 1590,
+        "D": 3529
+      },
+      "unique_to_container": 7354,
+      "cross_container": 1273,
+      "actions": {
+        "EXCLUDE_UNANNOTATED_LEACHABLE": 8443,
+        "WARN_QUANT_INTERFERENCE": 89,
+        "EXCLUDE_CONFIRMED_EXOGENOUS": 72,
+        "EXCLUDE_SOLVENT_BACKGROUND": 23
+      },
+      "schymanski_primary_ms2": {
+        "Level_5": 3374,
+        "Level_3": 1182,
+        "Level_4": 297,
+        "Level_2a": 123,
+        "Level_2b": 113,
+        "Level_1": 9
+      },
+      "primary_ms2_L1_4": 1724
+    },
+    "Axygen": {
+      "features_total": 3281,
+      "primary_ms2": 1595,
+      "grades": {
+        "A": 334,
+        "B": 912,
+        "C": 349,
+        "D": 1686
+      },
+      "unique_to_container": 2115,
+      "cross_container": 1166,
+      "actions": {
+        "EXCLUDE_UNANNOTATED_LEACHABLE": 3168,
+        "WARN_QUANT_INTERFERENCE": 48,
+        "EXCLUDE_CONFIRMED_EXOGENOUS": 44,
+        "EXCLUDE_SOLVENT_BACKGROUND": 21
+      },
+      "schymanski_primary_ms2": {
+        "Level_5": 843,
+        "Level_3": 423,
+        "Level_4": 183,
+        "Level_2b": 76,
+        "Level_2a": 64,
+        "Level_1": 6
+      },
+      "primary_ms2_L1_4": 752
+    },
+    "Corning": {
+      "features_total": 55,
+      "primary_ms2": 20,
+      "grades": {
+        "A": 2,
+        "B": 6,
+        "C": 12,
+        "D": 35
+      },
+      "unique_to_container": 34,
+      "cross_container": 21,
+      "actions": {
+        "EXCLUDE_UNANNOTATED_LEACHABLE": 29,
+        "EXCLUDE_CONFIRMED_EXOGENOUS": 15,
+        "WARN_QUANT_INTERFERENCE": 11
+      },
+      "schymanski_primary_ms2": {
+        "Level_2b": 10,
+        "Level_2a": 7,
+        "Level_4": 3
+      },
+      "primary_ms2_L1_4": 20
+    }
+  },
+  "cross_container_features": 1395,
+  "cross_container_primary_ms2": 711,
+  "policy_a2_new_exog_compounds": 59,
+  "policy_a2_new_exog_features": 87,
+  "level1_authentic_standards_by_series": {
+    "STD_PPG_DIOL": 229,
+    "STD_PDMS_CYCLIC": 87,
+    "STD_TRITON_X100": 42,
+    "STD_PPG_DEHYD": 29,
+    "STD_TRITON_DIOCTPH_EO": 15,
+    "STD_TRITON_MINOR_EO": 12
+  },
+  "level1_authentic_standards_by_platform": {
+    "Agilent_6546_QTOF": 327,
+    "Bruker_maXisII": 87
+  },
+  "quarantine_by_type": {
+    "bruker_qtof_ringing_ghost": 13,
+    "splash_internal_standard": 3
+  },
+  "parser_roundtrip": {
+    "Pos_Core_AHigh": {
+      "n": 6970,
+      "raw_nan": 0,
+      "errs": {
+        "split20": 0,
+        "above2": 0,
+        "rf226": 0,
+        "qehf305": 0,
+        "rt_unit_mm": 0,
+        "rt_spec_mm": 0,
+        "canon_mm": 0,
+        "act_mm": 0,
+        "role_mm": 0,
+        "ver_mm": 0,
+        "v030_meta_mm": 0,
+        "mgf_missing_or_mm": 0,
+        "bad_formula": 0,
+        "neg_rt_hdr": 0,
+        "peak_cnt_mm": 0
+      }
+    },
+    "Neg_Core_AHigh": {
+      "n": 213,
+      "raw_nan": 0,
+      "errs": {
+        "split20": 0,
+        "above2": 0,
+        "rf226": 0,
+        "qehf305": 0,
+        "rt_unit_mm": 0,
+        "rt_spec_mm": 0,
+        "canon_mm": 0,
+        "act_mm": 0,
+        "role_mm": 0,
+        "ver_mm": 0,
+        "v030_meta_mm": 0,
+        "mgf_missing_or_mm": 0,
+        "bad_formula": 0,
+        "neg_rt_hdr": 0,
+        "peak_cnt_mm": 0
+      }
+    },
+    "Pos_Extended": {
+      "n": 9895,
+      "raw_nan": 0,
+      "errs": {
+        "split20": 0,
+        "above2": 0,
+        "rf226": 0,
+        "qehf305": 0,
+        "rt_unit_mm": 0,
+        "rt_spec_mm": 0,
+        "canon_mm": 0,
+        "act_mm": 0,
+        "role_mm": 0,
+        "ver_mm": 0,
+        "v030_meta_mm": 0,
+        "mgf_missing_or_mm": 0,
+        "bad_formula": 0,
+        "neg_rt_hdr": 0,
+        "peak_cnt_mm": 0
+      }
+    },
+    "Neg_Extended": {
+      "n": 401,
+      "raw_nan": 0,
+      "errs": {
+        "split20": 0,
+        "above2": 0,
+        "rf226": 0,
+        "qehf305": 0,
+        "rt_unit_mm": 0,
+        "rt_spec_mm": 0,
+        "canon_mm": 0,
+        "act_mm": 0,
+        "role_mm": 0,
+        "ver_mm": 0,
+        "v030_meta_mm": 0,
+        "mgf_missing_or_mm": 0,
+        "bad_formula": 0,
+        "neg_rt_hdr": 0,
+        "peak_cnt_mm": 0
+      }
+    },
+    "Level1_Authentic_Standards": {
+      "n": 414,
+      "raw_nan": 0,
+      "errs": {
+        "split20": 0,
+        "above2": 0,
+        "rt_unit_mm": 0,
+        "ver_mm": 0,
+        "meta_mm": 0,
+        "peak_cnt_mm": 0,
+        "empty": 0
+      }
+    }
+  },
+  "lopo_unleaked": [
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Pos",
+      "held_out_platform": "Agilent_6546_QTOF",
+      "n_queries": 96,
+      "cand_0_missed": 1,
+      "cand_1": 93,
+      "cand_ge2": 2,
+      "top1_ge85_any_pct": 99.0,
+      "top1_ge85_cos050_pct": 92.7,
+      "top1_ge85_cos070_pct": 83.3,
+      "med_cos_ge85": 0.941,
+      "top1_ge50_cos050_pct": 89.6,
+      "top1_ge50_cos070_pct": 77.1,
+      "med_cos_ge50": 0.887,
+      "nort_cand_ge2": 19,
+      "nort_top1_ge85_cos070_pct": 82.3,
+      "nort_top1_ge50_cos070_pct": 74.0
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Pos",
+      "held_out_platform": "Bruker_maXisII",
+      "n_queries": 113,
+      "cand_0_missed": 3,
+      "cand_1": 106,
+      "cand_ge2": 4,
+      "top1_ge85_any_pct": 97.3,
+      "top1_ge85_cos050_pct": 91.2,
+      "top1_ge85_cos070_pct": 80.5,
+      "med_cos_ge85": 0.883,
+      "top1_ge50_cos050_pct": 85.0,
+      "top1_ge50_cos070_pct": 75.2,
+      "med_cos_ge50": 0.855,
+      "nort_cand_ge2": 25,
+      "nort_top1_ge85_cos070_pct": 79.6,
+      "nort_top1_ge50_cos070_pct": 75.2
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_Exploris240",
+      "n_queries": 1247,
+      "cand_0_missed": 194,
+      "cand_1": 980,
+      "cand_ge2": 73,
+      "top1_ge85_any_pct": 79.0,
+      "top1_ge85_cos050_pct": 66.8,
+      "top1_ge85_cos070_pct": 56.5,
+      "med_cos_ge85": 0.876,
+      "top1_ge50_cos050_pct": 78.2,
+      "top1_ge50_cos070_pct": 64.2,
+      "med_cos_ge50": 0.901,
+      "nort_cand_ge2": 847,
+      "nort_top1_ge85_cos070_pct": 51.7,
+      "nort_top1_ge50_cos070_pct": 56.1
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_QExactive_HF",
+      "n_queries": 1308,
+      "cand_0_missed": 233,
+      "cand_1": 981,
+      "cand_ge2": 94,
+      "top1_ge85_any_pct": 78.8,
+      "top1_ge85_cos050_pct": 66.2,
+      "top1_ge85_cos070_pct": 56.0,
+      "med_cos_ge85": 0.881,
+      "top1_ge50_cos050_pct": 77.1,
+      "top1_ge50_cos070_pct": 63.3,
+      "med_cos_ge50": 0.895,
+      "nort_cand_ge2": 885,
+      "nort_top1_ge85_cos070_pct": 48.9,
+      "nort_top1_ge50_cos070_pct": 55.0
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Neg",
+      "held_out_platform": "Agilent_6546_QTOF",
+      "n_queries": 32,
+      "cand_0_missed": 1,
+      "cand_1": 31,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 96.9,
+      "top1_ge85_cos050_pct": 96.9,
+      "top1_ge85_cos070_pct": 90.6,
+      "med_cos_ge85": 0.975,
+      "top1_ge50_cos050_pct": 96.9,
+      "top1_ge50_cos070_pct": 90.6,
+      "med_cos_ge50": 0.974,
+      "nort_cand_ge2": 4,
+      "nort_top1_ge85_cos070_pct": 90.6,
+      "nort_top1_ge50_cos070_pct": 93.8
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Neg",
+      "held_out_platform": "Bruker_maXisII",
+      "n_queries": 31,
+      "cand_0_missed": 0,
+      "cand_1": 31,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 100.0,
+      "top1_ge85_cos050_pct": 93.5,
+      "top1_ge85_cos070_pct": 87.1,
+      "med_cos_ge85": 0.969,
+      "top1_ge50_cos050_pct": 93.5,
+      "top1_ge50_cos070_pct": 87.1,
+      "med_cos_ge50": 0.969,
+      "nort_cand_ge2": 4,
+      "nort_top1_ge85_cos070_pct": 87.1,
+      "nort_top1_ge50_cos070_pct": 87.1
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Neg",
+      "held_out_platform": "Thermo_Exploris240",
+      "n_queries": 29,
+      "cand_0_missed": 0,
+      "cand_1": 29,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 100.0,
+      "top1_ge85_cos050_pct": 96.6,
+      "top1_ge85_cos070_pct": 93.1,
+      "med_cos_ge85": 0.972,
+      "top1_ge50_cos050_pct": 96.6,
+      "top1_ge50_cos070_pct": 93.1,
+      "med_cos_ge50": 0.957,
+      "nort_cand_ge2": 1,
+      "nort_top1_ge85_cos070_pct": 96.6,
+      "nort_top1_ge50_cos070_pct": 96.6
+    },
+    {
+      "subset": "ALL_4_CONTAINERS",
+      "polarity": "Neg",
+      "held_out_platform": "Thermo_QExactive_HF",
+      "n_queries": 25,
+      "cand_0_missed": 1,
+      "cand_1": 24,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 96.0,
+      "top1_ge85_cos050_pct": 88.0,
+      "top1_ge85_cos070_pct": 80.0,
+      "med_cos_ge85": 0.953,
+      "top1_ge50_cos050_pct": 88.0,
+      "top1_ge50_cos070_pct": 80.0,
+      "med_cos_ge50": 0.953,
+      "nort_cand_ge2": 5,
+      "nort_top1_ge85_cos070_pct": 76.0,
+      "nort_top1_ge50_cos070_pct": 76.0
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Pos",
+      "held_out_platform": "Agilent_6546_QTOF",
+      "n_queries": 96,
+      "cand_0_missed": 1,
+      "cand_1": 95,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 99.0,
+      "top1_ge85_cos050_pct": 92.7,
+      "top1_ge85_cos070_pct": 83.3,
+      "med_cos_ge85": 0.941,
+      "top1_ge50_cos050_pct": 89.6,
+      "top1_ge50_cos070_pct": 77.1,
+      "med_cos_ge50": 0.887,
+      "nort_cand_ge2": 4,
+      "nort_top1_ge85_cos070_pct": 83.3,
+      "nort_top1_ge50_cos070_pct": 77.1
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Pos",
+      "held_out_platform": "Bruker_maXisII",
+      "n_queries": 103,
+      "cand_0_missed": 3,
+      "cand_1": 100,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 97.1,
+      "top1_ge85_cos050_pct": 93.2,
+      "top1_ge85_cos070_pct": 82.5,
+      "med_cos_ge85": 0.894,
+      "top1_ge50_cos050_pct": 88.3,
+      "top1_ge50_cos070_pct": 78.6,
+      "med_cos_ge50": 0.867,
+      "nort_cand_ge2": 4,
+      "nort_top1_ge85_cos070_pct": 84.5,
+      "nort_top1_ge50_cos070_pct": 81.6
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_Exploris240",
+      "n_queries": 89,
+      "cand_0_missed": 8,
+      "cand_1": 81,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 91.0,
+      "top1_ge85_cos050_pct": 80.9,
+      "top1_ge85_cos070_pct": 74.2,
+      "med_cos_ge85": 0.932,
+      "top1_ge50_cos050_pct": 86.5,
+      "top1_ge50_cos070_pct": 78.7,
+      "med_cos_ge50": 0.952,
+      "nort_cand_ge2": 8,
+      "nort_top1_ge85_cos070_pct": 79.8,
+      "nort_top1_ge50_cos070_pct": 84.3
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_QExactive_HF",
+      "n_queries": 134,
+      "cand_0_missed": 2,
+      "cand_1": 132,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 98.5,
+      "top1_ge85_cos050_pct": 91.8,
+      "top1_ge85_cos070_pct": 84.3,
+      "med_cos_ge85": 0.942,
+      "top1_ge50_cos050_pct": 91.8,
+      "top1_ge50_cos070_pct": 82.8,
+      "med_cos_ge50": 0.921,
+      "nort_cand_ge2": 11,
+      "nort_top1_ge85_cos070_pct": 85.1,
+      "nort_top1_ge50_cos070_pct": 82.8
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Neg",
+      "held_out_platform": "Agilent_6546_QTOF",
+      "n_queries": 32,
+      "cand_0_missed": 1,
+      "cand_1": 31,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 96.9,
+      "top1_ge85_cos050_pct": 96.9,
+      "top1_ge85_cos070_pct": 90.6,
+      "med_cos_ge85": 0.975,
+      "top1_ge50_cos050_pct": 96.9,
+      "top1_ge50_cos070_pct": 90.6,
+      "med_cos_ge50": 0.974,
+      "nort_cand_ge2": 4,
+      "nort_top1_ge85_cos070_pct": 90.6,
+      "nort_top1_ge50_cos070_pct": 93.8
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Neg",
+      "held_out_platform": "Bruker_maXisII",
+      "n_queries": 26,
+      "cand_0_missed": 0,
+      "cand_1": 26,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 100.0,
+      "top1_ge85_cos050_pct": 100.0,
+      "top1_ge85_cos070_pct": 92.3,
+      "med_cos_ge85": 0.981,
+      "top1_ge50_cos050_pct": 100.0,
+      "top1_ge50_cos070_pct": 92.3,
+      "med_cos_ge50": 0.981,
+      "nort_cand_ge2": 2,
+      "nort_top1_ge85_cos070_pct": 92.3,
+      "nort_top1_ge50_cos070_pct": 92.3
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Neg",
+      "held_out_platform": "Thermo_Exploris240",
+      "n_queries": 29,
+      "cand_0_missed": 0,
+      "cand_1": 29,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 100.0,
+      "top1_ge85_cos050_pct": 96.6,
+      "top1_ge85_cos070_pct": 93.1,
+      "med_cos_ge85": 0.972,
+      "top1_ge50_cos050_pct": 96.6,
+      "top1_ge50_cos070_pct": 93.1,
+      "med_cos_ge50": 0.957,
+      "nort_cand_ge2": 1,
+      "nort_top1_ge85_cos070_pct": 96.6,
+      "nort_top1_ge50_cos070_pct": 96.6
+    },
+    {
+      "subset": "Eppendorf",
+      "polarity": "Neg",
+      "held_out_platform": "Thermo_QExactive_HF",
+      "n_queries": 24,
+      "cand_0_missed": 1,
+      "cand_1": 23,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 95.8,
+      "top1_ge85_cos050_pct": 87.5,
+      "top1_ge85_cos070_pct": 79.2,
+      "med_cos_ge85": 0.94,
+      "top1_ge50_cos050_pct": 87.5,
+      "top1_ge50_cos070_pct": 79.2,
+      "med_cos_ge50": 0.939,
+      "nort_cand_ge2": 5,
+      "nort_top1_ge85_cos070_pct": 75.0,
+      "nort_top1_ge50_cos070_pct": 75.0
+    },
+    {
+      "subset": "Fisher",
+      "polarity": "Pos",
+      "held_out_platform": "Agilent_6546_QTOF",
+      "n_queries": 33,
+      "cand_0_missed": 1,
+      "cand_1": 32,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 97.0,
+      "top1_ge85_cos050_pct": 87.9,
+      "top1_ge85_cos070_pct": 78.8,
+      "med_cos_ge85": 0.959,
+      "top1_ge50_cos050_pct": 87.9,
+      "top1_ge50_cos070_pct": 78.8,
+      "med_cos_ge50": 0.95,
+      "nort_cand_ge2": 8,
+      "nort_top1_ge85_cos070_pct": 78.8,
+      "nort_top1_ge50_cos070_pct": 75.8
+    },
+    {
+      "subset": "Fisher",
+      "polarity": "Pos",
+      "held_out_platform": "Bruker_maXisII",
+      "n_queries": 56,
+      "cand_0_missed": 2,
+      "cand_1": 53,
+      "cand_ge2": 1,
+      "top1_ge85_any_pct": 96.4,
+      "top1_ge85_cos050_pct": 92.9,
+      "top1_ge85_cos070_pct": 78.6,
+      "med_cos_ge85": 0.894,
+      "top1_ge50_cos050_pct": 83.9,
+      "top1_ge50_cos070_pct": 73.2,
+      "med_cos_ge50": 0.869,
+      "nort_cand_ge2": 15,
+      "nort_top1_ge85_cos070_pct": 80.4,
+      "nort_top1_ge50_cos070_pct": 73.2
+    },
+    {
+      "subset": "Fisher",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_Exploris240",
+      "n_queries": 1027,
+      "cand_0_missed": 161,
+      "cand_1": 816,
+      "cand_ge2": 50,
+      "top1_ge85_any_pct": 79.2,
+      "top1_ge85_cos050_pct": 66.5,
+      "top1_ge85_cos070_pct": 56.7,
+      "med_cos_ge85": 0.88,
+      "top1_ge50_cos050_pct": 78.3,
+      "top1_ge50_cos070_pct": 66.7,
+      "med_cos_ge50": 0.914,
+      "nort_cand_ge2": 703,
+      "nort_top1_ge85_cos070_pct": 53.9,
+      "nort_top1_ge50_cos070_pct": 59.7
+    },
+    {
+      "subset": "Fisher",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_QExactive_HF",
+      "n_queries": 1045,
+      "cand_0_missed": 196,
+      "cand_1": 782,
+      "cand_ge2": 67,
+      "top1_ge85_any_pct": 77.8,
+      "top1_ge85_cos050_pct": 64.5,
+      "top1_ge85_cos070_pct": 54.8,
+      "med_cos_ge85": 0.882,
+      "top1_ge50_cos050_pct": 76.5,
+      "top1_ge50_cos070_pct": 65.1,
+      "med_cos_ge50": 0.91,
+      "nort_cand_ge2": 746,
+      "nort_top1_ge85_cos070_pct": 49.2,
+      "nort_top1_ge50_cos070_pct": 57.5
+    },
+    {
+      "subset": "Axygen",
+      "polarity": "Pos",
+      "held_out_platform": "Agilent_6546_QTOF",
+      "n_queries": 11,
+      "cand_0_missed": 1,
+      "cand_1": 10,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 90.9,
+      "top1_ge85_cos050_pct": 81.8,
+      "top1_ge85_cos070_pct": 81.8,
+      "med_cos_ge85": 0.936,
+      "top1_ge50_cos050_pct": 72.7,
+      "top1_ge50_cos070_pct": 72.7,
+      "med_cos_ge50": 0.938,
+      "nort_cand_ge2": 1,
+      "nort_top1_ge85_cos070_pct": 81.8,
+      "nort_top1_ge50_cos070_pct": 72.7
+    },
+    {
+      "subset": "Axygen",
+      "polarity": "Pos",
+      "held_out_platform": "Bruker_maXisII",
+      "n_queries": 29,
+      "cand_0_missed": 0,
+      "cand_1": 29,
+      "cand_ge2": 0,
+      "top1_ge85_any_pct": 100.0,
+      "top1_ge85_cos050_pct": 96.6,
+      "top1_ge85_cos070_pct": 82.8,
+      "med_cos_ge85": 0.875,
+      "top1_ge50_cos050_pct": 79.3,
+      "top1_ge50_cos070_pct": 72.4,
+      "med_cos_ge50": 0.809,
+      "nort_cand_ge2": 5,
+      "nort_top1_ge85_cos070_pct": 79.3,
+      "nort_top1_ge50_cos070_pct": 75.9
+    },
+    {
+      "subset": "Axygen",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_Exploris240",
+      "n_queries": 320,
+      "cand_0_missed": 48,
+      "cand_1": 252,
+      "cand_ge2": 20,
+      "top1_ge85_any_pct": 80.6,
+      "top1_ge85_cos050_pct": 69.7,
+      "top1_ge85_cos070_pct": 59.4,
+      "med_cos_ge85": 0.881,
+      "top1_ge50_cos050_pct": 79.4,
+      "top1_ge50_cos070_pct": 58.8,
+      "med_cos_ge50": 0.867,
+      "nort_cand_ge2": 163,
+      "nort_top1_ge85_cos070_pct": 49.7,
+      "nort_top1_ge50_cos070_pct": 49.7
+    },
+    {
+      "subset": "Axygen",
+      "polarity": "Pos",
+      "held_out_platform": "Thermo_QExactive_HF",
+      "n_queries": 330,
+      "cand_0_missed": 59,
+      "cand_1": 247,
+      "cand_ge2": 24,
+      "top1_ge85_any_pct": 79.7,
+      "top1_ge85_cos050_pct": 68.8,
+      "top1_ge85_cos070_pct": 57.9,
+      "med_cos_ge85": 0.88,
+      "top1_ge50_cos050_pct": 77.3,
+      "top1_ge50_cos070_pct": 57.3,
+      "med_cos_ge50": 0.86,
+      "nort_cand_ge2": 163,
+      "nort_top1_ge85_cos070_pct": 49.1,
+      "nort_top1_ge50_cos070_pct": 50.0
+    }
+  ],
+  "lopo_unleaked_pooled_all4": {
+    "n_queries": 2881,
+    "cand_0_missed": 433,
+    "cand_1": 2275,
+    "cand_ge2": 173,
+    "top1_ge85_any_pct": 81.1,
+    "top1_ge85_cos070_pct": 59.4,
+    "top1_ge50_cos070_pct": 65.6,
+    "nort_top1_ge85_cos070_pct": 54.0,
+    "nort_top1_ge50_cos070_pct": 58.3
+  },
+  "external_lipid_decoy_benchmark": {
+    "provenance_sources": [
+      {
+        "name": "MassBank_2026.11",
+        "license": "CC-BY-4.0",
+        "curated_entries": 7049
+      },
+      {
+        "name": "GNPS_LIBRARY",
+        "license": "CC0-1.0",
+        "curated_entries": 442
+      },
+      {
+        "name": "GNPS_BILELIB19",
+        "license": "CC0-1.0",
+        "curated_entries": 4995
+      },
+      {
+        "name": "RIKEN_OxPLs_Zenodo10951913",
+        "license": "CC-BY-4.0",
+        "curated_entries": 386
+      },
+      {
+        "name": "GNPS_BERKELEY_LAB",
+        "license": "CC0-1.0",
+        "curated_entries": 252
+      }
+    ],
+    "curated_totals": {
+      "total_spectra": 13124,
+      "pos_spectra": 7675,
+      "neg_spectra": 5449,
+      "strict_non_mimic_pos": 7326,
+      "strict_non_mimic_neg": 4901,
+      "mimic_class_pos": 349,
+      "mimic_class_neg": 548,
+      "unique_inchikey14": 2077,
+      "by_lipid_group_pos": {
+        "Sterol_Lipid": 5488,
+        "Fatty_Acyl": 743,
+        "Glycerophospholipid": 512,
+        "Glycerolipid": 256,
+        "Sphingolipid": 213,
+        "Fatty_Acyl_NAH": 148,
+        "Fatty_Acyl_FA": 143,
+        "Prenol_Lipid": 85,
+        "Other_Lipid": 35,
+        "Glycerolipid_MG": 28,
+        "Saccharolipid": 24
+      },
+      "by_lipid_group_neg": {
+        "Glycerophospholipid": 2856,
+        "Sterol_Lipid": 1288,
+        "Fatty_Acyl_FA": 519,
+        "Fatty_Acyl": 341,
+        "Sphingolipid": 333,
+        "Saccharolipid": 30,
+        "Other_Lipid": 24,
+        "Fatty_Acyl_NAH": 21,
+        "Glycerolipid": 18,
+        "Prenol_Lipid": 12,
+        "Glycerolipid_MG": 7
+      }
+    },
+    "results": {
+      "Pos": {
+        "n_total_decoys": 7675,
+        "windows": {
+          "10ppm": {
+            "ppm_tol": 10.0,
+            "non_mimic_total": 7326,
+            "non_mimic_excl_isobaric_cands": 790,
+            "non_mimic_excl_fp_ge85_070": 4,
+            "non_mimic_excl_fpr_overall_ge85_070_pct": 0.055,
+            "non_mimic_excl_fpr_isobaric_ge85_070_pct": 0.51,
+            "non_mimic_excl_fp_ge50_070": 3,
+            "non_mimic_excl_fpr_overall_ge50_070_pct": 0.041,
+            "non_mimic_excl_fpr_isobaric_ge50_070_pct": 0.38,
+            "non_mimic_conf_exog_fp_ge85_070": 0,
+            "non_mimic_conf_exog_fp_ge50_070": 0,
+            "non_mimic_solv_fp_ge85_070": 0,
+            "non_mimic_solv_fp_ge50_070": 0,
+            "non_mimic_unann_fp_ge85_070": 4,
+            "non_mimic_unann_fp_ge50_070": 3,
+            "non_mimic_unique_ik14_isobaric_cands": 186,
+            "non_mimic_unique_ik14_fp_ge85_070": 3,
+            "non_mimic_unique_ik14_fp_ge50_070": 2,
+            "mimic_class_total": 349,
+            "mimic_class_warn_isobaric_cands": 59,
+            "mimic_class_warn_hit_ge85_070": 28,
+            "mimic_class_warn_hit_ge50_070": 27,
+            "fp_all_ge85_070": [
+              {
+                "decoy_id": "DECOY_POS_00018",
+                "decoy_name": "3-alpha-Hydroxy-5-beta-androstan-17-one",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2311,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -3.26,
+                "cos_ge85": 0.816,
+                "cos_ge50": 0.81
+              },
+              {
+                "decoy_id": "DECOY_POS_00045",
+                "decoy_name": "Androsterone",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2318,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.86,
+                "cos_ge85": 0.782,
+                "cos_ge50": 0.859
+              },
+              {
+                "decoy_id": "DECOY_POS_02850",
+                "decoy_name": "C12 Ceramide (d18:1/12:0)",
+                "lipid_group": "Sphingolipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 482.45749,
+                "hit_fid": "LCAT_MC_POS_2193",
+                "hit_sid": "LCAT_MC_SPEC_04453",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.17,
+                "cos_ge85": 0.768,
+                "cos_ge50": 0.739
+              },
+              {
+                "decoy_id": "DECOY_POS_07606",
+                "decoy_name": "Sphinganine CollisionEnergy:205060",
+                "lipid_group": "Sphingolipid",
+                "source": "GNPS_BERKELEY_LAB",
+                "decoy_mz": 284.295,
+                "hit_fid": "LCAT_MC_POS_1364",
+                "hit_sid": "LCAT_MC_SPEC_03415",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -1.41,
+                "cos_ge85": 0.75,
+                "cos_ge50": 0.508
+              }
+            ],
+            "fp_all_ge50_070": [
+              {
+                "decoy_id": "DECOY_POS_00018",
+                "decoy_name": "3-alpha-Hydroxy-5-beta-androstan-17-one",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2311,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -3.26,
+                "cos_ge85": 0.816,
+                "cos_ge50": 0.81
+              },
+              {
+                "decoy_id": "DECOY_POS_00045",
+                "decoy_name": "Androsterone",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2318,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.86,
+                "cos_ge85": 0.782,
+                "cos_ge50": 0.859
+              },
+              {
+                "decoy_id": "DECOY_POS_02850",
+                "decoy_name": "C12 Ceramide (d18:1/12:0)",
+                "lipid_group": "Sphingolipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 482.45749,
+                "hit_fid": "LCAT_MC_POS_2193",
+                "hit_sid": "LCAT_MC_SPEC_04453",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.17,
+                "cos_ge85": 0.768,
+                "cos_ge50": 0.739
+              }
+            ],
+            "mimic_warn_examples": [
+              [
+                "DECOY_POS_01649",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.978
+              ],
+              [
+                "DECOY_POS_01689",
+                "MG(18:0/0:0/0:0)",
+                "LCAT_E_POS_0613",
+                0.705
+              ],
+              [
+                "DECOY_POS_01700",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.928
+              ],
+              [
+                "DECOY_POS_01703",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.935
+              ],
+              [
+                "DECOY_POS_01704",
+                "Palmitic amide",
+                "LCAT_MC_POS_0174",
+                0.948
+              ],
+              [
+                "DECOY_POS_01706",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.939
+              ],
+              [
+                "DECOY_POS_01724",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.959
+              ],
+              [
+                "DECOY_POS_01748",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.905
+              ],
+              [
+                "DECOY_POS_01749",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.988
+              ],
+              [
+                "DECOY_POS_01754",
+                "MG(18:0/0:0/0:0)",
+                "LCAT_E_POS_0613",
+                0.826
+              ],
+              [
+                "DECOY_POS_01755",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.972
+              ],
+              [
+                "DECOY_POS_01757",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.935
+              ],
+              [
+                "DECOY_POS_01763",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.908
+              ],
+              [
+                "DECOY_POS_01771",
+                "Palmitic amide",
+                "LCAT_MC_POS_0174",
+                0.997
+              ],
+              [
+                "DECOY_POS_01782",
+                "Palmitic amide",
+                "LCAT_MC_POS_0174",
+                0.998
+              ]
+            ]
+          },
+          "20ppm": {
+            "ppm_tol": 20.0,
+            "non_mimic_total": 7326,
+            "non_mimic_excl_isobaric_cands": 1214,
+            "non_mimic_excl_fp_ge85_070": 4,
+            "non_mimic_excl_fpr_overall_ge85_070_pct": 0.055,
+            "non_mimic_excl_fpr_isobaric_ge85_070_pct": 0.33,
+            "non_mimic_excl_fp_ge50_070": 3,
+            "non_mimic_excl_fpr_overall_ge50_070_pct": 0.041,
+            "non_mimic_excl_fpr_isobaric_ge50_070_pct": 0.25,
+            "non_mimic_conf_exog_fp_ge85_070": 0,
+            "non_mimic_conf_exog_fp_ge50_070": 0,
+            "non_mimic_solv_fp_ge85_070": 0,
+            "non_mimic_solv_fp_ge50_070": 0,
+            "non_mimic_unann_fp_ge85_070": 4,
+            "non_mimic_unann_fp_ge50_070": 3,
+            "non_mimic_unique_ik14_isobaric_cands": 282,
+            "non_mimic_unique_ik14_fp_ge85_070": 3,
+            "non_mimic_unique_ik14_fp_ge50_070": 2,
+            "mimic_class_total": 349,
+            "mimic_class_warn_isobaric_cands": 65,
+            "mimic_class_warn_hit_ge85_070": 29,
+            "mimic_class_warn_hit_ge50_070": 28,
+            "fp_all_ge85_070": [
+              {
+                "decoy_id": "DECOY_POS_00018",
+                "decoy_name": "3-alpha-Hydroxy-5-beta-androstan-17-one",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2311,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -3.26,
+                "cos_ge85": 0.816,
+                "cos_ge50": 0.81
+              },
+              {
+                "decoy_id": "DECOY_POS_00045",
+                "decoy_name": "Androsterone",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2318,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.86,
+                "cos_ge85": 0.782,
+                "cos_ge50": 0.859
+              },
+              {
+                "decoy_id": "DECOY_POS_02850",
+                "decoy_name": "C12 Ceramide (d18:1/12:0)",
+                "lipid_group": "Sphingolipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 482.45749,
+                "hit_fid": "LCAT_MC_POS_2193",
+                "hit_sid": "LCAT_MC_SPEC_04453",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.17,
+                "cos_ge85": 0.768,
+                "cos_ge50": 0.739
+              },
+              {
+                "decoy_id": "DECOY_POS_07606",
+                "decoy_name": "Sphinganine CollisionEnergy:205060",
+                "lipid_group": "Sphingolipid",
+                "source": "GNPS_BERKELEY_LAB",
+                "decoy_mz": 284.295,
+                "hit_fid": "LCAT_MC_POS_1364",
+                "hit_sid": "LCAT_MC_SPEC_03415",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -1.41,
+                "cos_ge85": 0.75,
+                "cos_ge50": 0.508
+              }
+            ],
+            "fp_all_ge50_070": [
+              {
+                "decoy_id": "DECOY_POS_00018",
+                "decoy_name": "3-alpha-Hydroxy-5-beta-androstan-17-one",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2311,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -3.26,
+                "cos_ge85": 0.816,
+                "cos_ge50": 0.81
+              },
+              {
+                "decoy_id": "DECOY_POS_00045",
+                "decoy_name": "Androsterone",
+                "lipid_group": "Sterol_Lipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 291.2318,
+                "hit_fid": "LCAT_MC_POS_1386",
+                "hit_sid": "LCAT_MC_SPEC_03447",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.86,
+                "cos_ge85": 0.782,
+                "cos_ge50": 0.859
+              },
+              {
+                "decoy_id": "DECOY_POS_02850",
+                "decoy_name": "C12 Ceramide (d18:1/12:0)",
+                "lipid_group": "Sphingolipid",
+                "source": "MassBank_2026.11",
+                "decoy_mz": 482.45749,
+                "hit_fid": "LCAT_MC_POS_2193",
+                "hit_sid": "LCAT_MC_SPEC_04453",
+                "hit_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+                "hit_schymanski": "Level_3",
+                "hit_containers": "Fisher",
+                "ppm": -0.17,
+                "cos_ge85": 0.768,
+                "cos_ge50": 0.739
+              }
+            ],
+            "mimic_warn_examples": [
+              [
+                "DECOY_POS_01649",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.978
+              ],
+              [
+                "DECOY_POS_01689",
+                "MG(18:0/0:0/0:0)",
+                "LCAT_E_POS_0613",
+                0.705
+              ],
+              [
+                "DECOY_POS_01700",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.928
+              ],
+              [
+                "DECOY_POS_01703",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.935
+              ],
+              [
+                "DECOY_POS_01704",
+                "Palmitic amide",
+                "LCAT_MC_POS_0174",
+                0.948
+              ],
+              [
+                "DECOY_POS_01706",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.939
+              ],
+              [
+                "DECOY_POS_01724",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.959
+              ],
+              [
+                "DECOY_POS_01748",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.905
+              ],
+              [
+                "DECOY_POS_01749",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.988
+              ],
+              [
+                "DECOY_POS_01754",
+                "MG(18:0/0:0/0:0)",
+                "LCAT_E_POS_0613",
+                0.826
+              ],
+              [
+                "DECOY_POS_01755",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.972
+              ],
+              [
+                "DECOY_POS_01757",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.935
+              ],
+              [
+                "DECOY_POS_01763",
+                "Oleamide",
+                "LCAT_E_POS_0290",
+                0.908
+              ],
+              [
+                "DECOY_POS_01771",
+                "Palmitic amide",
+                "LCAT_MC_POS_0174",
+                0.997
+              ],
+              [
+                "DECOY_POS_01782",
+                "Palmitic amide",
+                "LCAT_MC_POS_0174",
+                0.998
+              ]
+            ]
+          }
+        }
+      },
+      "Neg": {
+        "n_total_decoys": 5449,
+        "windows": {
+          "10ppm": {
+            "ppm_tol": 10.0,
+            "non_mimic_total": 4901,
+            "non_mimic_excl_isobaric_cands": 11,
+            "non_mimic_excl_fp_ge85_070": 0,
+            "non_mimic_excl_fpr_overall_ge85_070_pct": 0.0,
+            "non_mimic_excl_fpr_isobaric_ge85_070_pct": 0.0,
+            "non_mimic_excl_fp_ge50_070": 0,
+            "non_mimic_excl_fpr_overall_ge50_070_pct": 0.0,
+            "non_mimic_excl_fpr_isobaric_ge50_070_pct": 0.0,
+            "non_mimic_conf_exog_fp_ge85_070": 0,
+            "non_mimic_conf_exog_fp_ge50_070": 0,
+            "non_mimic_solv_fp_ge85_070": 0,
+            "non_mimic_solv_fp_ge50_070": 0,
+            "non_mimic_unann_fp_ge85_070": 0,
+            "non_mimic_unann_fp_ge50_070": 0,
+            "non_mimic_unique_ik14_isobaric_cands": 3,
+            "non_mimic_unique_ik14_fp_ge85_070": 0,
+            "non_mimic_unique_ik14_fp_ge50_070": 0,
+            "mimic_class_total": 548,
+            "mimic_class_warn_isobaric_cands": 17,
+            "mimic_class_warn_hit_ge85_070": 5,
+            "mimic_class_warn_hit_ge50_070": 5,
+            "fp_all_ge85_070": [],
+            "fp_all_ge50_070": [],
+            "mimic_warn_examples": [
+              [
+                "DECOY_NEG_00465",
+                "Stearic acid",
+                "LCAT_E_NEG_0001",
+                0.887
+              ],
+              [
+                "DECOY_NEG_00482",
+                "Stearic acid",
+                "LCAT_E_NEG_0001",
+                0.923
+              ],
+              [
+                "DECOY_NEG_04079",
+                "Arachidic acid",
+                "LCAT_E_NEG_0042",
+                0.931
+              ],
+              [
+                "DECOY_NEG_04096",
+                "Arachidic acid",
+                "LCAT_E_NEG_0042",
+                0.93
+              ],
+              [
+                "DECOY_NEG_04103",
+                "Arachidic acid",
+                "LCAT_E_NEG_0042",
+                0.891
+              ]
+            ]
+          },
+          "20ppm": {
+            "ppm_tol": 20.0,
+            "non_mimic_total": 4901,
+            "non_mimic_excl_isobaric_cands": 16,
+            "non_mimic_excl_fp_ge85_070": 0,
+            "non_mimic_excl_fpr_overall_ge85_070_pct": 0.0,
+            "non_mimic_excl_fpr_isobaric_ge85_070_pct": 0.0,
+            "non_mimic_excl_fp_ge50_070": 0,
+            "non_mimic_excl_fpr_overall_ge50_070_pct": 0.0,
+            "non_mimic_excl_fpr_isobaric_ge50_070_pct": 0.0,
+            "non_mimic_conf_exog_fp_ge85_070": 0,
+            "non_mimic_conf_exog_fp_ge50_070": 0,
+            "non_mimic_solv_fp_ge85_070": 0,
+            "non_mimic_solv_fp_ge50_070": 0,
+            "non_mimic_unann_fp_ge85_070": 0,
+            "non_mimic_unann_fp_ge50_070": 0,
+            "non_mimic_unique_ik14_isobaric_cands": 6,
+            "non_mimic_unique_ik14_fp_ge85_070": 0,
+            "non_mimic_unique_ik14_fp_ge50_070": 0,
+            "mimic_class_total": 548,
+            "mimic_class_warn_isobaric_cands": 20,
+            "mimic_class_warn_hit_ge85_070": 5,
+            "mimic_class_warn_hit_ge50_070": 5,
+            "fp_all_ge85_070": [],
+            "fp_all_ge50_070": [],
+            "mimic_warn_examples": [
+              [
+                "DECOY_NEG_00465",
+                "Stearic acid",
+                "LCAT_E_NEG_0001",
+                0.887
+              ],
+              [
+                "DECOY_NEG_00482",
+                "Stearic acid",
+                "LCAT_E_NEG_0001",
+                0.923
+              ],
+              [
+                "DECOY_NEG_04079",
+                "Arachidic acid",
+                "LCAT_E_NEG_0042",
+                0.931
+              ],
+              [
+                "DECOY_NEG_04096",
+                "Arachidic acid",
+                "LCAT_E_NEG_0042",
+                0.93
+              ],
+              [
+                "DECOY_NEG_04103",
+                "Arachidic acid",
+                "LCAT_E_NEG_0042",
+                0.891
+              ]
+            ]
+          }
+        }
+      }
+    }
+  }
+}
