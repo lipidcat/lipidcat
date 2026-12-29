@@ -373,6 +373,7 @@ function sentence(db: Db, r: QueryResult, o: SearchOptions): string {
 function Single({ query, result, options }: { query: QuerySpectrum; result: QueryResult; options: SearchOptions }) {
   const db = useDb();
   const [picked, setPicked] = useState(Math.max(0, result.decisive));
+  const plotCard = useRef<HTMLDivElement>(null);
   const hit = result.hits[picked] as SpectrumHit | undefined;
   const ref = hit && { kind: hit.kind, index: hit.index };
   const peaks = ref && peaksFor(db, ref);
@@ -380,6 +381,14 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
   // entries without a common peak are not listed, unless there are no others
   const useful = result.hits.filter((h) => h.cosine > 0).length;
   const rows = useful ? result.hits.slice(0, useful) : result.hits;
+  const dbHits = useMemo(() => rows.filter((h) => h.kind === 'db'), [rows]);
+  const dbFeats = useMemo(() => dbHits.map((h) => h.feat), [dbHits]);
+
+  const openHit = (h: SpectrumHit) => {
+    setPicked(result.hits.indexOf(h));
+    if (h.kind === 'db') openFeature(db, h.feat, { feats: dbFeats, at: dbHits.indexOf(h) });
+    else glideTo(plotCard.current, 'start');
+  };
 
   const columns: Column<SpectrumHit>[] = [
     {
@@ -399,6 +408,25 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
     { key: 'adduct', label: 'Adduct', drop: 2, cell: (h) => hitAdduct(db, h) },
     { key: 'formula', label: 'Formula', drop: 1, cell: (h) => <Formula>{hitFormula(db, h)}</Formula> },
     { key: 'type', label: 'Type', drop: 2, cell: (h) => (h.kind === 'db' ? <TypeBadge action={db.feat.action[h.feat]} /> : <Badge>Standard</Badge>) },
+    {
+      key: 'plot',
+      label: <span className="sr-only">Compare</span>,
+      width: 44,
+      cell: (h) => (
+        <IconButton
+          icon="spectrum"
+          size={15}
+          label="Compare in mirror plot"
+          className={cx('icon-btn-sm', 'row-compare', h === hit && 'is-on')}
+          aria-pressed={h === hit}
+          onClick={(e) => {
+            e.stopPropagation();
+            setPicked(result.hits.indexOf(h));
+            glideTo(plotCard.current, 'start');
+          }}
+        />
+      ),
+    },
   ];
 
   return (
@@ -407,7 +435,7 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
 
       {hit && peaks && cmp && ref ? (
         <>
-          <div className="panel">
+          <div ref={plotCard} className="panel">
             <div className="section-head">
               <h2><Name>{hitName(db, hit)}</Name></h2>
               <span className="spacer" />
@@ -418,7 +446,7 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
               <span className="num scores">
                 Entropy <strong>{hit.entropy.toFixed(2)}</strong>
               </span>
-              {hit.kind === 'db' && <Button onClick={() => openFeature(db, hit.feat)}>View entry</Button>}
+              {hit.kind === 'db' && <Button onClick={() => openFeature(db, hit.feat, { feats: dbFeats, at: dbHits.indexOf(hit) })}>View entry</Button>}
             </div>
             <SpectrumPlot
               key={spectrumId(db, ref)}
@@ -439,7 +467,7 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
             rows={rows}
             rowKey={(h) => `${h.kind}${h.index}`}
             selected={(h) => h === hit}
-            onRow={(h) => setPicked(result.hits.indexOf(h))}
+            onRow={openHit}
           />
         </>
       ) : (
@@ -490,6 +518,27 @@ function Batch({ out }: { out: Results }) {
     columns.push(
       { key: 'hit', label: 'Match', width: '34%', value: (i) => hitName(db, best(i)), cell: (i) => <span className="name"><Name>{hitName(db, best(i))}</Name></span> },
       { key: 'cos', label: 'Cosine', num: true, value: (i) => best(i).cosine, cell: (i) => cosineText(best(i).cosine) },
+      {
+        key: 'open',
+        label: <span className="sr-only">Entry</span>,
+        width: 44,
+        cell: (i) => {
+          const h = best(i);
+          if (h.kind !== 'db') return null;
+          return (
+            <IconButton
+              icon="eye"
+              size={15}
+              label="View entry"
+              className="icon-btn-sm row-compare"
+              onClick={(e) => {
+                e.stopPropagation();
+                openFeature(db, h.feat);
+              }}
+            />
+          );
+        },
+      },
     );
   }
   const { sorted, sort, onSort } = useSort(rows, columns);

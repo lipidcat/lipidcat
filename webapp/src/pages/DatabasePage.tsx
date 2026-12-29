@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PagedTable, type Column } from '../components/DataTable';
 import { ContainerMarks, FeatureName, Formula, TypeBadge } from '../components/FeatureParts';
 import { Icon } from '../components/Icon';
-import { Button, Checkbox, cx, Empty, Help, IconButton, Menu, PageHeader, Select } from '../components/ui';
+import { Button, Checkbox, cx, Empty, Help, IconButton, Menu, MultiSelect, PageHeader, Select } from '../components/ui';
 import { call } from '../engine/client';
 import { useDb } from '../lib/db';
 import { openFeature } from '../lib/features';
@@ -44,9 +44,14 @@ export function DatabasePage() {
   const sorted = useMemo(() => sortFeatures(db, rows, sort, query), [db, rows, sort, query]);
 
   const total = perType.reduce((a, b) => a + b, 0);
-  const extra = [filters.grade >= 0, filters.platform >= 0, filters.elution >= 0].filter(Boolean).length;
+  const hasGradeD = filters.grades.includes(GRADE_D);
+  const extra = [filters.grades.length > 0, filters.platforms.length > 0, filters.elution >= 0].filter(Boolean).length;
   const filtered = JSON.stringify(filters) !== JSON.stringify(searchOnly(filters));
   const reset = () => setFilters(searchOnly(filters));
+  const toggleType = (t: number) => {
+    const next = filters.types.includes(t) ? filters.types.filter((x) => x !== t) : [...filters.types, t];
+    set({ types: next.length === TYPE_ORDER.length ? [] : next });
+  };
   const withSpectra = useMemo(() => sorted.some((f) => feat.grade[f] !== GRADE_D), [sorted, feat]);
 
   /** Nothing is listed: is the entry only hidden, or not in the database? */
@@ -112,12 +117,30 @@ export function DatabasePage() {
       </div>
 
       <div className="filter-row">
-        <Select label="Container" active={filters.container !== -1} value={filters.container} onChange={(container) => set({ container })}
-          options={[{ ...any, label: 'All containers' }, ...vocab.containers.map((c, i) => ({ value: i, label: CONTAINERS[c].label })), { value: -2, label: '2 or more containers' }]} />
-        <Select label="Class" active={filters.cat >= 0} value={filters.cat} onChange={(cat) => set({ cat })}
-          options={[{ ...any, label: 'All classes' }, ...vocab.categories.map((c, i) => ({ value: i, label: c.label }))]} />
-        <Select label="Annotation level" active={filters.level >= 0} value={filters.level} onChange={(level) => set({ level })}
-          options={[{ ...any, label: 'All levels' }, ...LEVELS.map((l, i) => ({ value: i, label: l.label, hint: l.help }))]} />
+        <MultiSelect
+          label="Container"
+          placeholder="All containers"
+          values={filters.containers}
+          onChange={(containers) => set({ containers })}
+          options={[
+            ...vocab.containers.map((c, i) => ({ value: i, label: CONTAINERS[c].label })),
+            { value: -2, label: '2 or more containers', exclusive: true },
+          ]}
+        />
+        <MultiSelect
+          label="Class"
+          placeholder="All classes"
+          values={filters.cats}
+          onChange={(cats) => set({ cats })}
+          options={vocab.categories.map((c, i) => ({ value: i, label: c.label }))}
+        />
+        <MultiSelect
+          label="Annotation level"
+          placeholder="All levels"
+          values={filters.levels}
+          onChange={(levels) => set({ levels })}
+          options={LEVELS.map((l, i) => ({ value: i, label: l.label, hint: l.help }))}
+        />
         <Select label="Polarity" active={filters.pol >= 0} value={filters.pol} onChange={(pol) => set({ pol })}
           options={[{ ...any, label: 'Both polarities' }, { value: 0, label: 'Positive' }, { value: 1, label: 'Negative' }]} />
         <Button variant="ghost" icon="sliders" aria-expanded={more} onClick={() => setMore(!more)}>
@@ -127,19 +150,29 @@ export function DatabasePage() {
       </div>
       {more && (
         <div className="filter-row is-extra">
-          <Select label="Grade" active={filters.grade >= 0} value={filters.grade} onChange={(grade) => set({ grade })}
-            options={[{ ...any, label: 'All grades' }, ...GRADES.map((g, i) => ({ value: i, label: `Grade ${g.label}`, hint: g.help }))]} />
-          <Select label="Platform" active={filters.platform >= 0} value={filters.platform} onChange={(platform) => set({ platform })}
-            options={[{ ...any, label: 'All platforms' }, ...vocab.instruments.map((p, i) => ({ value: i, label: INSTRUMENTS[p] }))]} />
+          <MultiSelect
+            label="Grade"
+            placeholder="All grades"
+            values={filters.grades}
+            onChange={(grades) => set({ grades })}
+            options={GRADES.map((g, i) => ({ value: i, label: `Grade ${g.label}`, hint: g.help }))}
+          />
+          <MultiSelect
+            label="Platform"
+            placeholder="All platforms"
+            values={filters.platforms}
+            onChange={(platforms) => set({ platforms })}
+            options={vocab.instruments.map((p, i) => ({ value: i, label: INSTRUMENTS[p] }))}
+          />
           <Select label="Elution" active={filters.elution >= 0} value={filters.elution} onChange={(elution) => set({ elution })}
             options={[{ ...any, label: 'All elution types' }, ...ELUTION.map((l, i) => ({ value: i, label: l }))]} />
         </div>
       )}
 
       <div className="chips type-bar" role="group" aria-label="Type">
-        <TypeChip label="All" count={total} on={filters.type < 0} onClick={() => set({ type: -1 })} />
+        <TypeChip label="All" count={total} on={filters.types.length === 0} onClick={() => set({ types: [] })} />
         {TYPE_ORDER.map((t) => (
-          <TypeChip key={t} label={TYPES[t].label} color={TYPES[t].color} count={perType[t]} on={filters.type === t} help={TYPES[t].help} onClick={() => set({ type: filters.type === t ? -1 : t })} />
+          <TypeChip key={t} label={TYPES[t].label} color={TYPES[t].color} count={perType[t]} on={filters.types.includes(t)} help={TYPES[t].help} onClick={() => toggleType(t)} />
         ))}
       </div>
 
@@ -148,7 +181,7 @@ export function DatabasePage() {
           <strong className="num">{int(sorted.length)}</strong> {sorted.length === 1 ? 'entry' : 'entries'}
         </p>
         <div className="with-help">
-          <Checkbox checked={filters.ms1 || filters.grade === GRADE_D} disabled={filters.grade === GRADE_D} onChange={(ms1) => set({ ms1 })}>Include MS1-only</Checkbox>
+          <Checkbox checked={filters.ms1 || hasGradeD} disabled={hasGradeD} onChange={(ms1) => set({ ms1 })}>Include MS1-only</Checkbox>
           <Help>{int(db.counts.ms1_candidate_pool)} more entries without a usable MS/MS spectrum. Less certain.</Help>
         </div>
         <span className="spacer" />

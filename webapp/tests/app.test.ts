@@ -33,14 +33,32 @@ describe('database page', () => {
     expect(find({ ms1: true }).length).toBe(table.length);
     expect(find({ pol: 1 }).length).toBe(primary.filter((r) => r.polarity === 'Neg').length);
     db.vocab.containers.forEach((c, container) => {
-      expect(find({ container }).length).toBe(primary.filter((r) => r.containers_list.split(';').includes(c)).length);
+      expect(find({ containers: [container] }).length).toBe(primary.filter((r) => r.containers_list.split(';').includes(c)).length);
     });
-    expect(find({ container: -2 }).length).toBe(primary.filter((r) => Number(r.n_containers) > 1).length);
+    // multi-select containers (OR) and 2+ containers preset
+    const c0 = db.vocab.containers[0];
+    const c1 = db.vocab.containers[1];
+    expect(find({ containers: [0, 1] }).length).toBe(
+      primary.filter((r) => {
+        const list = r.containers_list.split(';');
+        return list.includes(c0) || list.includes(c1);
+      }).length,
+    );
+    expect(find({ containers: [-2] }).length).toBe(primary.filter((r) => Number(r.n_containers) > 1).length);
     db.vocab.actions.forEach((a, type) => {
-      expect(find({ type }).length).toBe(primary.filter((r) => r.recommended_action === a).length);
+      expect(find({ types: [type] }).length).toBe(primary.filter((r) => r.recommended_action === a).length);
     });
-    const d = find({ grade: GRADE_D });
+    // multi-select types (OR)
+    expect(find({ types: [0, 3] }).length).toBe(
+      primary.filter((r) => r.recommended_action === db.vocab.actions[0] || r.recommended_action === db.vocab.actions[3]).length,
+    );
+    // multi-select classes, levels, grades (including Grade D auto-showing MS1-only), platforms
+    expect(find({ cats: [0, 1] }).length).toBe(find({ cats: [0] }).length + find({ cats: [1] }).length);
+    expect(find({ levels: [0, 1] }).length).toBe(find({ levels: [0] }).length + find({ levels: [1] }).length);
+    const d = find({ grades: [GRADE_D] });
     expect(d.length).toBe(table.length - primary.length);
+    expect(find({ grades: [0, GRADE_D] }).length).toBe(find({ grades: [0] }).length + d.length);
+    expect(find({ platforms: [0, 1] }).length).toBeGreaterThanOrEqual(Math.max(find({ platforms: [0] }).length, find({ platforms: [1] }).length));
   });
 
   it('searches by m/z, nominal mass, name, formula and ID', () => {
@@ -88,7 +106,7 @@ describe('database page', () => {
   });
 
   it('an entry hidden by a filter is still found by the search alone', () => {
-    const o: Filters = { ...NO_FILTERS, q: 'dicyclohexylamine', type: ACTION.lipid, pol: 1 };
+    const o: Filters = { ...NO_FILTERS, q: 'dicyclohexylamine', types: [ACTION.lipid], pol: 1 };
     expect(filterFeatures(db, o).rows.length).toBe(0);
     expect([...filterFeatures(db, searchOnly(o)).rows]).toContain(db.feat.id.indexOf('LCAT_E_POS_0627'));
   });

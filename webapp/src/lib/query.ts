@@ -1,16 +1,21 @@
 import { GRADE_D, type Db } from '../engine/types';
 
-/** -1 = any */
+/** Empty array = any; -1 = any for binary filters */
 export interface Filters {
   q: string;
   ppm: number;
-  type: number;
-  /** index of vocab.containers; -2 = two or more containers */
-  container: number;
-  cat: number;
-  level: number;
-  grade: number;
-  platform: number;
+  /** selected action indices (empty = all) */
+  types: number[];
+  /** selected vocab.containers indices (empty = all); -2 = two or more containers */
+  containers: number[];
+  /** selected vocab.categories indices (empty = all) */
+  cats: number[];
+  /** selected level indices (empty = all) */
+  levels: number[];
+  /** selected grade indices (empty = all) */
+  grades: number[];
+  /** selected vocab.instruments indices (empty = all) */
+  platforms: number[];
   pol: number;
   elution: number;
   /** show entries without MS/MS too */
@@ -18,7 +23,7 @@ export interface Filters {
 }
 
 export const NO_FILTERS: Filters = {
-  q: '', ppm: 10, type: -1, container: -1, cat: -1, level: -1, grade: -1, platform: -1, pol: -1, elution: -1, ms1: false,
+  q: '', ppm: 10, types: [], containers: [], cats: [], levels: [], grades: [], platforms: [], pol: -1, elution: -1, ms1: false,
 };
 
 /** The same search without any filter */
@@ -90,23 +95,30 @@ function matcher(db: Db, query: Query): (f: number) => boolean {
 export function filterFeatures(db: Db, o: Filters): { rows: Uint32Array; perType: number[] } {
   const { feat, comp } = db;
   const match = matcher(db, parseQuery(o.q, o.ppm));
-  // an exact ID must be found even if it has no MS/MS
-  const ms1 = o.ms1 || o.grade === GRADE_D || /^LCAT_/i.test(o.q.trim());
+  // an exact ID or explicit Grade D filter must include entries without MS/MS
+  const ms1 = o.ms1 || o.grades.includes(GRADE_D) || /^LCAT_/i.test(o.q.trim());
+  const multiCont = o.containers.includes(-2);
+  const contMask = o.containers.reduce((m, i) => (i >= 0 ? m | (1 << i) : m), 0);
+  const platMask = o.platforms.reduce((m, i) => (i >= 0 ? m | (1 << i) : m), 0);
+  const levelSet = o.levels.length ? new Set(o.levels) : null;
+  const gradeSet = o.grades.length ? new Set(o.grades) : null;
+  const catSet = o.cats.length ? new Set(o.cats) : null;
+  const typeSet = o.types.length ? new Set(o.types) : null;
   const out: number[] = [];
   const perType = db.vocab.actions.map(() => 0);
   for (let f = 0; f < feat.id.length; f++) {
     if (!ms1 && feat.grade[f] === GRADE_D) continue;
     if (o.pol >= 0 && feat.pol[f] !== o.pol) continue;
-    if (o.level >= 0 && feat.level[f] !== o.level) continue;
-    if (o.grade >= 0 && feat.grade[f] !== o.grade) continue;
+    if (levelSet && !levelSet.has(feat.level[f])) continue;
+    if (gradeSet && !gradeSet.has(feat.grade[f])) continue;
     if (o.elution >= 0 && feat.elution[f] !== o.elution) continue;
-    if (o.cat >= 0 && comp.cat[feat.comp[f]] !== o.cat) continue;
-    if (o.platform >= 0 && !(feat.plat[f] & (1 << o.platform))) continue;
-    if (o.container >= 0 && !(feat.cont[f] & (1 << o.container))) continue;
-    if (o.container === -2 && !(feat.cont[f] & (feat.cont[f] - 1))) continue;
+    if (catSet && !catSet.has(comp.cat[feat.comp[f]])) continue;
+    if (platMask && !(feat.plat[f] & platMask)) continue;
+    if (multiCont && !(feat.cont[f] & (feat.cont[f] - 1))) continue;
+    if (contMask && !(feat.cont[f] & contMask)) continue;
     if (!match(f)) continue;
     perType[feat.action[f]]++;
-    if (o.type < 0 || feat.action[f] === o.type) out.push(f);
+    if (!typeSet || typeSet.has(feat.action[f])) out.push(f);
   }
   return { rows: Uint32Array.from(out), perType };
 }

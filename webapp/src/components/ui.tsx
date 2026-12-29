@@ -258,6 +258,24 @@ export interface Option<T> {
   value: T;
   label: string;
   hint?: string;
+  /** MultiSelect only: selecting this clears other items (e.g. "2 or more containers"). */
+  exclusive?: boolean;
+}
+
+function listboxPosition(trigger: HTMLElement): CSSProperties {
+  const rect = trigger.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const minW = Math.min(Math.max(rect.width, 168), vw - 16);
+  const maxW = Math.min(Math.max(rect.width + 88, 280), vw - 16);
+  const below = vh - rect.bottom - 12;
+  const above = rect.top - 12;
+  const flip = below < 180 && above > below;
+  const maxH = Math.min(300, Math.max(120, flip ? above : below));
+  const left = Math.min(Math.max(8, rect.left), Math.max(8, vw - minW - 8));
+  return flip
+    ? { left, bottom: vh - rect.top + 6, minWidth: minW, maxWidth: maxW, maxHeight: maxH }
+    : { left, top: rect.bottom + 6, minWidth: minW, maxWidth: maxW, maxHeight: maxH };
 }
 
 export function Select<T extends string | number>({ value, options, onChange, label, active, disabled }: {
@@ -302,22 +320,7 @@ export function Select<T extends string | number>({ value, options, onChange, la
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
     const place = () => {
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const minW = Math.min(Math.max(rect.width, 168), vw - 16);
-      const maxW = Math.min(Math.max(rect.width + 88, 280), vw - 16);
-      const below = vh - rect.bottom - 12;
-      const above = rect.top - 12;
-      const flip = below < 180 && above > below;
-      const maxH = Math.min(300, Math.max(120, flip ? above : below));
-      const left = Math.min(Math.max(8, rect.left), Math.max(8, vw - minW - 8));
-      setPos(
-        flip
-          ? { left, bottom: vh - rect.top + 6, minWidth: minW, maxWidth: maxW, maxHeight: maxH }
-          : { left, top: rect.bottom + 6, minWidth: minW, maxWidth: maxW, maxHeight: maxH },
-      );
+      if (triggerRef.current) setPos(listboxPosition(triggerRef.current));
     };
     place();
     const onScroll = (e: Event) => {
@@ -439,6 +442,225 @@ export function Select<T extends string | number>({ value, options, onChange, la
                   </span>
                   {isSelected && <Icon name="check" size={14} className="select-check" />}
                 </button>
+              );
+            })}
+          </div>,
+          triggerRef.current?.closest('dialog') ?? document.body,
+        )}
+    </>
+  );
+}
+
+/** Multi-select dropdown sharing Select's popover styling. Empty `values` means All. */
+export function MultiSelect<T extends string | number>({ values, options, onChange, label, placeholder, disabled }: {
+  values: T[];
+  options: Option<T>[];
+  onChange: (v: T[]) => void;
+  label?: string;
+  placeholder: string;
+  disabled?: boolean;
+}) {
+  const id = useFieldId();
+  const listId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const typeBuf = useRef({ text: '', at: 0 });
+  const [open, setOpen] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  const [pos, setPos] = useState<CSSProperties | null>(null);
+
+  const selectedSet = new Set(values);
+  const exclusiveSet = new Set(options.filter((o) => o.exclusive).map((o) => o.value));
+  const selectedOptions = options.filter((o) => selectedSet.has(o.value));
+  // index 0 is the "All" reset row, 1..options.length map to `options`
+  const totalItems = options.length + 1;
+
+  const openList = () => {
+    if (disabled || !options.length) return;
+    const firstSelected = options.findIndex((o) => selectedSet.has(o.value));
+    setCursor(firstSelected >= 0 ? firstSelected + 1 : 0);
+    setOpen(true);
+  };
+
+  const closeList = (restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+  };
+
+  const activate = (idx: number) => {
+    if (idx === 0) {
+      if (values.length) onChange([]);
+      closeList(true);
+      return;
+    }
+    const opt = options[idx - 1];
+    if (!opt) return;
+    if (opt.exclusive) {
+      onChange(selectedSet.has(opt.value) && values.length === 1 ? [] : [opt.value]);
+      closeList(true);
+      return;
+    }
+    const base = values.filter((v) => !exclusiveSet.has(v));
+    const next = base.includes(opt.value) ? base.filter((v) => v !== opt.value) : [...base, opt.value];
+    onChange(next);
+  };
+
+  useLayoutEffect(() => {
+    if (!open || !triggerRef.current) return;
+    const place = () => {
+      if (triggerRef.current) setPos(listboxPosition(triggerRef.current));
+    };
+    place();
+    const onScroll = (e: Event) => {
+      if (e.target instanceof Node && listRef.current?.contains(e.target)) return;
+      setOpen(false);
+    };
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [open, options.length]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: Event) => {
+      const target = e.target as Node;
+      if (triggerRef.current?.contains(target) || listRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      closeList(true);
+    };
+    document.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', onEsc, true);
+    return () => {
+      document.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', onEsc, true);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || cursor < 0) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-idx="${cursor}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [open, cursor]);
+
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (disabled || !options.length) return;
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openList();
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setCursor((c) => (c + 1) % totalItems);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setCursor((c) => (c - 1 + totalItems) % totalItems);
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      setCursor(0);
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      setCursor(totalItems - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (cursor >= 0) activate(cursor);
+    } else if (e.key === 'Tab') {
+      setOpen(false);
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const now = Date.now();
+      const next = now - typeBuf.current.at < 600 ? typeBuf.current.text + e.key.toLowerCase() : e.key.toLowerCase();
+      typeBuf.current = { text: next, at: now };
+      const hit = options.findIndex((o) => o.label.toLowerCase().startsWith(next));
+      if (hit >= 0) setCursor(hit + 1);
+    }
+  };
+
+  const summary = selectedOptions.length === 0 ? placeholder : selectedOptions[0].label;
+  const fullTitle = selectedOptions.length > 1 ? selectedOptions.map((o) => o.label).join(', ') : undefined;
+  const firstExclusive = options.findIndex((o) => o.exclusive);
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        id={id}
+        type="button"
+        role="combobox"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open && cursor >= 0 ? `${listId}-${cursor}` : undefined}
+        title={fullTitle}
+        disabled={disabled}
+        className={cx('select', selectedOptions.length > 0 && 'is-active', open && 'is-open')}
+        onClick={() => (open ? closeList() : openList())}
+        onKeyDown={handleKeyDown}
+      >
+        <span className="select-value">{summary}</span>
+        {selectedOptions.length > 1 && <span className="select-count num">+{selectedOptions.length - 1}</span>}
+        <Icon name="down" size={15} className="select-caret" />
+      </button>
+      {open &&
+        pos &&
+        createPortal(
+          <div ref={listRef} id={listId} role="listbox" aria-label={label} aria-multiselectable="true" className="select-list" style={pos}>
+            <button
+              id={`${listId}-0`}
+              data-idx={0}
+              type="button"
+              role="option"
+              aria-selected={values.length === 0}
+              className={cx('select-opt', values.length === 0 && 'is-selected', cursor === 0 && 'is-cursor')}
+              onPointerEnter={() => setCursor(0)}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => activate(0)}
+            >
+              <span className="select-opt-text">
+                <span>{placeholder}</span>
+              </span>
+              {values.length === 0 && <Icon name="check" size={14} className="select-check" />}
+            </button>
+            <div className="select-sep" role="presentation" />
+            {options.map((o, i) => {
+              const idx = i + 1;
+              const isSelected = selectedSet.has(o.value);
+              return (
+                <div key={String(o.value)} className="select-item-wrap">
+                  {i === firstExclusive && <div className="select-sep" role="presentation" />}
+                  <button
+                    id={`${listId}-${idx}`}
+                    data-idx={idx}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    className={cx('select-opt', isSelected && 'is-selected', cursor === idx && 'is-cursor')}
+                    onPointerEnter={() => setCursor(idx)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => activate(idx)}
+                  >
+                    {!o.exclusive && (
+                      <span className={cx('select-box', isSelected && 'is-on')} aria-hidden="true">
+                        {isSelected && <Icon name="check" size={11} />}
+                      </span>
+                    )}
+                    <span className="select-opt-text">
+                      <span>{o.label}</span>
+                      {o.hint && <small>{o.hint}</small>}
+                    </span>
+                    {o.exclusive && isSelected && <Icon name="check" size={14} className="select-check" />}
+                  </button>
+                </div>
               );
             })}
           </div>,
