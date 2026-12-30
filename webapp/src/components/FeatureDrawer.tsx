@@ -22,6 +22,8 @@ import { Badge, CopyButton, cx, Empty, Help, IconButton, Menu, Select, Tip } fro
 
 const close = () => closeParam('feature');
 
+type PeakCategory = 'structure' | 'product' | 'formula' | 'isotope';
+
 /** Details of one entry. Open whenever the address contains ?feature=ID */
 export function FeatureDrawer() {
   const db = useDb();
@@ -128,6 +130,8 @@ function Detail({ feat }: { feat: number }) {
   const [explain, setExplain] = useState(false);
   const [hoveredPeak, setHoveredPeak] = useState<number | null>(null);
   const [focusedPeak, setFocusedPeak] = useState<number | null>(null);
+  const [lockedCategory, setLockedCategory] = useState<PeakCategory | null>(null);
+  const [hoveredCategory, setHoveredCategory] = useState<PeakCategory | null>(null);
   const [linked, flash] = useFlash();
 
   const activeSpec = spectra.length ? spectra[Math.min(shown, spectra.length - 1)] : null;
@@ -137,13 +141,18 @@ function Detail({ feat }: { feat: number }) {
   );
   const activeExplanation = explain ? explanation : null;
   const activePeak = hoveredPeak ?? focusedPeak;
+  const activeAnn = activeExplanation && activePeak !== null ? (activeExplanation.byPeak.get(activePeak) ?? null) : null;
+  const isRearrangedActive = Boolean(activeAnn && activeAnn.kind === 'product');
+  const isAdductProduct = Boolean(
+    isRearrangedActive && (activeAnn?.mech === 'h2o_adduct' || activeAnn?.mech === 'n2_adduct'),
+  );
+  const categoryFilter: PeakCategory | null = explain ? (hoveredCategory ?? lockedCategory) : null;
 
   const highlights = useMemo<StructureHighlight[] | undefined>(() => {
     if (!activeExplanation || structure < 0 || activeExplanation.tier !== 1) return undefined;
     if (activePeak !== null) {
-      const ann = activeExplanation.byPeak.get(activePeak);
-      if (!ann || ann.kind !== 'structure' || ann.atoms.length === 0) return undefined;
-      return [{ atoms: ann.atoms, color: fragmentColor(ann.color) ?? 'var(--accent)', opacity: 0.38 }];
+      if (!activeAnn || activeAnn.kind !== 'structure' || activeAnn.atoms.length === 0) return undefined;
+      return [{ atoms: activeAnn.atoms, color: fragmentColor(activeAnn.color) ?? 'var(--accent)', opacity: 0.38 }];
     }
     const out: StructureHighlight[] = [];
     for (const item of activeExplanation.items) {
@@ -153,7 +162,16 @@ function Detail({ feat }: { feat: number }) {
       if (color) out.push({ atoms: item.atoms, color, opacity: 0.2 });
     }
     return out.length ? out : undefined;
-  }, [activeExplanation, structure, activePeak]);
+  }, [activeExplanation, structure, activePeak, activeAnn]);
+
+  const toggleCategory = (cat: PeakCategory) => {
+    if (lockedCategory === cat) {
+      setLockedCategory(null);
+      setHoveredCategory(null);
+    } else {
+      setLockedCategory(cat);
+    }
+  };
 
   const exportSpectra = (format: 'msp' | 'mgf') =>
     saveFile(`${f.id[feat]}.${format}`, spectra.map((s) => writeSpectrum(db, s.index, format)).join('\n'));
@@ -196,8 +214,18 @@ function Detail({ feat }: { feat: number }) {
 
       <div className={cx('facts-grid', structure < 0 && 'no-structure')}>
         {structure >= 0 && (
-          <div className="structure-box">
+          <div className={cx('structure-box', isRearrangedActive && 'is-rearranged')}>
             <Structure db={db} index={structure} title={short} highlights={highlights} />
+            {isRearrangedActive && (
+              <span className="structure-context-note" role="status">
+                <i className="structure-context-dot" aria-hidden="true" />
+                <span>
+                  {isAdductProduct
+                    ? 'Gas-phase adduct · shown on peak'
+                    : 'Rearranged product · parent bonds cleaved'}
+                </span>
+              </span>
+            )}
           </div>
         )}
         <dl className="facts">
@@ -234,6 +262,8 @@ function Detail({ feat }: { feat: number }) {
           setShown(i);
           setHoveredPeak(null);
           setFocusedPeak(null);
+          setLockedCategory(null);
+          setHoveredCategory(null);
         }}
         explanation={explanation}
         explain={explain}
@@ -241,12 +271,18 @@ function Detail({ feat }: { feat: number }) {
           setExplain((v) => !v);
           setHoveredPeak(null);
           setFocusedPeak(null);
+          setLockedCategory(null);
+          setHoveredCategory(null);
         }}
         structure={structure}
         structureTitle={short}
         polarity={pol}
         adduct={adduct}
         focusedPeak={focusedPeak}
+        categoryFilter={categoryFilter}
+        lockedCategory={lockedCategory}
+        onHoverCategory={setHoveredCategory}
+        onToggleCategory={toggleCategory}
         onHoverPeak={setHoveredPeak}
         onSelectPeak={setFocusedPeak}
       />
@@ -269,6 +305,10 @@ function Spectra({
   polarity,
   adduct,
   focusedPeak,
+  categoryFilter,
+  lockedCategory,
+  onHoverCategory,
+  onToggleCategory,
   onHoverPeak,
   onSelectPeak,
 }: {
@@ -283,6 +323,10 @@ function Spectra({
   polarity: Pol;
   adduct: string;
   focusedPeak: number | null;
+  categoryFilter: PeakCategory | null;
+  lockedCategory: PeakCategory | null;
+  onHoverCategory: (cat: PeakCategory | null) => void;
+  onToggleCategory: (cat: PeakCategory) => void;
   onHoverPeak: (peakIdx: number | null) => void;
   onSelectPeak: (peakIdx: number | null) => void;
 }) {
@@ -291,6 +335,31 @@ function Spectra({
   const label = (s: SpectrumRef) => labels.get(refKey(s))!;
   const a = spectra.length ? spectra[Math.min(shown, spectra.length - 1)] : null;
   const pa = useMemo(() => (a ? peaksFor(db, a) : null), [db, a]);
+  const activeExplanation = explain ? explanation : null;
+
+  const categoryCounts = useMemo(() => {
+    let directCount = 0;
+    let productCount = 0;
+    let formulaCount = 0;
+    let isotopeCount = 0;
+    let hasIsotope = false;
+    let hasArtifact = false;
+    if (activeExplanation) {
+      for (const item of activeExplanation.items) {
+        if (item.kind === 'structure') directCount++;
+        else if (item.kind === 'product') productCount++;
+        else if (item.kind === 'formula') formulaCount++;
+        else if (item.kind === 'isotope') {
+          isotopeCount++;
+          hasIsotope = true;
+        } else if (item.kind === 'artifact') {
+          isotopeCount++;
+          hasArtifact = true;
+        }
+      }
+    }
+    return { directCount, productCount, formulaCount, isotopeCount, hasIsotope, hasArtifact };
+  }, [activeExplanation]);
 
   if (!a || !pa) {
     return (
@@ -301,7 +370,6 @@ function Spectra({
     );
   }
 
-  const activeExplanation = explain ? explanation : null;
   const focusedAnn = activeExplanation && focusedPeak !== null ? (activeExplanation.byPeak.get(focusedPeak) ?? null) : null;
   const allMotifs = Boolean(
     activeExplanation &&
@@ -310,6 +378,70 @@ function Spectra({
       activeExplanation.orbitsCovered === activeExplanation.totalOrbits &&
       activeExplanation.atomsCovered < activeExplanation.totalAtoms,
   );
+  const hasAtomCoverage = Boolean(
+    activeExplanation &&
+      activeExplanation.tier === 1 &&
+      activeExplanation.totalAtoms > 0 &&
+      activeExplanation.directCount > 0 &&
+      activeExplanation.atomsCovered > 0,
+  );
+  const showInlineAtoms = Boolean(
+    hasAtomCoverage &&
+      activeExplanation &&
+      (activeExplanation.directCount >= 2 || activeExplanation.productCount === 0),
+  );
+
+  const directTip =
+    !showInlineAtoms && hasAtomCoverage && activeExplanation
+      ? allMotifs
+        ? `Direct cleavage from parent structure · ${activeExplanation.atomsCovered}/${activeExplanation.totalAtoms} atoms — All unique structural motifs covered (symmetric molecule)`
+        : `Direct cleavage from parent structure · ${activeExplanation.atomsCovered}/${activeExplanation.totalAtoms} atoms covered`
+      : 'Direct cleavage from parent structure — click to spotlight';
+
+  const isotopeTip =
+    categoryCounts.hasIsotope && categoryCounts.hasArtifact
+      ? 'Isotope satellites and instrument background peaks — click to spotlight'
+      : categoryCounts.hasArtifact
+        ? 'Instrument background peaks — click to spotlight'
+        : 'Isotope satellite peaks (M+1 / M+2) — click to spotlight';
+
+  const legendItems: {
+    key: PeakCategory;
+    label: string;
+    count: number;
+    tone: 'direct' | 'product' | 'formula' | 'isotope';
+    tip: string;
+  }[] = [];
+  if (categoryCounts.directCount > 0) {
+    legendItems.push({ key: 'structure', label: 'Direct', count: categoryCounts.directCount, tone: 'direct', tip: directTip });
+  }
+  if (categoryCounts.productCount > 0) {
+    legendItems.push({
+      key: 'product',
+      label: 'Product',
+      count: categoryCounts.productCount,
+      tone: 'product',
+      tip: 'Rearranged or adduct product ions (2D structure shown on peak) — click to spotlight',
+    });
+  }
+  if (categoryCounts.formulaCount > 0) {
+    legendItems.push({
+      key: 'formula',
+      label: 'Formula',
+      count: categoryCounts.formulaCount,
+      tone: 'formula',
+      tip: 'Subformula-matched fragment ions — click to spotlight',
+    });
+  }
+  if (categoryCounts.isotopeCount > 0) {
+    legendItems.push({
+      key: 'isotope',
+      label: 'Isotope',
+      count: categoryCounts.isotopeCount,
+      tone: 'isotope',
+      tip: isotopeTip,
+    });
+  }
 
   return (
     <section>
@@ -342,40 +474,21 @@ function Spectra({
             <span><strong>{activeExplanation.explainedPeaks}/{activeExplanation.totalPeaks}</strong> peaks</span>
             <span className="frag-sep" aria-hidden="true">·</span>
             <span><strong>{activeExplanation.explainedIntensityPct.toFixed(1)}%</strong> intensity</span>
-            {activeExplanation.tier === 1 && activeExplanation.totalAtoms > 0 && (
-              activeExplanation.directCount > 0 && activeExplanation.productCount > 0 ? (
-                <>
-                  <span className="frag-sep" aria-hidden="true">·</span>
-                  <span><strong>{activeExplanation.directCount}</strong> direct</span>
-                  <span className="frag-sep" aria-hidden="true">·</span>
-                  <span><strong>{activeExplanation.productCount}</strong> product</span>
-                  {activeExplanation.atomsCovered > 0 && (
-                    <>
-                      <span className="frag-sep" aria-hidden="true">·</span>
-                      <span>
-                        <strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms
-                        {allMotifs && <span className="frag-motifs"> (all motifs)</span>}
-                      </span>
-                    </>
-                  )}
-                </>
-              ) : activeExplanation.productCount > 0 && activeExplanation.directCount === 0 ? (
-                <>
-                  <span className="frag-sep" aria-hidden="true">·</span>
-                  <span>
-                    <strong>{activeExplanation.productCount}</strong>{' '}
-                    {activeExplanation.productCount === 1 ? 'product ion' : 'product ions'}
-                  </span>
-                </>
-              ) : activeExplanation.atomsCovered > 0 ? (
-                <>
-                  <span className="frag-sep" aria-hidden="true">·</span>
+            {showInlineAtoms && (
+              <>
+                <span className="frag-sep" aria-hidden="true">·</span>
+                {allMotifs ? (
+                  <Tip focusable text="All unique structural motifs covered (symmetric molecule)">
+                    <span className="frag-atoms-tip">
+                      <strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms
+                    </span>
+                  </Tip>
+                ) : (
                   <span>
                     <strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms
-                    {allMotifs && <span className="frag-motifs"> (all motifs)</span>}
                   </span>
-                </>
-              ) : null
+                )}
+              </>
             )}
             {activeExplanation.precursorOnly && (
               <Tip focusable text="Intact precursor only; no diagnostic cleavage ions observed at this collision energy.">
@@ -388,6 +501,47 @@ function Spectra({
               </Tip>
             )}
           </span>
+          {legendItems.length > 0 && (
+            <div className="frag-legend" role="group" aria-label="Highlight fragment categories">
+              {legendItems.map((item) => {
+                const isLocked = lockedCategory === item.key;
+                const isActive = categoryFilter === item.key;
+                const isDimmed = categoryFilter !== null && !isActive;
+                return (
+                  <Tip key={item.key} text={item.tip}>
+                    <button
+                      type="button"
+                      className={cx(
+                        'frag-legend-chip',
+                        `is-${item.tone}`,
+                        isActive && 'is-active',
+                        isDimmed && 'is-dimmed',
+                      )}
+                      aria-pressed={isLocked}
+                      onPointerEnter={(e) => {
+                        if (e.pointerType === 'mouse') onHoverCategory(item.key);
+                      }}
+                      onPointerLeave={(e) => {
+                        if (e.pointerType === 'mouse') onHoverCategory(null);
+                      }}
+                      onClick={() => onToggleCategory(item.key)}
+                    >
+                      <i
+                        className={
+                          item.tone === 'isotope'
+                            ? 'frag-legend-dash'
+                            : cx('frag-legend-dot', `is-${item.tone}`)
+                        }
+                        aria-hidden="true"
+                      />
+                      <span>{item.label}</span>
+                      <b>{item.count}</b>
+                    </button>
+                  </Tip>
+                );
+              })}
+            </div>
+          )}
           {focusedAnn && (
             <button type="button" className="frag-reset" onClick={() => onSelectPeak(null)}>
               <i
@@ -415,6 +569,7 @@ function Spectra({
         polarity={polarity}
         adduct={adduct}
         focusedPeak={focusedPeak}
+        categoryFilter={categoryFilter}
         onHoverPeak={onHoverPeak}
         onSelectPeak={onSelectPeak}
       />

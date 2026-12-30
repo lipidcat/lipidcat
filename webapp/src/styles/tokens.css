@@ -33,11 +33,16 @@
   --amber-bg: #fdf5e7;
   --amber-line: #f0d3a0;
 
-  /* fragment explanation product ions (Layer 3) */
+  /* fragment explanation product ions (Layer 3) & formula slate */
   --frag-product: #0d7c74;
   --frag-product-ink: #0a635c;
   --frag-product-bg: #edf8f7;
+  --frag-product-chip: #edf8f7;
   --frag-product-line: #b9e2de;
+  --frag-formula: #5d708a;
+  --frag-formula-ink: #47576e;
+  --frag-formula-bg: #f1f4f9;
+  --frag-formula-line: #cfd8e5;
 
   /* chart series, checked for colour-blind readers */
   --c-contaminant: #1f55a5;
@@ -84,7 +89,12 @@
   --frag-product: #3bc4b8;
   --frag-product-ink: #6edbd0;
   --frag-product-bg: rgba(59, 196, 184, 0.13);
+  --frag-product-chip: #162b2f;
   --frag-product-line: rgba(59, 196, 184, 0.34);
+  --frag-formula: #8b9db8;
+  --frag-formula-ink: #b2c1d6;
+  --frag-formula-bg: rgba(139, 157, 184, 0.14);
+  --frag-formula-line: rgba(139, 157, 184, 0.34);
 
   --c-contaminant: #6a90ee;
   --c-lipid: #d0882a;

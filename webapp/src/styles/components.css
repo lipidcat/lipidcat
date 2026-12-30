@@ -1306,6 +1306,7 @@ textarea::placeholder {
   fill: none;
   stroke: var(--c-contaminant);
   stroke-width: 2;
+  transition: opacity 0.16s var(--ease);
 }
 
 .stick.is-off {
@@ -1316,9 +1317,14 @@ textarea::placeholder {
   stroke: var(--accent);
 }
 
+.stick.is-formula {
+  stroke: var(--frag-formula);
+}
+
 .stick.is-product {
   stroke: var(--frag-product);
   stroke-width: 2.2;
+  stroke-linecap: round;
 }
 
 .stick.is-muted {
@@ -1336,16 +1342,30 @@ textarea::placeholder {
 
 .stick.is-colored {
   stroke-width: 2.3;
+  stroke-linecap: round;
+}
+
+.sticks-group {
+  transition: opacity 0.16s var(--ease);
 }
 
 .sticks-group.is-dimmed {
-  opacity: 0.4;
+  opacity: 0.35;
+}
+
+.frag-stick-dim,
+.stick.frag-stick-dim,
+.stick.is-muted.frag-stick-dim,
+.peak-label.frag-stick-dim {
+  opacity: 0.22;
+  transition: opacity 0.16s var(--ease);
 }
 
 .peak-label {
   font-size: 11px;
   fill: var(--ink-2);
   font-variant-numeric: tabular-nums;
+  transition: opacity 0.16s var(--ease);
 }
 
 .peak-label.is-formula {
@@ -1384,6 +1404,85 @@ textarea::placeholder {
   stroke-width: 1.6;
 }
 
+.frag-arc {
+  color: var(--accent);
+  pointer-events: none;
+}
+
+.frag-arc.is-product {
+  color: var(--frag-product);
+}
+
+.frag-arc.is-adduct {
+  color: var(--amber);
+}
+
+.frag-arc.is-muted {
+  color: var(--muted);
+}
+
+path.frag-arc,
+.frag-arc > path:not([fill]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+path.frag-arc.is-muted,
+.frag-arc.is-muted > path:not([fill]) {
+  stroke-dasharray: 3 2.5;
+  stroke-width: 1.3;
+  opacity: 0.85;
+}
+
+.frag-arc-bg {
+  fill: var(--panel);
+  stroke: var(--accent-line);
+  stroke-width: 1;
+}
+
+.frag-arc.is-product .frag-arc-bg,
+.frag-arc-bg.is-product {
+  fill: var(--frag-product-chip);
+  stroke: var(--frag-product-line);
+}
+
+.frag-arc.is-adduct .frag-arc-bg,
+.frag-arc-bg.is-adduct {
+  fill: var(--panel);
+  stroke: var(--amber-line);
+}
+
+.frag-arc.is-muted .frag-arc-bg,
+.frag-arc-bg.is-muted {
+  fill: var(--panel);
+  stroke: var(--line-strong);
+}
+
+.frag-arc-label {
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.frag-arc.is-product .frag-arc-label,
+.frag-arc-label.is-product {
+  fill: var(--frag-product-ink);
+}
+
+.frag-arc.is-adduct .frag-arc-label,
+.frag-arc-label.is-adduct {
+  fill: var(--amber-ink);
+}
+
+.frag-arc.is-muted .frag-arc-label,
+.frag-arc-label.is-muted {
+  fill: var(--muted);
+}
+
 .selection {
   fill: var(--accent-bg);
   stroke: var(--accent);
@@ -1412,6 +1511,40 @@ textarea::placeholder {
   right: 0;
   background: var(--panel);
   box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.plot-prec-pill {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.14s var(--ease), border-color 0.14s var(--ease), background 0.14s var(--ease);
+}
+
+.plot-prec-pill:hover {
+  color: var(--accent-ink);
+  border-color: var(--accent-line);
+  background: var(--accent-bg);
+}
+
+.plot-prec-pill:active {
+  transform: translateY(0.5px);
 }
 
 .bubble {
@@ -1462,51 +1595,58 @@ textarea::placeholder {
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 360 / 200;
-  max-height: 92px;
-  padding: 3px;
+  height: 86px;
+  max-height: 90px;
+  padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: var(--soft);
+  overflow: hidden;
+}
+
+.frag-mini .structure {
+  width: 100%;
+  height: 100%;
+  max-height: 74px;
 }
 
 .frag-mini.is-product {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  aspect-ratio: auto;
-  max-height: none;
-  padding: 3px 5px 4px;
+  padding: 6px 10px;
   border-color: var(--frag-product-line);
   background: var(--frag-product-bg);
 }
 
-.frag-mini.is-product .structure {
-  height: 68px;
+.frag-prod-name {
+  margin-top: -2px;
+  font-size: 11.5px;
+  line-height: 15px;
+  font-weight: 500;
+  color: var(--frag-product-ink);
+  overflow-wrap: anywhere;
 }
 
-.frag-prod-label {
-  display: inline-block;
-  max-width: 100%;
-  padding: 1px 6px;
-  border-radius: 999px;
+.frag-pinned-tag {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 4px;
   font-size: 10px;
-  line-height: 14px;
+  line-height: 1;
   font-weight: 500;
-  text-align: center;
-  color: var(--frag-product-ink);
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--frag-product-line);
-  overflow-wrap: anywhere;
+  letter-spacing: 0.01em;
+  color: var(--accent-ink);
+  background: var(--accent-bg);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+  white-space: nowrap;
 }
 
 .frag-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .frag-id {

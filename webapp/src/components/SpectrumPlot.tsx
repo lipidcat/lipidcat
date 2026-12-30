@@ -24,11 +24,20 @@ export function fragmentColor(slot: number): string | null {
   return slot >= 0 && slot < FRAGMENT_COLORS.length ? FRAGMENT_COLORS[slot] : null;
 }
 
+export type PeakCategory = 'structure' | 'product' | 'formula' | 'isotope';
+
 export function annotationColor(ann: FragmentAnnotation): string {
   if (ann.kind === 'structure') return fragmentColor(ann.color) ?? 'var(--accent)';
   if (ann.kind === 'product') return 'var(--frag-product)';
   if (ann.kind === 'isotope' || ann.kind === 'artifact') return 'var(--muted)';
-  return 'var(--accent)';
+  return 'var(--frag-formula)';
+}
+
+function categoryOf(ann: FragmentAnnotation): PeakCategory {
+  if (ann.kind === 'structure') return 'structure';
+  if (ann.kind === 'product') return 'product';
+  if (ann.kind === 'isotope' || ann.kind === 'artifact') return 'isotope';
+  return 'formula';
 }
 
 export function ionChargeSign(ann: FragmentAnnotation, polarity: Pol): string {
@@ -115,6 +124,50 @@ interface PeakLabel {
   y?: number;
   formula?: string;
   charge?: string;
+  stemX?: number;
+  stemY0?: number;
+  stemY1?: number;
+}
+
+interface LabelBox {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+interface StickFilterState {
+  dimClass: boolean;
+  opacity?: number;
+}
+
+const NO_FILTER: StickFilterState = { dimClass: false };
+
+function boxesOverlap(a: LabelBox, b: LabelBox): boolean {
+  return !(a.x1 <= b.x0 || b.x1 <= a.x0 || a.y1 <= b.y0 || b.y1 <= a.y0);
+}
+
+/** Extract concise delta label for a cascade arc apex pill (e.g. "+N₂", "+H₂O", "M+1", "−H₂O"). */
+function cascadeArcLabel(ann: FragmentAnnotation): string {
+  if (ann.mech === 'n2_adduct') return '+N₂';
+  if (ann.mech === 'h2o_adduct') return '+H₂O';
+  if (ann.mech === 'isotope') {
+    const m = ann.cascadeLabel.match(/^M\+\d+/);
+    return m ? m[0] : 'M+1';
+  }
+  const dotIdx = ann.cascadeLabel.indexOf('·');
+  if (dotIdx >= 0) {
+    const part = ann.cascadeLabel.slice(dotIdx + 1).trim();
+    if (part) return part;
+  }
+  return ann.cascadeLabel || '';
+}
+
+function cascadeArcTone(ann: FragmentAnnotation): MechTone {
+  if (ann.mech === 'isotope') return 'muted';
+  if (ann.mech === 'h2o_adduct' || ann.mech === 'n2_adduct') return 'adduct';
+  if (ann.kind === 'product') return 'product';
+  return 'default';
 }
 
 // two rows above the plot (titles, peak labels), one or two below (peak labels, axis)
@@ -150,16 +203,18 @@ function svgFormula(formula: string, charge: string): ReactNode {
   });
 }
 
-/** Approximate rendered SVG text width (px) of a charged formula label at 11px font-weight 500. */
+/** Conservative rendered SVG text width (px) of a charged formula label (11px weight 500 + 3px halo). */
 function estimateFormulaTextWidth(formula: string, chargeLen = 1): number {
-  let w = chargeLen > 1 ? 8.5 : 5.5; // superscript charge sign (or radical •+/•−)
+  let w = (chargeLen > 1 ? 10.5 : 6.5) + 4; // superscript charge sign + stroke halo
   for (let i = 0; i < formula.length; i++) {
     const c = formula.charCodeAt(i);
-    if (c >= 48 && c <= 57) w += 4.7; // subscript digit (0.74em)
-    else if (c >= 97 && c <= 122) w += 4.6; // lowercase element letter (e.g. Si, Cl, Na)
-    else w += 7.3; // uppercase element letter
+    if (c >= 48 && c <= 57) w += 5.3; // subscript digit (0.74em)
+    else if (c === 105 || c === 108) w += 3.8; // narrow lowercase (i, l)
+    else if (c >= 97 && c <= 122) w += 5.6; // lowercase element letter (e.g. a, r, n)
+    else if (c === 77 || c === 87) w += 9.0; // wide uppercase (M, W)
+    else w += 8.0; // standard uppercase element letter
   }
-  return Math.max(24, w);
+  return Math.max(28, w);
 }
 
 /** Fragment spectrum; with `bottom` a mirror plot. Drag to zoom, double-click to reset. */
@@ -175,6 +230,7 @@ export function SpectrumPlot({
   polarity = 0,
   adduct,
   focusedPeak = null,
+  categoryFilter = null,
   onHoverPeak,
   onSelectPeak,
 }: {
@@ -189,6 +245,7 @@ export function SpectrumPlot({
   polarity?: Pol;
   adduct?: string;
   focusedPeak?: number | null;
+  categoryFilter?: PeakCategory | null;
   onHoverPeak?: (peakIdx: number | null) => void;
   onSelectPeak?: (peakIdx: number | null) => void;
 }) {
@@ -196,6 +253,7 @@ export function SpectrumPlot({
   const resolvedDb = db ?? ctxDb;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [zoom, setZoom] = useState<[number, number] | null>(null);
+  const [showFullRange, setShowFullRange] = useState(false);
   const [drag, setDrag] = useState<[number, number] | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const start = useRef<number | null>(null);
@@ -204,6 +262,7 @@ export function SpectrumPlot({
   onHoverRef.current = onHoverPeak;
 
   const explainMode = Boolean(explanation && !bottom);
+  const activeCategory: PeakCategory | null = explainMode ? categoryFilter : null;
   const chargeSign = polarity === 1 ? '−' : '+';
 
   const setHoverSynced = (next: Hover | null) => {
@@ -214,6 +273,11 @@ export function SpectrumPlot({
       onHoverRef.current?.(nextIdx);
     }
   };
+
+  useEffect(() => {
+    setShowFullRange(false);
+    setZoom(null);
+  }, [top.peaks.mz.buffer, top.peaks.mz.byteOffset, top.peaks.mz.length]);
 
   useEffect(() => {
     setHover(null);
@@ -231,7 +295,28 @@ export function SpectrumPlot({
     return [Math.max(0, lo - pad), hi + pad];
   }, [top.peaks, bottom?.peaks, precursor]);
 
-  const [x0, x1] = zoom ?? full;
+  /** Smart default x-range on fragment-only single spectra (never alters mirror plots). */
+  const smartDomain = useMemo<[number, number] | null>(() => {
+    if (bottom || !Number.isFinite(precursor) || precursor <= 0) return null;
+    const mz = top.peaks.mz;
+    if (mz.length < 3) return null;
+    let minMz = Infinity;
+    let maxMz = -Infinity;
+    for (let i = 0; i < mz.length; i++) {
+      const v = mz[i];
+      if (v < minMz) minMz = v;
+      if (v > maxMz) maxMz = v;
+    }
+    if (!Number.isFinite(minMz) || !Number.isFinite(maxMz) || maxMz >= precursor * 0.72) return null;
+    const pad = Math.max(25, (maxMz - minMz) * 0.08);
+    const hi = maxMz + pad;
+    if (hi >= precursor - 5) return null;
+    return [Math.max(0, minMz - pad), hi];
+  }, [bottom, top.peaks, precursor]);
+
+  const defaultDomain = smartDomain && !showFullRange ? smartDomain : full;
+  const [x0, x1] = zoom ?? defaultDomain;
+  const showPrecPill = Boolean(smartDomain && !zoom);
   const w = Math.max(10, width - M.left - M.right);
   const h = height - M.top - M.bottom;
   const base = bottom ? M.top + h / 2 : M.top + h;
@@ -260,9 +345,8 @@ export function SpectrumPlot({
     for (let i = 0; i < mz.length; i++) if (mz[i] >= x0 && mz[i] <= x1) visible.push(i);
 
     const isExplainedTop = explainMode && s.key === 'top' && explanation !== null;
-    const paths = { on: '', off: '', explained: '', product: '', muted: '' };
+    const paths = { on: '', off: '', structure: '', formula: '', product: '', muted: '' };
     const colored: string[] = isExplainedTop ? new Array<string>(FRAGMENT_COLORS.length).fill('') : [];
-    const productCaps: { i: number; x: number; y: number }[] = [];
 
     if (isExplainedTop && explanation) {
       for (const i of visible) {
@@ -274,14 +358,13 @@ export function SpectrumPlot({
           paths.off += seg;
         } else if (ann.kind === 'structure') {
           if (ann.color >= 0 && ann.color < FRAGMENT_COLORS.length) colored[ann.color] += seg;
-          else paths.explained += seg;
+          else paths.structure += seg;
         } else if (ann.kind === 'product') {
           paths.product += seg;
-          if (base - yPos >= 8) productCaps.push({ i, x: xPos, y: yPos });
         } else if (ann.kind === 'isotope' || ann.kind === 'artifact') {
           paths.muted += seg;
         } else {
-          paths.explained += seg;
+          paths.formula += seg;
         }
       }
     } else {
@@ -291,7 +374,7 @@ export function SpectrumPlot({
       }
     }
 
-    // label the strongest peaks that have room: no other label close by, no higher peak behind the text
+    // label the strongest peaks that have room: strict 2D bbox non-overlap in explain mode
     const labels: PeakLabel[] = [];
     const maxLabels = width < 480 ? 4 : 8;
     if (isExplainedTop && explanation) {
@@ -307,16 +390,36 @@ export function SpectrumPlot({
           if (diff !== 0) return diff;
           return rankKind(explanation.byPeak.get(b)!) - rankKind(explanation.byPeak.get(a)!);
         });
-      const minLabelY = M.top + 8; // clears plot-title (0..16) and Precursor tick (y=11)
-      const rowGap = 16.5; // > 16.2px rendered formula bbox height
-      const padX = 8; // 4px breathing room on each side
-      const maxLift = 14.5; // gentle 2-level vertical stagger
-      const placed: { i: number; x: number; y: number; halfW: number; textHalfW: number; formula: string; charge: string }[] = [];
+
+      const minLabelY = M.top + 10; // clears plot-title (0..16) and Precursor tick (y=11)
+      const padX = 6; // horizontal breathing room on each side of text halo
+      const topPad = 13; // baseline to top of superscript + halo + air gap
+      const botPad = 6; // baseline to bottom of subscript + halo + air gap
+      const placed: {
+        i: number;
+        x: number;
+        y: number;
+        box: LabelBox;
+        formula: string;
+        charge: string;
+        stemX?: number;
+        stemY0?: number;
+        stemY1?: number;
+      }[] = [];
 
       const stemClear = (cx: number, ly: number, textHalfW: number, skipIdx: number) =>
-        visible.every((k) => k === skipIdx || Math.abs(px(mz[k]) - cx) > textHalfW + 2 || y(k) > ly + 2.5);
-      const labelsClear = (cx: number, ly: number, halfW: number, ignoreIdx = -1) =>
-        placed.every((p, idx) => idx === ignoreIdx || Math.abs(p.x - cx) >= p.halfW + halfW || Math.abs(p.y - ly) >= rowGap);
+        visible.every((k) => k === skipIdx || Math.abs(px(mz[k]) - cx) > textHalfW + 3 || y(k) > ly + botPad);
+      const leaderClear = (px0: number, sy: number, cx: number, ly: number) => {
+        const ly0 = ly + 5;
+        if (sy <= ly0) return true;
+        const leaderBox: LabelBox = {
+          x0: Math.min(px0, cx) - 1.5,
+          x1: Math.max(px0, cx) + 1.5,
+          y0: ly0,
+          y1: sy,
+        };
+        return placed.every((p) => !boxesOverlap(leaderBox, p.box));
+      };
 
       for (const i of candidates) {
         if (placed.length >= maxLabels || int[i] < 0.03 * max) break;
@@ -325,66 +428,56 @@ export function SpectrumPlot({
         const charge = ionChargeSign(ann, polarity);
         const textW = estimateFormulaTextWidth(formula, charge.length);
         const textHalfW = textW / 2;
-        const halfW = (textW + padX) / 2;
+        const halfW = textHalfW + padX;
         const px0 = px(mz[i]);
-        const baseY = y(i) - 6;
-        const maxNudge = Math.min(12, textHalfW * 0.4);
+        const tipY = y(i);
+        const baseY = tipY - 6;
+        const maxNudge = Math.min(14, textHalfW * 0.38);
         const dxOpts = [0];
-        if (maxNudge >= 5) dxOpts.push(-6, 6);
-        if (maxNudge >= 10) dxOpts.push(-maxNudge, maxNudge);
+        if (maxNudge >= 6) dxOpts.push(-7, 7);
+        if (maxNudge >= 11) dxOpts.push(-maxNudge, maxNudge);
 
         let inserted = false;
-        for (const dy of [0, -3.5, -12]) {
+        for (const dy of [0, -7, -16, -24]) {
           const ly = baseY + dy;
           if (ly < minLabelY) continue;
           for (const dx of dxOpts) {
             const cx = clampLabelX(px0 + dx, halfW);
-            if (labelsClear(cx, ly, halfW) && stemClear(cx, ly, textHalfW, i)) {
-              placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula, charge });
-              inserted = true;
-              break;
-            }
-          }
-          if (inserted) break;
-        }
-        if (inserted) continue;
-
-        // 2-level gentle vertical stagger: lift a single blocking higher label so close tall peaks both fit
-        for (const dy of [0, -3.5]) {
-          const ly = baseY + dy;
-          if (ly < minLabelY) continue;
-          for (const dx of dxOpts) {
-            const cx = clampLabelX(px0 + dx, halfW);
+            // Keep clear of the top-right Precursor / Fit-fragments pill when displayed
+            if (showPrecPill && cx + halfW > M.left + w - 140 && ly < M.top + 22) continue;
+            const box: LabelBox = { x0: cx - halfW, x1: cx + halfW, y0: ly - topPad, y1: ly + botPad };
+            if (placed.some((p) => boxesOverlap(box, p.box))) continue;
             if (!stemClear(cx, ly, textHalfW, i)) continue;
-            let blockerIdx = -1;
-            let blockerCount = 0;
-            for (let idx = 0; idx < placed.length; idx++) {
-              const p = placed[idx];
-              if (Math.abs(p.x - cx) < p.halfW + halfW && Math.abs(p.y - ly) < rowGap) {
-                blockerIdx = idx;
-                blockerCount++;
-                if (blockerCount > 1) break;
-              }
-            }
-            if (blockerCount === 1) {
-              const bp = placed[blockerIdx];
-              const targetBy = ly - rowGap;
-              const lift = y(bp.i) - 6 - targetBy;
-              if (lift > 0 && lift <= maxLift && targetBy >= minLabelY) {
-                if (labelsClear(bp.x, targetBy, bp.halfW, blockerIdx) && stemClear(bp.x, targetBy, bp.textHalfW, bp.i)) {
-                  bp.y = targetBy;
-                  placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula, charge });
-                  inserted = true;
-                  break;
-                }
-              }
-            }
+            const lifted = tipY - ly > 10;
+            if (lifted && !leaderClear(px0, tipY - 3, cx, ly)) continue;
+            placed.push({
+              i,
+              x: cx,
+              y: ly,
+              box,
+              formula,
+              charge,
+              ...(lifted ? { stemX: px0, stemY0: tipY - 3, stemY1: ly + 5 } : {}),
+            });
+            inserted = true;
+            break;
           }
           if (inserted) break;
         }
       }
 
-      for (const p of placed) labels.push({ i: p.i, x: p.x, y: p.y, formula: p.formula, charge: p.charge });
+      for (const p of placed) {
+        labels.push({
+          i: p.i,
+          x: p.x,
+          y: p.y,
+          formula: p.formula,
+          charge: p.charge,
+          stemX: p.stemX,
+          stemY0: p.stemY0,
+          stemY1: p.stemY1,
+        });
+      }
     } else {
       for (const i of [...visible].sort((a, b) => int[b] - int[a])) {
         if (labels.length >= maxLabels || int[i] < 0.04 * max) break;
@@ -398,7 +491,7 @@ export function SpectrumPlot({
       }
     }
 
-    return { ...s, max: max || 1, y, visible, paths, colored, productCaps, labels, isExplainedTop };
+    return { ...s, max: max || 1, y, visible, paths, colored, labels, isExplainedTop };
   });
 
   const pick = (x: number, y: number): Hover | null => {
@@ -429,6 +522,10 @@ export function SpectrumPlot({
     explainMode && explanation && hover && hover.side === 'top' ? (explanation.byPeak.get(hover.i) ?? null) : null;
   const activePeakColor = hoveredAnn ? annotationColor(hoveredAnn) : null;
 
+  const activePeak: number | null = explainMode ? (hover?.side === 'top' ? hover.i : focusedPeak) : null;
+  const activeAnn: FragmentAnnotation | null =
+    explainMode && explanation && activePeak !== null ? (explanation.byPeak.get(activePeak) ?? null) : null;
+
   let pinnedInfo: { x: number; y: number; color: string } | null = null;
   if (explainMode && explanation && focusedPeak !== null && focusedPeak >= 0 && focusedPeak < topSide.side.peaks.mz.length) {
     const mz = topSide.side.peaks.mz[focusedPeak];
@@ -442,7 +539,126 @@ export function SpectrumPlot({
     }
   }
 
-  const isDimmed = Boolean(explainMode && focusedPeak !== null && !hover);
+  // Cascade arc (parentPeak -> activePeak) when both lie within the visible x-domain
+  let cascade: {
+    parentPeak: number;
+    parentColor: string;
+    xP: number;
+    yP: number;
+    xC: number;
+    sx: number;
+    sy: number;
+    arcPath: string;
+    arrowPath: string;
+    label: string;
+    tone: MechTone;
+    pillX: number;
+    pillY: number;
+    pillW: number;
+    pillH: number;
+  } | null = null;
+
+  if (
+    explainMode &&
+    explanation &&
+    activePeak !== null &&
+    activeAnn &&
+    activeAnn.parentPeak >= 0 &&
+    activeAnn.parentPeak < topSide.side.peaks.mz.length &&
+    activeAnn.parentPeak !== activePeak &&
+    activePeak < topSide.side.peaks.mz.length
+  ) {
+    const pIdx = activeAnn.parentPeak;
+    const pMz = topSide.side.peaks.mz[pIdx];
+    const cMz = topSide.side.peaks.mz[activePeak];
+    if (pMz >= x0 && pMz <= x1 && cMz >= x0 && cMz <= x1) {
+      const xP = px(pMz);
+      const yP = topSide.y(pIdx);
+      const xC = px(cMz);
+      const yC = topSide.y(activePeak);
+      const sx = xP;
+      const sy = Math.max(M.top + 4, yP - 5);
+      const ex = xC;
+      const ey = Math.max(M.top + 4, yC - 6);
+      const dx = ex - sx;
+      const dist = Math.abs(dx);
+      const topY = Math.min(sy, ey);
+      const dyAbs = Math.abs(ey - sy);
+      const lift = Math.min(48, Math.max(22, dist * 0.28 + 16));
+      const qy = Math.max(M.top - 10, topY - lift);
+      const dirX = dx >= 0 ? 1 : -1;
+      const bowDir = dyAbs > 24 ? (yC >= yP ? dirX : -dirX) : dirX;
+      const bow = dist < 28 ? bowDir * (14 - dist * 0.35) : 0;
+      const qx = (sx + ex) / 2 + bow;
+
+      const tx = ex - qx;
+      const ty = ey - qy;
+      const tLen = Math.hypot(tx, ty) || 1;
+      const ux = tx / tLen;
+      const uy = ty / tLen;
+      const nx = -uy;
+      const ny = ux;
+      const ahLen = 6;
+      const ahW = 2.8;
+      const bx = ex - ux * ahLen;
+      const by = ey - uy * ahLen;
+      const lineEx = ex - ux * 2;
+      const lineEy = ey - uy * 2;
+      const arcPath = `M${sx.toFixed(1)} ${sy.toFixed(1)}Q${qx.toFixed(1)} ${qy.toFixed(1)} ${lineEx.toFixed(1)} ${lineEy.toFixed(1)}`;
+      const arrowPath = `M${ex.toFixed(1)} ${ey.toFixed(1)}L${(bx + nx * ahW).toFixed(1)} ${(by + ny * ahW).toFixed(1)}L${(bx - nx * ahW).toFixed(1)} ${(by - ny * ahW).toFixed(1)}Z`;
+
+      const label = cascadeArcLabel(activeAnn);
+      const pillH = 16;
+      const pillW = Math.max(30, label.length * 6.4 + 12);
+      const apexX = 0.25 * sx + 0.5 * qx + 0.25 * ex;
+      const apexY = 0.25 * sy + 0.5 * qy + 0.25 * ey;
+      const pillX = Math.min(Math.max(apexX, M.left + pillW / 2 + 2), M.left + w - pillW / 2 - 2);
+      const pillY = Math.min(Math.max(apexY, M.top + 6), base - 14);
+      const parentAnn = explanation.byPeak.get(pIdx);
+
+      cascade = {
+        parentPeak: pIdx,
+        parentColor: parentAnn ? annotationColor(parentAnn) : 'var(--ink-2)',
+        xP,
+        yP,
+        xC,
+        sx,
+        sy,
+        arcPath,
+        arrowPath,
+        label,
+        tone: cascadeArcTone(activeAnn),
+        pillX,
+        pillY,
+        pillW,
+        pillH,
+      };
+    }
+  }
+
+  const isSpotlightDim = Boolean(explainMode && activePeak !== null);
+  const resetView = () => {
+    setZoom(null);
+    setShowFullRange(false);
+  };
+
+  /** Category-filter & spotlight opacity helper for explained stick paths. */
+  const stickFilterState = (cat: PeakCategory | null): StickFilterState => {
+    if (activeCategory !== null) {
+      if (cat !== activeCategory) return { dimClass: true };
+      if (isSpotlightDim) return { dimClass: false, opacity: 0.35 };
+      if (cat === 'isotope') return { dimClass: false, opacity: 1 };
+      return NO_FILTER;
+    }
+    return NO_FILTER;
+  };
+
+  const bubbleAvoidSide: 'left' | 'right' | undefined =
+    cascade && hover?.side === 'top' && activePeak === hover.i
+      ? cascade.xP <= cascade.xC
+        ? 'left'
+        : 'right'
+      : undefined;
 
   const step = (d: number) => {
     const s = active ?? sides[0];
@@ -464,6 +680,7 @@ export function SpectrumPlot({
             : `Spectrum with ${top.peaks.mz.length} peaks. Use the arrow keys to read single peaks.`
         }
         onKeyDown={(e) => {
+          if ((e.target as Element).closest('button')) return;
           if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();
             step(e.key === 'ArrowRight' ? 1 : -1);
@@ -515,7 +732,7 @@ export function SpectrumPlot({
         // the value of a tapped peak stays when the finger is lifted, but not when it only scrolls
         onPointerLeave={(e) => e.pointerType !== 'touch' && setHoverSynced(null)}
         onPointerCancel={() => setHoverSynced(null)}
-        onDoubleClick={() => setZoom(null)}
+        onDoubleClick={resetView}
       >
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true">
@@ -533,48 +750,129 @@ export function SpectrumPlot({
             {parent !== null && (
               <>
                 <line className="precursor" x1={parent} x2={parent} y1={M.top - 4} y2={M.top + h} />
-                {/* the title of the spectrum stands on the left */}
-                {parent > M.left + 170 && (
+                {/* the title of the spectrum stands on the left; keep clear of top-right pill */}
+                {parent > M.left + 170 && !(showPrecPill && showFullRange && parent > M.left + w - 135) && (
                   <text className="tick" x={Math.min(parent, M.left + w - 26)} y={11} textAnchor="middle">Precursor</text>
                 )}
               </>
             )}
-            {sides.map((s) => (
-              <g key={s.key} className={cx('sticks-group', s.isExplainedTop && isDimmed && 'is-dimmed')}>
-                <path className="stick is-off" d={s.paths.off} />
-                {s.isExplainedTop ? (
-                  <>
-                    {s.paths.muted && <path className="stick is-muted" d={s.paths.muted} />}
-                    {s.paths.explained && <path className="stick is-explained" d={s.paths.explained} />}
-                    {s.paths.product && <path className="stick is-product" d={s.paths.product} />}
-                    {s.productCaps.map((cap) => (
-                      <circle key={cap.i} className="stick-product-cap" cx={cap.x} cy={cap.y} r="2.2" />
-                    ))}
-                    {s.colored.map((d, slot) =>
-                      d ? <path key={slot} className="stick is-colored" style={{ stroke: FRAGMENT_COLORS[slot] }} d={d} /> : null,
+            {sides.map((s) => {
+              const offState = s.isExplainedTop ? stickFilterState(null) : NO_FILTER;
+              const structState = s.isExplainedTop ? stickFilterState('structure') : NO_FILTER;
+              const formulaState = s.isExplainedTop ? stickFilterState('formula') : NO_FILTER;
+              const productState = s.isExplainedTop ? stickFilterState('product') : NO_FILTER;
+              const mutedState = s.isExplainedTop ? stickFilterState('isotope') : NO_FILTER;
+              return (
+                <g key={s.key}>
+                  <g className={cx('sticks-group', s.isExplainedTop && !activeCategory && isSpotlightDim && 'is-dimmed')}>
+                    <path
+                      className={cx('stick', 'is-off', offState.dimClass && 'frag-stick-dim')}
+                      style={offState.opacity !== undefined ? { opacity: offState.opacity } : undefined}
+                      d={s.paths.off}
+                    />
+                    {s.isExplainedTop ? (
+                      <>
+                        {s.paths.muted && (
+                          <path
+                            className={cx('stick', 'is-muted', mutedState.dimClass && 'frag-stick-dim')}
+                            style={mutedState.opacity !== undefined ? { opacity: mutedState.opacity } : undefined}
+                            d={s.paths.muted}
+                          />
+                        )}
+                        {s.paths.formula && (
+                          <path
+                            className={cx('stick', 'is-formula', formulaState.dimClass && 'frag-stick-dim')}
+                            style={formulaState.opacity !== undefined ? { opacity: formulaState.opacity } : undefined}
+                            d={s.paths.formula}
+                          />
+                        )}
+                        {s.paths.structure && (
+                          <path
+                            className={cx('stick', 'is-explained', structState.dimClass && 'frag-stick-dim')}
+                            style={structState.opacity !== undefined ? { opacity: structState.opacity } : undefined}
+                            d={s.paths.structure}
+                          />
+                        )}
+                        {s.paths.product && (
+                          <path
+                            className={cx('stick', 'is-product', productState.dimClass && 'frag-stick-dim')}
+                            style={productState.opacity !== undefined ? { opacity: productState.opacity } : undefined}
+                            d={s.paths.product}
+                          />
+                        )}
+                        {s.colored.map((d, slot) =>
+                          d ? (
+                            <path
+                              key={slot}
+                              className={cx('stick', 'is-colored', structState.dimClass && 'frag-stick-dim')}
+                              style={{
+                                stroke: FRAGMENT_COLORS[slot],
+                                ...(structState.opacity !== undefined ? { opacity: structState.opacity } : {}),
+                              }}
+                              d={d}
+                            />
+                          ) : null,
+                        )}
+                      </>
+                    ) : (
+                      <path className="stick" d={s.paths.on} />
                     )}
-                  </>
-                ) : (
-                  <path className="stick" d={s.paths.on} />
-                )}
-                {s.labels.map((lbl) => (
-                  <text
-                    key={lbl.i}
-                    className={cx('peak-label', lbl.formula && 'is-formula')}
-                    x={lbl.x}
-                    y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
-                    textAnchor="middle"
-                  >
-                    {lbl.formula ? svgFormula(lbl.formula, lbl.charge ?? chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
-                  </text>
-                ))}
-              </g>
-            ))}
+                  </g>
+                  <g className="sticks-labels">
+                    {s.labels.map((lbl) => {
+                      const isSpotlightLabel =
+                        s.isExplainedTop &&
+                        (lbl.i === activePeak || lbl.i === focusedPeak || lbl.i === cascade?.parentPeak);
+                      const lblAnn = s.isExplainedTop && explanation ? explanation.byPeak.get(lbl.i) : undefined;
+                      const lblCat = lblAnn ? categoryOf(lblAnn) : null;
+                      const lblDimByCat = Boolean(
+                        s.isExplainedTop && activeCategory !== null && !isSpotlightLabel && lblCat !== activeCategory,
+                      );
+                      const lblDimBySpot = Boolean(
+                        s.isExplainedTop && isSpotlightDim && !isSpotlightLabel && !lblDimByCat,
+                      );
+                      return (
+                        <g key={lbl.i}>
+                          {lbl.stemX !== undefined && lbl.stemY0 !== undefined && lbl.stemY1 !== undefined && (
+                            <line
+                              x1={lbl.stemX}
+                              y1={lbl.stemY0}
+                              x2={lbl.x}
+                              y2={lbl.stemY1}
+                              stroke="var(--faint)"
+                              strokeWidth="1"
+                              opacity={lblDimByCat ? 0.16 : lblDimBySpot ? 0.25 : 0.65}
+                            />
+                          )}
+                          <text
+                            className={cx('peak-label', lbl.formula && 'is-formula', lblDimByCat && 'frag-stick-dim')}
+                            style={lblDimBySpot ? { opacity: 0.35 } : undefined}
+                            x={lbl.x}
+                            y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
+                            textAnchor="middle"
+                          >
+                            {lbl.formula ? svgFormula(lbl.formula, lbl.charge ?? chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
+                          </text>
+                        </g>
+                      );
+                    })}
+                  </g>
+                </g>
+              );
+            })}
             <line className="axis" x1={M.left} x2={M.left + w} y1={base} y2={base} />
+            {cascade &&
+              cascade.parentPeak !== focusedPeak &&
+              !(hover?.side === 'top' && hover.i === cascade.parentPeak) && (
+                <g className="active-peak is-tinted" style={{ color: cascade.parentColor }}>
+                  <line x1={cascade.xP} x2={cascade.xP} y1={base} y2={cascade.yP} />
+                  <circle cx={cascade.xP} cy={cascade.yP} r="3.2" />
+                </g>
+              )}
             {pinnedInfo && (
               <g className="pinned-peak" style={{ color: pinnedInfo.color }}>
                 <line x1={pinnedInfo.x} x2={pinnedInfo.x} y1={base} y2={pinnedInfo.y} />
-                <circle cx={pinnedInfo.x} cy={pinnedInfo.y} r="4" />
+                <circle cx={pinnedInfo.x} cy={pinnedInfo.y} r="3.8" />
               </g>
             )}
             {tip && active && (
@@ -583,14 +881,56 @@ export function SpectrumPlot({
                 style={activePeakColor ? { color: activePeakColor } : undefined}
               >
                 <line x1={tip.x} x2={tip.x} y1={base} y2={tip.y} />
-                <circle cx={tip.x} cy={tip.y} r="4" />
+                <circle cx={tip.x} cy={tip.y} r="3.8" />
+              </g>
+            )}
+            {cascade && (
+              <g className={cx('frag-arc', cascade.tone !== 'default' && `is-${cascade.tone}`)}>
+                <path d={cascade.arcPath} />
+                <circle cx={cascade.sx} cy={cascade.sy} r="2.3" fill="currentColor" />
+                <path d={cascade.arrowPath} fill="currentColor" />
+                {cascade.label && (
+                  <>
+                    <rect
+                      className="frag-arc-bg"
+                      x={cascade.pillX - cascade.pillW / 2}
+                      y={cascade.pillY - cascade.pillH / 2}
+                      width={cascade.pillW}
+                      height={cascade.pillH}
+                      rx={cascade.pillH / 2}
+                    />
+                    <text
+                      className="frag-arc-label"
+                      x={cascade.pillX}
+                      y={cascade.pillY + 3.4}
+                      textAnchor="middle"
+                    >
+                      {cascade.label}
+                    </text>
+                  </>
+                )}
               </g>
             )}
             {drag && <rect className="selection" x={Math.min(...drag)} width={Math.abs(drag[1] - drag[0])} y={M.top} height={h} />}
           </svg>
         )}
         {top.label && <span className="plot-title" style={{ position: 'absolute', left: M.left, top: 0 }}>{top.label}</span>}
-        {zoom && <IconButton className="plot-reset" label="Reset zoom" icon="reset" size={16} onClick={() => setZoom(null)} />}
+        {showPrecPill && (
+          <button
+            type="button"
+            className="plot-prec-pill"
+            aria-label={
+              showFullRange
+                ? 'Fit x-axis to fragment peaks'
+                : `Show full m/z range including precursor at ${precursor.toFixed(2)}`
+            }
+            onClick={() => setShowFullRange((v) => !v)}
+            onDoubleClick={(e) => e.stopPropagation()}
+          >
+            {showFullRange ? '← Fit fragments' : `Precursor ${precursor.toFixed(2)} →`}
+          </button>
+        )}
+        {zoom && <IconButton className="plot-reset" label="Reset zoom" icon="reset" size={16} onClick={resetView} />}
         {tip && active && hover && (
           explainMode ? (
             <FragBubble
@@ -598,6 +938,7 @@ export function SpectrumPlot({
               x={tip.x}
               y={tip.y}
               hasStructure={hasMiniStructure(hoveredAnn, structure, resolvedDb)}
+              avoidSide={bubbleAvoidSide}
             >
               {hoveredAnn ? (
                 <FragBubbleBody
@@ -610,6 +951,7 @@ export function SpectrumPlot({
                   db={resolvedDb}
                   structure={structure}
                   structureTitle={structureTitle}
+                  isPinned={Boolean(focusedPeak !== null && hover.side === 'top' && focusedPeak === hover.i)}
                 />
               ) : (
                 <>
@@ -653,6 +995,7 @@ function FragBubbleBody({
   db,
   structure,
   structureTitle,
+  isPinned = false,
 }: {
   ann: FragmentAnnotation;
   obsMz: number;
@@ -663,6 +1006,7 @@ function FragBubbleBody({
   db: Db | null;
   structure: number;
   structureTitle: string;
+  isPinned?: boolean;
 }) {
   const color = annotationColor(ann);
   const charge = ionChargeSign(ann, polarity);
@@ -688,6 +1032,7 @@ function FragBubbleBody({
             index={structure}
             title={structureTitle}
             highlights={[{ atoms: ann.atoms, color, opacity: 0.42 }]}
+            tight
             decorative
           />
         </div>
@@ -700,9 +1045,6 @@ function FragBubbleBody({
             title={ann.productLabel || ann.formula}
             decorative
           />
-          <span className="frag-prod-label">
-            {ann.productLabel ? `Proposed product · ${ann.productLabel}` : 'Proposed product'}
-          </span>
         </div>
       )}
       <div className="frag-head">
@@ -712,9 +1054,11 @@ function FragBubbleBody({
             <Formula>{ann.formula}</Formula>
             <sup>{charge}</sup>
           </strong>
+          {isPinned && <span className="frag-pinned-tag">Pinned</span>}
         </span>
         <span className="frag-rel num">{fixed(relPct, 1)}%</span>
       </div>
+      {ann.productLabel && <div className="frag-prod-name">{ann.productLabel}</div>}
       <dl className="frag-metrics num">
         <div>
           <dt>m/z</dt>
@@ -796,12 +1140,14 @@ function FragBubble({
   x,
   y,
   hasStructure,
+  avoidSide,
   children,
 }: {
   anchor: HTMLDivElement | null;
   x: number;
   y: number;
   hasStructure: boolean;
+  avoidSide?: 'left' | 'right';
   children: ReactNode;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
@@ -824,9 +1170,9 @@ function FragBubble({
       const cw = el.offsetWidth;
       const ch = el.offsetHeight;
 
-      // Place cleanly beside the peak stem: right in the left ~55% of the plot, flipping left in the right ~45%.
+      // Place cleanly beside the peak stem: avoid active cascade arc side if room permits, else right in left ~55%.
       const plotW = Math.max(1, rect.width - M.left - M.right);
-      const preferRight = (x - M.left) / plotW <= 0.55;
+      const preferRight = avoidSide ? avoidSide === 'left' : (x - M.left) / plotW <= 0.55;
       const rightX = ax + gap;
       const leftX = ax - gap - cw;
       const rightFits = rightX + cw <= maxX;
@@ -871,7 +1217,7 @@ function FragBubble({
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [anchor, x, y, hasStructure, children]);
+  }, [anchor, x, y, hasStructure, avoidSide, children]);
 
   if (!anchor) return null;
   return createPortal(

@@ -277,12 +277,62 @@ html:has(dialog[open]) .app {
 }
 
 .structure-box {
+  position: relative;
   display: grid;
   place-items: center;
   min-height: 186px;
   padding: 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
+  transition: border-color 0.18s var(--ease);
+}
+
+.structure-box .structure {
+  transition: opacity 0.18s var(--ease);
+}
+
+.structure-box.is-rearranged {
+  border-color: var(--frag-product-line);
+}
+
+.structure-box.is-rearranged .structure {
+  opacity: 0.48;
+}
+
+.structure-context-note {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 16px);
+  padding: 2px 9px;
+  border: 1px solid var(--frag-product-line);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--frag-product-ink);
+  background: var(--frag-product-chip);
+  pointer-events: none;
+  animation: fade-in 0.14s var(--ease);
+}
+
+.structure-context-note span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.structure-context-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--frag-product);
 }
 
 .facts {
@@ -399,9 +449,8 @@ html:has(dialog[open]) .app {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 6px 12px;
-  margin: -4px 0 10px;
+  margin: -2px 0 10px;
   font-size: 12.5px;
   line-height: 18px;
   color: var(--muted);
@@ -411,7 +460,7 @@ html:has(dialog[open]) .app {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 7px;
+  gap: 2px 6px;
 }
 
 .frag-kpis strong {
@@ -423,16 +472,146 @@ html:has(dialog[open]) .app {
   color: var(--faint);
 }
 
-.frag-motifs {
-  color: var(--muted);
-  font-weight: 400;
+.frag-atoms-tip {
+  border-bottom: 1px dotted var(--line-strong);
+  cursor: help;
+}
+
+.frag-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.frag-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11.5px;
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink-2);
+  background: var(--panel);
+  white-space: nowrap;
+  transition:
+    background 0.14s var(--ease),
+    border-color 0.14s var(--ease),
+    color 0.14s var(--ease),
+    opacity 0.14s var(--ease);
+}
+
+.frag-legend-chip b {
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.frag-legend-chip:hover {
+  border-color: var(--line-strong);
+  background: var(--soft);
+}
+
+.frag-legend-chip.is-dimmed {
+  opacity: 0.5;
+}
+
+.frag-legend-chip.is-dimmed:hover {
+  opacity: 0.92;
+}
+
+.frag-legend-chip.is-direct:hover,
+.frag-legend-chip.is-direct.is-active {
+  color: var(--accent-ink);
+  border-color: var(--accent-line);
+  background: var(--accent-bg);
+}
+
+.frag-legend-chip.is-direct.is-active {
+  border-color: var(--accent);
+}
+
+.frag-legend-chip.is-direct.is-active b {
+  color: var(--accent-ink);
+}
+
+.frag-legend-chip.is-product:hover,
+.frag-legend-chip.is-product.is-active {
+  color: var(--frag-product-ink);
+  border-color: var(--frag-product-line);
+  background: var(--frag-product-bg);
+}
+
+.frag-legend-chip.is-product.is-active {
+  border-color: var(--frag-product);
+}
+
+.frag-legend-chip.is-product.is-active b {
+  color: var(--frag-product-ink);
+}
+
+.frag-legend-chip.is-formula:hover,
+.frag-legend-chip.is-formula.is-active {
+  color: var(--frag-formula-ink);
+  border-color: var(--frag-formula-line);
+  background: var(--frag-formula-bg);
+}
+
+.frag-legend-chip.is-formula.is-active {
+  border-color: var(--frag-formula);
+}
+
+.frag-legend-chip.is-formula.is-active b {
+  color: var(--frag-formula-ink);
+}
+
+.frag-legend-chip.is-isotope:hover,
+.frag-legend-chip.is-isotope.is-active {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: var(--soft);
+}
+
+.frag-legend-chip.is-isotope.is-active {
+  border-color: var(--muted);
+}
+
+.frag-legend-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.frag-legend-dot.is-direct {
+  background: var(--accent);
+}
+
+.frag-legend-dot.is-product {
+  background: var(--frag-product);
+}
+
+.frag-legend-dot.is-formula {
+  background: var(--frag-formula);
+}
+
+.frag-legend-dash {
+  flex: none;
+  width: 0;
+  height: 10px;
+  border-left: 2px dashed var(--muted);
+  opacity: 0.85;
 }
 
 .explain-qc-pill {
   display: inline-flex;
   align-items: center;
   height: 20px;
-  margin-left: 3px;
+  margin-left: 2px;
   padding: 0 7px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -454,6 +633,7 @@ html:has(dialog[open]) .app {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
   height: 24px;
   padding: 0 9px;
   border: 1px solid var(--accent-line);
@@ -1204,6 +1384,9 @@ fieldset {
   .key-line,
   .frag-dot,
   .frag-reset-dot,
+  .frag-legend-dot,
+  .frag-legend-dash,
+  .structure-context-dot,
   .explain-dot {
     forced-color-adjust: none;
   }
@@ -1219,6 +1402,7 @@ fieldset {
   .result-tab.is-on,
   .chip.is-on,
   .explain-toggle.is-on,
+  .frag-legend-chip.is-active,
   .select-opt.is-selected,
   .select-opt.is-cursor,
   .table tr.is-selected {
