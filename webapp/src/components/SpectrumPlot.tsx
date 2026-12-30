@@ -734,7 +734,12 @@ function FragBubbleBody({
           <span className="frag-nl-label">Loss</span>
           <span>
             −{formatAdductLoss(ann.adductLoss)} − <Formula>{ann.nlFormula}</Formula>
-            {ann.nlDa > 0 && <span className="frag-nl-da"> (−{ann.nlDa.toFixed(4)} Da)</span>}
+            {ann.nlDa > 0 && (
+              <>
+                {' '}
+                <span className="frag-nl-da">(−{ann.nlDa.toFixed(4)} Da)</span>
+              </>
+            )}
           </span>
         </div>
       ) : ann.adductLoss ? (
@@ -742,14 +747,19 @@ function FragBubbleBody({
           <span className="frag-nl-label">Loss</span>
           <span>
             −{formatAdductLoss(ann.adductLoss)}
-            {ann.nlDa > 0 && <span className="frag-nl-da"> (−{ann.nlDa.toFixed(4)} Da)</span>}
+            {ann.nlDa > 0 && (
+              <>
+                {' '}
+                <span className="frag-nl-da">(−{ann.nlDa.toFixed(4)} Da)</span>
+              </>
+            )}
           </span>
         </div>
       ) : ann.nlFormula ? (
         <div className="frag-nl num">
           <span className="frag-nl-label">Loss</span>
           <span>
-            −{ann.nlDa.toFixed(4)} Da · <Formula>{ann.nlFormula}</Formula>
+            <span className="frag-nowrap">−{ann.nlDa.toFixed(4)} Da</span> · <Formula>{ann.nlFormula}</Formula>
           </span>
         </div>
       ) : isPrecursor ? (
