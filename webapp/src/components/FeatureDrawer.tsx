@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { explanationOf } from '../engine/bundle';
 import { writeSpectrum } from '../engine/spectra-io';
+import type { Pol, SpectrumExplanation } from '../engine/types';
 import { useDb } from '../lib/db';
 import {
   featureIndex, getPlaylist, peaksFor, peakText, precursorOf, refKey, spectraOf, spectrumLabels,
@@ -14,8 +16,8 @@ import { closeParam, href, setParam, useRoute } from '../lib/router';
 import { hasSelection } from './DataTable';
 import { FeatureName, Formula, TypeBadge } from './FeatureParts';
 import { Icon } from './Icon';
-import { SpectrumPlot } from './SpectrumPlot';
-import { Structure } from './Structure';
+import { fragmentColor, SpectrumPlot } from './SpectrumPlot';
+import { Structure, type StructureHighlight } from './Structure';
 import { Badge, CopyButton, cx, Empty, Help, IconButton, Menu, Select, Tip } from './ui';
 
 const close = () => closeParam('feature');
@@ -119,8 +121,39 @@ function Detail({ feat }: { feat: number }) {
   const structure = comp.structure[c];
   const level = LEVELS[f.level[feat]];
   const grade = GRADES[f.grade[feat]];
+  const pol = f.pol[feat];
+  const adduct = vocab.adducts[f.adduct[feat]];
   const spectra = useMemo(() => spectraOf(db, feat), [db, feat]);
+  const [shown, setShown] = useState(0);
+  const [explain, setExplain] = useState(false);
+  const [hoveredPeak, setHoveredPeak] = useState<number | null>(null);
+  const [focusedPeak, setFocusedPeak] = useState<number | null>(null);
   const [linked, flash] = useFlash();
+
+  const activeSpec = spectra.length ? spectra[Math.min(shown, spectra.length - 1)] : null;
+  const explanation = useMemo(
+    () => (activeSpec ? explanationOf(db, activeSpec.kind, activeSpec.index) : null),
+    [db, activeSpec],
+  );
+  const activeExplanation = explain ? explanation : null;
+  const activePeak = hoveredPeak ?? focusedPeak;
+
+  const highlights = useMemo<StructureHighlight[] | undefined>(() => {
+    if (!activeExplanation || structure < 0 || activeExplanation.tier !== 1) return undefined;
+    if (activePeak !== null) {
+      const ann = activeExplanation.byPeak.get(activePeak);
+      if (!ann || ann.kind !== 'structure' || ann.atoms.length === 0) return undefined;
+      return [{ atoms: ann.atoms, color: fragmentColor(ann.color) ?? 'var(--accent)', opacity: 0.38 }];
+    }
+    const out: StructureHighlight[] = [];
+    for (const item of activeExplanation.items) {
+      if (item.kind !== 'structure' || item.color < 0 || item.atoms.length === 0) continue;
+      if (activeExplanation.totalAtoms > 0 && item.atoms.length >= activeExplanation.totalAtoms) continue;
+      const color = fragmentColor(item.color);
+      if (color) out.push({ atoms: item.atoms, color, opacity: 0.2 });
+    }
+    return out.length ? out : undefined;
+  }, [activeExplanation, structure, activePeak]);
 
   const exportSpectra = (format: 'msp' | 'mgf') =>
     saveFile(`${f.id[feat]}.${format}`, spectra.map((s) => writeSpectrum(db, s.index, format)).join('\n'));
@@ -164,12 +197,12 @@ function Detail({ feat }: { feat: number }) {
       <div className={cx('facts-grid', structure < 0 && 'no-structure')}>
         {structure >= 0 && (
           <div className="structure-box">
-            <Structure db={db} index={structure} title={short} />
+            <Structure db={db} index={structure} title={short} highlights={highlights} />
           </div>
         )}
         <dl className="facts">
           <div><dt>m/z</dt><dd className="num strong">{f.mz[feat].toFixed(4)}</dd></div>
-          <div><dt>Adduct</dt><dd>{vocab.adducts[f.adduct[feat]]}</dd></div>
+          <div><dt>Adduct</dt><dd>{adduct}</dd></div>
           <div><dt>Formula</dt><dd><Formula>{strings[comp.formula[c]]}</Formula></dd></div>
           <div><dt>Class</dt><dd>{vocab.categories[comp.cat[c]].label}</dd></div>
           <div><dt>Elution</dt><dd>{ELUTION[f.elution[feat]]}</dd></div>
@@ -194,7 +227,29 @@ function Detail({ feat }: { feat: number }) {
         </dl>
       </div>
 
-      <Spectra spectra={spectra} />
+      <Spectra
+        spectra={spectra}
+        shown={shown}
+        onSelectSpectrum={(i) => {
+          setShown(i);
+          setHoveredPeak(null);
+          setFocusedPeak(null);
+        }}
+        explanation={explanation}
+        explain={explain}
+        onToggleExplain={() => {
+          setExplain((v) => !v);
+          setHoveredPeak(null);
+          setFocusedPeak(null);
+        }}
+        structure={structure}
+        structureTitle={short}
+        polarity={pol}
+        adduct={adduct}
+        focusedPeak={focusedPeak}
+        onHoverPeak={setHoveredPeak}
+        onSelectPeak={setFocusedPeak}
+      />
       <Containers feat={feat} />
       <Related feat={feat} />
       <Note feat={feat} />
@@ -202,11 +257,38 @@ function Detail({ feat }: { feat: number }) {
   );
 }
 
-function Spectra({ spectra }: { spectra: SpectrumRef[] }) {
+function Spectra({
+  spectra,
+  shown,
+  onSelectSpectrum,
+  explanation,
+  explain,
+  onToggleExplain,
+  structure,
+  structureTitle,
+  polarity,
+  adduct,
+  focusedPeak,
+  onHoverPeak,
+  onSelectPeak,
+}: {
+  spectra: SpectrumRef[];
+  shown: number;
+  onSelectSpectrum: (i: number) => void;
+  explanation: SpectrumExplanation | null;
+  explain: boolean;
+  onToggleExplain: () => void;
+  structure: number;
+  structureTitle: string;
+  polarity: Pol;
+  adduct: string;
+  focusedPeak: number | null;
+  onHoverPeak: (peakIdx: number | null) => void;
+  onSelectPeak: (peakIdx: number | null) => void;
+}) {
   const db = useDb();
   const labels = useMemo(() => spectrumLabels(db, spectra), [db, spectra]);
   const label = (s: SpectrumRef) => labels.get(refKey(s))!;
-  const [shown, setShown] = useState(0);
 
   if (!spectra.length) {
     return (
@@ -219,20 +301,78 @@ function Spectra({ spectra }: { spectra: SpectrumRef[] }) {
 
   const a = spectra[Math.min(shown, spectra.length - 1)];
   const pa = peaksFor(db, a);
+  const activeExplanation = explain ? explanation : null;
+  const focusedAnn = activeExplanation && focusedPeak !== null ? (activeExplanation.byPeak.get(focusedPeak) ?? null) : null;
+  const chargeSign = polarity === 1 ? '−' : '+';
 
   return (
     <section>
-      <h3>MS/MS</h3>
+      <div className="msms-head">
+        <h3>MS/MS</h3>
+        {explanation && (
+          <button
+            type="button"
+            className={cx('explain-toggle', explain && 'is-on')}
+            aria-pressed={explain}
+            onClick={onToggleExplain}
+          >
+            <span className="explain-dot" aria-hidden="true" />
+            Explain fragments
+          </button>
+        )}
+      </div>
       <div className="plot-controls">
         <Select
           label="Spectrum"
           value={shown}
-          onChange={setShown}
+          onChange={onSelectSpectrum}
           options={spectra.map((s, i) => ({ value: i, label: label(s) }))}
         />
         <CopyButton label="Copy peaks" text={() => peakText(pa)} />
       </div>
-      <SpectrumPlot top={{ peaks: pa, label: label(a) }} precursor={precursorOf(db, a)} />
+      {activeExplanation && (
+        <div className="frag-summary" aria-live="polite">
+          <span className="frag-kpis num">
+            <span><strong>{activeExplanation.explainedPeaks}/{activeExplanation.totalPeaks}</strong> peaks</span>
+            <span className="frag-sep" aria-hidden="true">·</span>
+            <span><strong>{activeExplanation.explainedIntensityPct.toFixed(1)}%</strong> intensity</span>
+            {activeExplanation.tier === 1 && activeExplanation.totalAtoms > 0 && (
+              <>
+                <span className="frag-sep" aria-hidden="true">·</span>
+                <span><strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms</span>
+              </>
+            )}
+          </span>
+          {focusedAnn && (
+            <button type="button" className="frag-reset" onClick={() => onSelectPeak(null)}>
+              <i
+                className="frag-reset-dot"
+                style={{ background: fragmentColor(focusedAnn.color) ?? 'var(--accent)' }}
+                aria-hidden="true"
+              />
+              <span>
+                <Formula>{focusedAnn.formula}</Formula>
+                <sup>{chargeSign}</sup>
+              </span>
+              <span className="frag-reset-action">Show all</span>
+            </button>
+          )}
+        </div>
+      )}
+      <SpectrumPlot
+        key={refKey(a)}
+        top={{ peaks: pa, label: label(a) }}
+        precursor={precursorOf(db, a)}
+        explanation={activeExplanation}
+        db={db}
+        structure={structure}
+        structureTitle={structureTitle}
+        polarity={polarity}
+        adduct={adduct}
+        focusedPeak={focusedPeak}
+        onHoverPeak={onHoverPeak}
+        onSelectPeak={onSelectPeak}
+      />
     </section>
   );
 }

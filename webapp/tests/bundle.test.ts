@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RELEASES } from '../src/content/releases';
-import { peaksOf } from '../src/engine/bundle';
+import { explanationOf, peaksOf } from '../src/engine/bundle';
 import { loadLibrary, readCsv, ROOT } from './helpers';
 
 const lib = loadLibrary();
@@ -117,5 +117,142 @@ describe('data bundle equals the DB tables', () => {
     for (let c = 0; c < db.comp.id.length; c++)
       for (let k = db.compStart[c]; k < db.compStart[c + 1]; k++)
         if (db.feat.comp[db.compFeat[k]] !== c) throw new Error('comp');
+  });
+
+  it('structures carry valid 2D atom coordinates and bond index pairs', () => {
+    const { smiles, size, atoms, bonds } = db.structures;
+    const [w, h] = size;
+    expect(atoms.length).toBe(smiles.length);
+    expect(bonds.length).toBe(smiles.length);
+    for (let i = 0; i < smiles.length; i++) {
+      const a = atoms[i];
+      const b = bonds[i];
+      expect(a).toBeInstanceOf(Float32Array);
+      expect(b).toBeInstanceOf(Uint16Array);
+      expect(a.length).toBeGreaterThan(0);
+      expect(a.length % 2).toBe(0);
+      expect(b.length % 2).toBe(0);
+      const nAtoms = a.length / 2;
+      for (let k = 0; k < a.length; k += 2) {
+        expect(Number.isFinite(a[k])).toBe(true);
+        expect(Number.isFinite(a[k + 1])).toBe(true);
+        expect(a[k]).toBeGreaterThanOrEqual(0);
+        expect(a[k]).toBeLessThanOrEqual(w);
+        expect(a[k + 1]).toBeGreaterThanOrEqual(0);
+        expect(a[k + 1]).toBeLessThanOrEqual(h);
+      }
+      for (let k = 0; k < b.length; k++) {
+        expect(b[k]).toBeLessThan(nAtoms);
+      }
+    }
+  });
+
+  it('fragment explanations: Tier 1 (Irgafos 168, DBP) and Tier 2 (Irgaclear XT 386)', () => {
+    const featIdx = (id: string) => {
+      const idx = db.feat.id.indexOf(id);
+      expect(idx).toBeGreaterThanOrEqual(0);
+      return idx;
+    };
+    const repSpecOf = (fid: string) => {
+      const f = featIdx(fid);
+      for (let s = db.specStart[f]; s < db.specStart[f + 1]; s++) {
+        if (db.spec.rep[s]) return s;
+      }
+      return db.specStart[f];
+    };
+
+    // Dibutyl phthalate (Tier 1): m/z 149.02 structurally matched (C8H5O3+)
+    const dbpSpec = repSpecOf('LCAT_E_POS_0250');
+    const dbpExp = explanationOf(db, 'db', dbpSpec);
+    expect(dbpExp).not.toBeNull();
+    expect(dbpExp!.tier).toBe(1);
+    expect(dbpExp!.totalAtoms).toBe(20);
+    const dbpPeaks = peaksOf(db, 'db', dbpSpec);
+    const dbp149 = dbpExp!.items.find((it) => Math.abs(dbpPeaks.mz[it.peak] - 149.023) < 0.01);
+    expect(dbp149).toBeDefined();
+    expect(dbp149!.kind).toBe('structure');
+    expect(dbp149!.formula).toBe('C8H5O3');
+    expect(dbp149!.atoms.length).toBeGreaterThan(0);
+    expect(dbpExp!.byPeak.get(dbp149!.peak)).toBe(dbp149);
+
+    // Irgafos 168 (Tier 1): m/z 57.07 (C4H9+) & 441.29 (C28H42O2P+) structurally matched
+    const irgSpec = repSpecOf('LCAT_E_POS_0001');
+    const irgExp = explanationOf(db, 'db', irgSpec);
+    expect(irgExp).not.toBeNull();
+    expect(irgExp!.tier).toBe(1);
+    expect(irgExp!.totalAtoms).toBe(46);
+    const irgPeaks = peaksOf(db, 'db', irgSpec);
+    const irg57 = irgExp!.items.find((it) => Math.abs(irgPeaks.mz[it.peak] - 57.07) < 0.01);
+    const irg441 = irgExp!.items.find((it) => Math.abs(irgPeaks.mz[it.peak] - 441.292) < 0.01);
+    expect(irg57).toBeDefined();
+    expect(irg57!.kind).toBe('structure');
+    expect(irg57!.formula).toBe('C4H9');
+    expect(irg57!.atoms.length).toBe(4);
+    expect(irg441).toBeDefined();
+    expect(irg441!.kind).toBe('structure');
+    expect(irg441!.formula).toBe('C28H42O2P');
+    expect(irg441!.atoms.length).toBe(31);
+
+    // Irgaclear XT 386 (Tier 2): m/z 275.18 formula match with -C5H11NO neutral loss
+    const xtSpec = repSpecOf('LCAT_MC_POS_0452');
+    const xtExp = explanationOf(db, 'db', xtSpec);
+    expect(xtExp).not.toBeNull();
+    expect(xtExp!.tier).toBe(2);
+    expect(xtExp!.atomsCovered).toBe(0);
+    expect(xtExp!.totalAtoms).toBe(0);
+    const xtPeaks = peaksOf(db, 'db', xtSpec);
+    const xt275 = xtExp!.items.find((it) => Math.abs(xtPeaks.mz[it.peak] - 275.175) < 0.01);
+    expect(xt275).toBeDefined();
+    expect(xt275!.kind).toBe('formula');
+    expect(xt275!.formula).toBe('C16H23N2O2');
+    expect(xt275!.nlFormula).toBe('C5H11NO');
+    expect(xt275!.nlDa).toBeCloseTo(101.084, 2);
+    expect(xt275!.atoms).toEqual([]);
+  });
+
+  it('fragment explanations: every peak and atom index is strictly in bounds', () => {
+    let t1 = 0;
+    let t2 = 0;
+    for (const kind of ['db', 'std'] as const) {
+      const n = kind === 'db' ? db.spec.id.length : db.std.id.length;
+      for (let i = 0; i < n; i++) {
+        const exp = explanationOf(db, kind, i);
+        if (!exp) continue;
+        if (exp.tier === 1) t1++;
+        else t2++;
+        const peaks = peaksOf(db, kind, i);
+        const structIdx = kind === 'db' ? db.comp.structure[db.feat.comp[db.spec.feat[i]]] : db.std.structure[i];
+        const nAtoms = structIdx >= 0 ? db.structures.atoms[structIdx].length / 2 : 0;
+        expect(exp.explainedPeaks).toBeLessThanOrEqual(exp.totalPeaks);
+        expect(exp.explainedIntensityPct).toBeGreaterThanOrEqual(0);
+        expect(exp.explainedIntensityPct).toBeLessThanOrEqual(100);
+        expect(exp.byPeak.size).toBe(exp.items.length);
+        let prevPeak = -1;
+        for (const it of exp.items) {
+          expect(it.peak).toBeGreaterThan(prevPeak);
+          prevPeak = it.peak;
+          expect(it.peak).toBeGreaterThanOrEqual(0);
+          expect(it.peak).toBeLessThan(peaks.mz.length);
+          expect(it.formula.length).toBeGreaterThan(0);
+          expect(Number.isFinite(it.theoMz)).toBe(true);
+          expect(Number.isFinite(it.ppm)).toBe(true);
+          expect(it.color).toBeGreaterThanOrEqual(-1);
+          expect(it.color).toBeLessThanOrEqual(7);
+          if (it.kind === 'structure') {
+            expect(exp.tier).toBe(1);
+            expect(it.atoms.length).toBeGreaterThan(0);
+            for (const a of it.atoms) {
+              expect(a).toBeGreaterThanOrEqual(0);
+              expect(a).toBeLessThan(nAtoms);
+            }
+          } else {
+            expect(it.atoms.length).toBe(0);
+            expect(it.color).toBe(-1);
+          }
+        }
+      }
+    }
+    expect(t1).toBe(926);
+    expect(t2).toBe(4825);
   });
 });

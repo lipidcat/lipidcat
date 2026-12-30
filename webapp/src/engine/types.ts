@@ -31,6 +31,71 @@ export interface Structures {
   /** stroked bonds / filled shapes, as SVG path data */
   lines: string[];
   shapes: string[];
+  /** heavy-atom 2D pixel coordinates [x0, y0, x1, y1, ...] per structure */
+  atoms: Float32Array[];
+  /** bond atom-index pairs [a0, b0, a1, b1, ...] per structure */
+  bonds: Uint16Array[];
+}
+
+export type StructureColumns = Structures;
+
+export interface FragmentAnnotation {
+  /** index into peaksOf(db, kind, specIndex).mz */
+  peak: number;
+  /** 'structure' = RDKit atom/bond match, 'formula' = subformula/rearrangement match */
+  kind: 'structure' | 'formula';
+  /** ion formula (e.g. 'C8H5O3'), no charge sign */
+  formula: string;
+  /** theoretical ion m/z */
+  theoMz: number;
+  /** mass error in ppm (obs - theo) / theo * 1e6 */
+  ppm: number;
+  /** neutral loss in Da (0 for precursor) */
+  nlDa: number;
+  /** neutral loss formula ('' for precursor) */
+  nlFormula: string;
+  /** heavy-atom indices into structures.atoms[structIdx]; empty for 'formula' */
+  atoms: readonly number[];
+  /** symmetry alternatives count (0 if unique) */
+  alternatives: number;
+  /** palette color slot 0..7 for top colored structural fragments, or -1 */
+  color: number;
+}
+
+export interface SpectrumExplanation {
+  tier: 1 | 2;
+  /** total peaks with rel >= 1% considered for coverage KPIs */
+  totalPeaks: number;
+  explainedPeaks: number;
+  /** 0..100 */
+  explainedIntensityPct: number;
+  /** heavy atoms covered (0 for tier 2) */
+  atomsCovered: number;
+  totalAtoms: number;
+  /** map-friendly list of annotated peaks, plus O(1) lookup by peak index */
+  items: FragmentAnnotation[];
+  byPeak: Map<number, FragmentAnnotation>;
+}
+
+/** Compact columnar storage for precomputed MS/MS fragment explanations. */
+export interface FragBlock {
+  formulas: string[];
+  atomSets: readonly (readonly number[])[];
+  tier: Uint8Array;
+  total: Uint16Array;
+  explained: Uint16Array;
+  /** explained intensity % x 10 (0..1000) */
+  pct: Uint16Array;
+  atomsCov: Uint8Array;
+  prec: Uint16Array;
+  /** annotation offset per spectrum (length nSpec + nStd + 1) */
+  start: Uint32Array;
+  peak: Uint16Array;
+  formula: Uint16Array;
+  atoms: Uint16Array;
+  alt: Uint8Array;
+  /** packed bits: 0..3 = color+1 (0 => -1), 4..5 = charge-1, 6 = isoPrec */
+  meta: Uint8Array;
 }
 
 export interface CompoundColumns {
@@ -184,6 +249,8 @@ export interface Db {
   /** features of each compound: compFeat[compStart[c] .. compStart[c + 1]] */
   compStart: Uint32Array;
   compFeat: Uint32Array;
+  /** precomputed Tier 1 & Tier 2 MS/MS fragment explanations */
+  frag: FragBlock | null;
   quarantine: QuarantineRow[];
   rtAnchors: RtAnchor[];
   rtMaps: Record<string, RtMap>;

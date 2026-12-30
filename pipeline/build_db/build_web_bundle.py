@@ -27,6 +27,7 @@ from rdkit.Chem.Draw import rdMolDraw2D
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_public_files import check, fingerprint, public_text  # noqa: E402
+from fragment_explainer import FragmentExplainer  # noqa: E402
 from web_labels import CATEGORIES, category_of, short_name  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -96,11 +97,16 @@ def b64_u32(values: list[int]) -> str:
     return base64.b64encode(np.asarray(values, dtype="<u4").tobytes()).decode("ascii")
 
 
-def draw_structure(smiles: str) -> tuple[str, str]:
-    """2D structure as two SVG path strings on a 360 x 200 canvas: (stroked bonds, filled shapes).
+def b64_arr(values: np.ndarray | list[int], dtype: str) -> str:
+    return base64.b64encode(np.asarray(values, dtype=dtype).tobytes()).decode("ascii")
 
-    Only path data is shipped. The app adds the colour, so it follows the UI theme, and no
-    HTML has to be injected into the page.
+
+def draw_structure(smiles: str) -> tuple[str, str, list[int], list[int]]:
+    """2D structure as SVG path strings + heavy-atom/bond geometry on a 360 x 200 canvas.
+
+    Returns (stroked_bonds_path, filled_shapes_path, atoms_tenths, bonds_pairs).
+    Only path data and pixel geometry are shipped. The app adds the colour, so it follows
+    the UI theme, and no HTML has to be injected into the page.
     """
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
@@ -127,7 +133,24 @@ def draw_structure(smiles: str) -> tuple[str, str]:
         (lines if "fill:none" in tag else shapes).append(data)
     if not lines:
         raise ValueError(f"empty drawing for {smiles!r}")
-    return "".join(lines), "".join(shapes)
+    n_atoms = mol.GetNumAtoms()
+    atoms: list[int] = []
+    for i in range(n_atoms):
+        pt = d.GetDrawCoords(i)
+        x10 = int(round(pt.x * 10))
+        y10 = int(round(pt.y * 10))
+        if not (0 <= x10 <= CANVAS[0] * 10 and 0 <= y10 <= CANVAS[1] * 10):
+            raise ValueError(f"atom {i} out of canvas bounds for {smiles!r}: ({pt.x}, {pt.y})")
+        atoms.append(x10)
+        atoms.append(y10)
+    bonds: list[int] = []
+    for b in mol.GetBonds():
+        u, v = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
+        if not (0 <= u < n_atoms and 0 <= v < n_atoms):
+            raise ValueError(f"bond ({u}, {v}) out of bounds for {smiles!r}")
+        bonds.append(u)
+        bonds.append(v)
+    return "".join(lines), "".join(shapes), atoms, bonds
 
 
 def core_spectrum_ids() -> set[str]:
@@ -177,11 +200,13 @@ def main() -> None:
     structure_list = sorted(smiles)
     structure_ix = {v: i for i, v in enumerate(structure_list)}
     structures = {"smiles": structure_list, "inchikey": [smiles[v] for v in structure_list],
-                  "size": list(CANVAS), "lines": [], "shapes": []}
+                  "size": list(CANVAS), "lines": [], "shapes": [], "atoms": [], "bonds": []}
     for smi in structure_list:
-        lines, shapes = draw_structure(smi)
+        lines, shapes, atoms, bonds = draw_structure(smi)
         structures["lines"].append(lines)
         structures["shapes"].append(shapes)
+        structures["atoms"].append(atoms)
+        structures["bonds"].append(bonds)
 
     # compounds ------------------------------------------------------------
     # A name is "family-level" when >=3 compounds share it and it is not an exact ID (Level 3).
@@ -248,9 +273,12 @@ def main() -> None:
     # spectra --------------------------------------------------------------
     peak_mz: list[int] = []
     peak_int: list[int] = []
+    spec_peaks_parsed: list[list[list[float]]] = []
+    std_peaks_parsed: list[list[list[float]]] = []
 
-    def add_peaks(raw: str) -> int:
+    def add_peaks(raw: str, store: list[list[list[float]]]) -> int:
         peaks = json.loads(raw)
+        store.append(peaks)
         peak_mz.extend(int(round(p[0] * 1e5)) for p in peaks)
         peak_int.extend(int(round(p[1] * 1e3)) for p in peaks)
         return len(peaks)
@@ -271,7 +299,7 @@ def main() -> None:
         "core": [int(v in core) for v in spec.spectrum_id],
         "rep": spec.is_primary_representative.astype(int).tolist(),
         "conflict": spec.ms2_conflict_flag.astype(int).tolist(),
-        "n": [add_peaks(v) for v in spec.peaks_json],
+        "n": [add_peaks(v, spec_peaks_parsed) for v in spec.peaks_json],
     }
 
     standards = {
@@ -295,7 +323,163 @@ def main() -> None:
         "tier": [TIERS.index(v) for v in stds.quality_tier],
         "purity": scaled(stds.precursor_purity, 1e3),
         "snr": scaled(stds.ms2_snr, 10),
-        "n": [add_peaks(v) for v in stds.peaks_json],
+        "n": [add_peaks(v, std_peaks_parsed) for v in stds.peaks_json],
+    }
+
+    # fragment explanations (Tier 1 structure + Tier 2 formula) -------------
+    explainer = FragmentExplainer()
+    frag_formulas: list[str] = [""]
+    frag_f_ix: dict[str, int] = {"": 0}
+
+    def add_frag_formula(text: str) -> int:
+        idx = frag_f_ix.get(text)
+        if idx is None:
+            idx = len(frag_formulas)
+            frag_f_ix[text] = idx
+            frag_formulas.append(text)
+        return idx
+
+    atom_sets: list[tuple[int, ...]] = [()]  # index 0 = empty (formula-only)
+    atom_set_ix: dict[tuple[int, ...], int] = {(): 0}
+
+    def add_atom_set(atoms: tuple[int, ...]) -> int:
+        idx = atom_set_ix.get(atoms)
+        if idx is None:
+            idx = len(atom_sets)
+            atom_set_ix[atoms] = idx
+            atom_sets.append(atoms)
+        return idx
+
+    n_spec = len(spec)
+    n_std = len(stds)
+    n_all_spec = n_spec + n_std
+    f_tier = np.zeros(n_all_spec, dtype="<u1")
+    f_total = np.zeros(n_all_spec, dtype="<u2")
+    f_expl = np.zeros(n_all_spec, dtype="<u2")
+    f_pct = np.zeros(n_all_spec, dtype="<u2")
+    f_acov = np.zeros(n_all_spec, dtype="<u1")
+    f_prec = np.zeros(n_all_spec, dtype="<u2")
+    f_n = np.zeros(n_all_spec, dtype="<u2")
+
+    p_peak: list[int] = []
+    p_form: list[int] = []
+    p_atoms: list[int] = []
+    p_alt: list[int] = []
+    p_meta: list[int] = []
+
+    comp_smiles = [clean(v) for v in comp.smiles]
+    comp_formulas = [clean(v) for v in comp.formula]
+    feat_comp = features["comp"]
+    feat_pol = feat.polarity.tolist()
+    feat_adduct = [clean(v) for v in feat.adduct]
+    feat_charge = feat.charge.astype(int).tolist()
+    feat_mz = feat.canonical_mz.tolist()
+    spec_feat_idx = spectra["feat"]
+
+    def record_explanation(
+        slot: int,
+        peaks: list[list[float]],
+        pol: str,
+        adduct_str: str,
+        charge_val: int,
+        form_str: str,
+        smi_str: str,
+        struct_idx: int,
+        iso_tag: str = "M0",
+        theo_mz: float | None = None,
+    ) -> None:
+        if not smi_str and not form_str:
+            return
+        res = explainer.explain_spectrum(
+            peaks=peaks,
+            polarity=pol,
+            adduct=adduct_str,
+            charge=charge_val,
+            formula=form_str,
+            smiles=smi_str,
+            isotope_tag=iso_tag,
+            theo_prec_mz=theo_mz,
+        )
+        if res is None:
+            return
+        n_pk = len(peaks)
+        n_struct_atoms = len(structures["atoms"][struct_idx]) // 2 if struct_idx >= 0 else 0
+        f_tier[slot] = res.tier
+        f_total[slot] = res.total_peaks
+        f_expl[slot] = res.explained_peaks
+        f_pct[slot] = int(round(res.explained_intensity_pct * 10))
+        f_acov[slot] = res.atoms_covered
+        f_prec[slot] = add_frag_formula(res.prec_formula)
+        f_n[slot] = len(res.items)
+        for it in res.items:
+            assert 0 <= it.peak < n_pk, f"peak {it.peak} out of range {n_pk}"
+            if it.atoms:
+                assert struct_idx >= 0 and max(it.atoms) < n_struct_atoms, "atom index out of range"
+            p_peak.append(it.peak)
+            p_form.append(add_frag_formula(it.formula))
+            p_atoms.append(add_atom_set(it.atoms))
+            p_alt.append(min(255, it.alternatives))
+            meta = (it.color + 1) | ((min(4, max(1, it.charge)) - 1) << 4) | ((1 if it.iso_prec else 0) << 6)
+            p_meta.append(meta)
+
+    for i in range(n_spec):
+        fi = spec_feat_idx[i]
+        ci = feat_comp[fi]
+        smi = comp_smiles[ci]
+        record_explanation(
+            slot=i,
+            peaks=spec_peaks_parsed[i],
+            pol=feat_pol[fi],
+            adduct_str=feat_adduct[fi],
+            charge_val=feat_charge[fi],
+            form_str=comp_formulas[ci],
+            smi_str=smi,
+            struct_idx=compounds["structure"][ci],
+            theo_mz=float(feat_mz[fi]) if pd.notna(feat_mz[fi]) else None,
+        )
+
+    std_pols = stds.polarity.tolist()
+    std_adducts = [clean(v) for v in stds.adduct]
+    std_charges = stds.charge.astype(int).tolist()
+    std_formulas = [clean(v) for v in stds.formula]
+    std_smiles = [clean(v) for v in stds.smiles]
+    std_isos = [clean(v) for v in stds.isotope_tag]
+    std_mzs = stds.theo_prec_mz.tolist()
+    for j in range(n_std):
+        record_explanation(
+            slot=n_spec + j,
+            peaks=std_peaks_parsed[j],
+            pol=std_pols[j],
+            adduct_str=std_adducts[j],
+            charge_val=std_charges[j],
+            form_str=std_formulas[j],
+            smi_str=std_smiles[j],
+            struct_idx=standards["structure"][j],
+            iso_tag=std_isos[j] or "M0",
+            theo_mz=float(std_mzs[j]) if pd.notna(std_mzs[j]) else None,
+        )
+
+    assert len(frag_formulas) < 65536, f"formula pool overflow: {len(frag_formulas)}"
+    assert len(atom_sets) < 65536, f"atom-set pool overflow: {len(atom_sets)}"
+    atom_len = np.array([len(a) for a in atom_sets], dtype="<u1")
+    atom_flat = np.array([x for a in atom_sets for x in a], dtype="<u1")
+    frag = {
+        "formulas": frag_formulas,
+        "atomLen": b64_arr(atom_len, "<u1"),
+        "atomIdx": b64_arr(atom_flat, "<u1"),
+        "tier": b64_arr(f_tier, "<u1"),
+        "total": b64_arr(f_total, "<u2"),
+        "explained": b64_arr(f_expl, "<u2"),
+        "pct": b64_arr(f_pct, "<u2"),
+        "atomsCov": b64_arr(f_acov, "<u1"),
+        "prec": b64_arr(f_prec, "<u2"),
+        "n": b64_arr(f_n, "<u2"),
+        "count": len(p_peak),
+        "peak": b64_arr(p_peak, "<u2"),
+        "formula": b64_arr(p_form, "<u2"),
+        "atoms": b64_arr(p_atoms, "<u2"),
+        "alt": b64_arr(p_alt, "<u1"),
+        "meta": b64_arr(p_meta, "<u1"),
     }
 
     quar_cols = ["artifact_id", "artifact_type", "polarity", "mz", "rt_dionex_min", "name", "adduct", "reason"]
@@ -347,6 +531,7 @@ def main() -> None:
         "spectra": spectra,
         "standards": standards,
         "peaks": {"count": len(peak_mz), "mz": b64_u32(peak_mz), "intensity": b64_u32(peak_int)},
+        "frag": frag,
         "quarantine": quarantine,
         "rtAnchors": anchors,
         "rtMaps": rt_maps,
@@ -365,11 +550,23 @@ def main() -> None:
         summary["library_exports"]["Pos_Extended"] + summary["library_exports"]["Neg_Extended"])
     assert sum(1 for g in features["grade"] if g < 3) == c["primary_ms2_features"]
     assert sum(spectra["n"]) + sum(standards["n"]) == len(peak_mz) == len(peak_int)
+    assert int(f_n.sum()) == len(p_peak) == len(p_form) == len(p_atoms) == len(p_alt) == len(p_meta)
+    expected_t1 = sum(1 for i in range(n_spec) if comp_smiles[feat_comp[spec_feat_idx[i]]]) + sum(1 for v in std_smiles if v)
+    expected_t2 = (
+        sum(1 for i in range(n_spec) if not comp_smiles[feat_comp[spec_feat_idx[i]]] and comp_formulas[feat_comp[spec_feat_idx[i]]])
+        + sum(1 for smi, fm in zip(std_smiles, std_formulas) if not smi and fm)
+    )
+    assert int((f_tier == 1).sum()) == expected_t1
+    assert int((f_tier == 2).sum()) == expected_t2
 
     raw = check(json.dumps(bundle, ensure_ascii=False, separators=(",", ":"), allow_nan=False), OUT.name).encode("utf-8")
     OUT.write_bytes(gzip.compress(raw, compresslevel=9, mtime=0))
-    print(f"{OUT.relative_to(ROOT)}  raw {len(raw)/1e6:.2f} MB  gz {OUT.stat().st_size/1e6:.2f} MB")
+    print(f"{OUT.relative_to(ROOT)}  raw {len(raw)/1e6:.2f} MB  gz {OUT.stat().st_size/1e6:.3f} MB")
     print(f"structures {len(structure_list)}  strings {len(s.items)}  peaks {len(peak_mz)}")
+    print(
+        f"fragments  T1={int((f_tier == 1).sum())}  T2={int((f_tier == 2).sum())}  "
+        f"items={len(p_peak)}  formulas={len(frag_formulas)}  atomSets={len(atom_sets)}"
+    )
 
 
 if __name__ == "__main__":
