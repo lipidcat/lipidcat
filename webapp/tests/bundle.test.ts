@@ -58,6 +58,18 @@ describe('data bundle equals the DB tables', () => {
     expect(bad).toBe(0);
   });
 
+  it('ion-level Schymanski guard: no Grade D (MS1-only) feature is Level_1 or Level_2a', () => {
+    const { feat, vocab } = db;
+    const gradeD = vocab.grades.indexOf('D');
+    const l1 = vocab.levels.indexOf('Level_1');
+    const l2a = vocab.levels.indexOf('Level_2a');
+    let bad = 0;
+    for (let i = 0; i < feat.id.length; i++) {
+      if (feat.grade[i] === gradeD && (feat.level[i] === l1 || feat.level[i] === l2a)) bad++;
+    }
+    expect(bad).toBe(0);
+  });
+
   it('compounds: names, formulas and structures match compounds.csv', () => {
     const rows = table('compounds');
     const ix = new Map(db.comp.id.map((id, i) => [id, i]));

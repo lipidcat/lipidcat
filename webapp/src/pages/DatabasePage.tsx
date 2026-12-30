@@ -81,7 +81,6 @@ export function DatabasePage() {
     { key: 'adduct', label: 'Adduct', drop: 2, cell: (f) => vocab.adducts[feat.adduct[f]] },
     { key: 'type', label: 'Type', sortable: true, cell: (f) => TYPES[feat.action[f]].label },
     { key: 'level', label: 'Level', sortable: true, drop: 2, cell: (f) => LEVELS[feat.level[f]].label.replace('Level ', '') },
-    { key: 'grade', label: 'Grade', sortable: true, drop: 1, cell: (f) => GRADES[feat.grade[f]].label },
     { key: 'containers', label: 'Containers', sortable: true, drop: 2, cell: (f) => <ContainerMarks mask={feat.cont[f]} /> },
   ];
 

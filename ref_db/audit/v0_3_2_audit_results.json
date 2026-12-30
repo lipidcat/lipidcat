@@ -4,7 +4,7 @@
   "sqlite_size_mb": 30.23,
   "n_issues": 0,
   "issues": [],
-  "elapsed_sec": 34.39,
+  "elapsed_sec": 32.75,
   "table_counts": {
     "compounds": 10817,
     "features": 11954,
@@ -31,8 +31,8 @@
     "Level_5": 8747,
     "Level_3": 1376,
     "Level_4": 358,
-    "Level_2b": 204,
-    "Level_2a": 119,
+    "Level_2b": 208,
+    "Level_2a": 115,
     "Level_1": 11,
     "Unannotated_Paper_Discrepancy": 2
   },
@@ -40,8 +40,8 @@
     "Level_5": 9299,
     "Level_3": 1619,
     "Level_4": 435,
-    "Level_2a": 299,
-    "Level_2b": 287,
+    "Level_2b": 365,
+    "Level_2a": 221,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
   },

@@ -1447,11 +1447,17 @@ def main():
         c["recommended_action"] = best_act
         c["endogenous_analogue_status"] = ACTION_TO_ENDO_STATUS[best_act]
         c["is_endogenous_lipid_mimic"] = 1 if (best_act == "WARN_QUANT_INTERFERENCE") else 0
+        # Ion-level Schymanski guard: Grade D (MS1-only) cannot be Level_1 / Level_2a -> cap at Level_2b
+        if all(f["quality_grade"] == "D" for f in flist) and c["schymanski_level"] in ("Level_1", "Level_2a"):
+            c["schymanski_level"] = "Level_2b"
         for f in flist:
             f["recommended_action"] = best_act
             f["endogenous_analogue_status"] = ACTION_TO_ENDO_STATUS[best_act]
             f["is_endogenous_lipid_mimic"] = 1 if (best_act == "WARN_QUANT_INTERFERENCE") else 0
-            f["schymanski_level"] = c["schymanski_level"]
+            if f["quality_grade"] == "D" and c["schymanski_level"] in ("Level_1", "Level_2a"):
+                f["schymanski_level"] = "Level_2b"
+            else:
+                f["schymanski_level"] = c["schymanski_level"]
 
     # Sync spectra.recommended_action
     feat_act_map = {fid: f["recommended_action"] for fid, f in feat_records.items()}

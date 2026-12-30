@@ -560,7 +560,17 @@ cmp_act = dict(zip(comp_df["compound_id"], comp_df["recommended_action"]))
 cmp_schy = dict(zip(comp_df["compound_id"], comp_df["schymanski_level"]))
 feat_act = dict(zip(feat_df["feature_id"], feat_df["recommended_action"]))
 check(all(cmp_act[r["compound_id"]] == r["recommended_action"] for _, r in feat_df.iterrows()), "compounds->features action mismatch")
-check(all(cmp_schy[r["compound_id"]] == r["schymanski_level"] for _, r in feat_df.iterrows()), "compounds->features schymanski_level mismatch")
+check(
+    all(
+        (r["schymanski_level"] == "Level_2b")
+        if (r["quality_grade"] == "D" and cmp_schy[r["compound_id"]] in ("Level_1", "Level_2a"))
+        else (cmp_schy[r["compound_id"]] == r["schymanski_level"])
+        for _, r in feat_df.iterrows()
+    ),
+    "compounds->features ion-level schymanski_level mismatch",
+)
+n_grade_d_l12a = int(((feat_df["quality_grade"] == "D") & (feat_df["schymanski_level"].isin(["Level_1", "Level_2a"]))).sum())
+check(n_grade_d_l12a == 0, f"Grade D features with Level_1/Level_2a: {n_grade_d_l12a}")
 check(all(feat_act[r["feature_id"]] == r["recommended_action"] for _, r in spec_df.iterrows()), "features->spectra action mismatch")
 check((comp_df.loc[comp_df["is_endogenous_lipid_mimic"].astype(bool), "recommended_action"] == "WARN_QUANT_INTERFERENCE").all(), "Mimics not WARN_QUANT_INTERFERENCE")
 check((comp_df.loc[~comp_df["is_endogenous_lipid_mimic"].astype(bool), "recommended_action"] != "WARN_QUANT_INTERFERENCE").all(), "Non-mimics tagged WARN_QUANT_INTERFERENCE")
@@ -580,7 +590,16 @@ if snap_v020 is not None:
     new_exog_cmps = comp_df[(comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~comp_df["compound_id"].isin(old_exog_cmps))]
     new_exog_feats = feat_df[(feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~feat_df["feature_id"].isin(old_exog_feats))]
     bad_a2_cmps = new_exog_cmps[~new_exog_cmps["schymanski_level"].isin(["Level_1", "Level_2a"])]
-    bad_a2_feats = new_exog_feats[~new_exog_feats["schymanski_level"].isin(["Level_1", "Level_2a"])]
+    bad_a2_feats = new_exog_feats[
+        ~(
+            new_exog_feats["schymanski_level"].isin(["Level_1", "Level_2a"])
+            | (
+                (new_exog_feats["quality_grade"] == "D")
+                & (new_exog_feats["schymanski_level"] == "Level_2b")
+                & new_exog_feats["compound_id"].map(cmp_schy).isin(["Level_1", "Level_2a"])
+            )
+        )
+    ]
     check(len(bad_a2_cmps) == 0, f"POLICY A2 VIOLATION (compounds vs v0.2.0): {len(bad_a2_cmps)} newly promoted EXOG not L1/L2a: {bad_a2_cmps[['compound_id','schymanski_level']].head(5).to_dict('records')}")
     check(len(bad_a2_feats) == 0, f"POLICY A2 VIOLATION (features vs v0.2.0): {len(bad_a2_feats)} newly promoted EXOG not L1/L2a: {bad_a2_feats[['feature_id','schymanski_level']].head(5).to_dict('records')}")
     n_new_exog_vs_v020_cmps = int(len(new_exog_cmps))
@@ -1186,11 +1205,24 @@ if snap_v031 is not None:
     v031_f_schy = dict(zip(v031_feat_df["feature_id"], v031_feat_df["schymanski_level"]))
     non_l5_prom = [cid for cid in prop_cmps["compound_id"] if v031_c_schy.get(cid) != "Level_5"]
     check(len(non_l5_prom) == 0, f"Propagated compounds not Level_5 in v0.3.1: {non_l5_prom}")
+    prop_fids = set(prop_feats["feature_id"])
+    demoted_grade_d_l2a = [
+        fid for fid, r in v032_fmap.items()
+        if fid not in prop_fids
+        and r["quality_grade"] == "D"
+        and v031_f_schy.get(fid) == "Level_2a"
+        and r["schymanski_level"] == "Level_2b"
+    ]
+    check(
+        len(demoted_grade_d_l2a) == 78,
+        f"Expected 78 Grade D Level_2a->Level_2b demotions vs v0.3.1, got {len(demoted_grade_d_l2a)}",
+    )
+    allowed_schy_changes = prop_fids | set(demoted_grade_d_l2a)
     other_schy_changes = [
         fid for fid, r in v032_fmap.items()
-        if fid not in set(prop_feats["feature_id"]) and v031_f_schy.get(fid) != r["schymanski_level"]
+        if fid not in allowed_schy_changes and v031_f_schy.get(fid) != r["schymanski_level"]
     ]
-    check(len(other_schy_changes) == 0, f"Unexpected schymanski_level changes outside propagated set: {other_schy_changes[:10]}")
+    check(len(other_schy_changes) == 0, f"Unexpected schymanski_level changes outside propagated + Grade D demotion set: {other_schy_changes[:10]}")
 
 # 3M-3. False low-CE vs high-CE conflict cleanup verification (73 features / 80 spectra cleared)
 n_conf_feats = int(feat_df["ms2_conflict_flag"].astype(bool).sum())
