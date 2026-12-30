@@ -13,23 +13,26 @@
 # limitations under the License.
 """MS/MS fragment explanation engine for Lipid CAT (Tier 1 Structure + Tier 2 Formula).
 
-Tier 1 (spectra with SMILES):
+Tier 1 (monoisotopic M0 spectra with known adduct and SMILES):
   1. Pure-RDKit depth-2 connected non-aromatic bond cleavage on the parent graph
-     (<= 10 ppm or <= 0.01 Da, H-shift -2..+2 around valence-closed fragment H count,
-     tracking parent heavy-atom indices directly and counting symmetry alternatives).
+     with instrument-aware tight mass tolerances, restricted H-shifts ({-1,0,+1} Pos,
+     {-1,0} Neg, {0} for non-covalent carriers), and strict chemical plausibility
+     checks (RDBE, O/C, alkali heteroatom coordination, siloxane stoichiometry).
   2. Explicit adduct/cluster dissociation rules (-NaHCOO, -M, [TEA+H]+, [ACN+NH4]+,
-     sodium-formate clusters) and hybrid MIST-style subformula fallback for depth >= 3
-     rearrangements (marked as formula-only with atoms=[], never fake atom highlights).
-  3. Palette slots 0..7 assigned to the top 8 most intense structurally-explained peaks
-     (preferring non-precursor fragments first, then precursor if fewer than 8).
+     sodium-formate clusters), strict non-covalent +NH4+ / +Cl- carrier passes,
+     canonical PDMS fragment series, and hybrid MIST-style subformula fallback with
+     honest ambiguity abstention.
+  3. Palette slots 0..7 assigned to the top 8 most intense structurally-explained peaks;
+     atomsCovered computed strictly from displayed depth >= 1 fragment atom unions
+     (excluding depth=0 intact precursor and symmetric ring-rotation inflation).
 
-Tier 2 (spectra with molecular formula but no SMILES):
+Tier 2 (monoisotopic M0 spectra with known adduct and molecular formula, no SMILES):
   1. Fast pure-NumPy heavy-atom subformula lattice (zero H enumeration; O(1) H solving
-     per heavy composition + RDBE/even-electron filtering, <= 10 ppm or <= 0.01 Da).
-  2. Clean handling of all positive/negative monomer, multimer, salt-cluster, and
-     multiply-charged ESI adducts in Lipid CAT.
-  3. True coverage KPIs computed across all peaks >= 1.0% relative intensity; stored
-     annotations capped to top 15 most intense explained peaks per spectrum for lean size.
+     per heavy composition + strict RDBE/O/C/siloxane/adduct-isolation filtering).
+  2. Pre-matching M+1 (13C/29Si) and M+2 (30Si/34S/37Cl/13C2) isotope-satellite guard
+     and honest abstention on ambiguous multi-candidate peaks.
+  3. Non-monoisotopic precursors (iso_shift > 0) and unknown adducts ([M+?]+) return
+     None cleanly rather than force-fitting monoisotopic subformulas.
 """
 from __future__ import annotations
 
@@ -59,6 +62,8 @@ ELEM_MASS: dict[str, float] = {
     "I": 126.9044719,
 }
 MASS_H: float = ELEM_MASS["H"]
+MASS_NH4: float = ELEM_MASS["N"] + 4.0 * MASS_H
+MASS_CL: float = ELEM_MASS["Cl"]
 ELECTRON_MASS: float = 0.000548579909
 
 # Canonical element order for internal keys (Hill order for non-C/H is alphabetical).
@@ -67,8 +72,8 @@ HEAVY_ORDER: tuple[str, ...] = (
 )
 
 # Contribution to 2 * RDBE = 2 + sum(c_e * n_e):
-#   C, Si, B(+1? B is trivalent -> -1, rarely used): C=+2, Si=+2
-#   N, P: +1
+#   C, Si: +2
+#   N, P, B: +1
 #   O, S, Ca: 0
 #   H, F, Cl, Br, I, Na, K: -1
 RDBE2_COEFF: dict[str, int] = {
@@ -91,9 +96,15 @@ ADDUCT_ALIASES: dict[str, dict[str, int]] = {
 
 REL_INT_MIN: float = 0.01  # 1.0% of base peak
 MAX_PPM: float = 10.0
-MAX_DA: float = 0.01
+MAX_DA: float = 0.005
 TIER2_MAX_ITEMS: int = 15
 PALETTE_SLOTS: int = 8
+AMBIGUITY_PPM_GAP: float = 2.0
+
+POS_ONIUM_ELEMS: tuple[str, ...] = ("N", "O", "P", "S", "Na", "K", "Cl", "F", "Br", "I", "B")
+NEG_ONIUM_ELEMS: tuple[str, ...] = ("Cl", "F", "Br", "I", "B", "Na", "K")
+COORD_ELEMS: tuple[str, ...] = ("O", "N", "P", "S", "Si", "Cl", "F")
+NH4_COORD_ELEMS: tuple[str, ...] = ("O", "Si", "N", "P", "S")
 
 FormulaDict = dict[str, int]
 HeavyKey = tuple[tuple[str, int], ...]
@@ -159,7 +170,7 @@ def ion_mz(counts: FormulaDict, sign: int, charge: int = 1) -> float:
 
 
 def rdbe2(counts: FormulaDict) -> int:
-    """Return 2 * RDBE (integer). Even-electron z=1 ions have odd rdbe2 >= -1."""
+    """Return 2 * RDBE (integer). Even-electron z=1 ions have odd rdbe2 >= -1 (or -3 for +NH4+)."""
     return 2 + sum(RDBE2_COEFF[k] * v for k, v in counts.items() if v)
 
 
@@ -196,8 +207,32 @@ def is_subformula(child: FormulaDict, parent: FormulaDict) -> bool:
     return True
 
 
-def mass_tol(mz: float) -> float:
-    return max(MAX_DA, mz * MAX_PPM * 1e-6)
+def is_orbitrap(instrument: str) -> bool:
+    low = instrument.lower()
+    return ("exploris" in low) or ("qexactive" in low) or ("orbitrap" in low)
+
+
+def is_agilent_qtof(instrument: str) -> bool:
+    low = instrument.lower()
+    return ("agilent" in low) or ("6546" in low) or ("qtof" in low)
+
+
+def mass_tol(mz: float, instrument: str = "") -> float:
+    """Instrument-aware tight mass tolerance (Da).
+
+    - Orbitrap (Exploris 240 / Q Exactive HF):
+        min(5.0 mDa, max(2.5 mDa, 10 ppm)) capped at 25 ppm at low m/z.
+    - Bruker maXis II & default:
+        min(5.0 mDa, max(2.5 mDa, 10 ppm)).
+    - Agilent 6546 Q-TOF:
+        min(6.0 mDa, max(3.5 mDa, 15 ppm)).
+    """
+    if is_agilent_qtof(instrument):
+        return min(0.006, max(0.0035, mz * 15e-6))
+    base = min(0.005, max(0.0025, mz * 10e-6))
+    if is_orbitrap(instrument):
+        return min(base, mz * 25e-6)
+    return base
 
 
 @dataclass(frozen=True)
@@ -218,6 +253,7 @@ class AdductSpec:
     has_acn: bool
     has_tea: bool
     has_fa: bool
+    has_org_mod: bool       # TEA / ACN / FA / HCOO / CH3OH / MeOH / DMSO
     n_nahcoo: int
 
 
@@ -239,6 +275,15 @@ def parse_adduct(
         if im:
             iso_shift = int(im.group(1))
 
+    if "?" in a or not a:
+        return AdductSpec(
+            adduct=a, sign=sign, charge=z, n_m=1, neutral=neutral,
+            prec_formula=None, prec_mz=None, iso_shift=iso_shift,
+            adduct_known=False,
+            has_na=("Na" in neutral), has_k=("K" in neutral), has_nh4=False, has_cl=("Cl" in neutral),
+            has_acn=False, has_tea=False, has_fa=False, has_org_mod=False, n_nahcoo=0,
+        )
+
     # Pre-charged formula (e.g. C25H54N+, C6H6Na7O12+) or self-describing cluster adduct ([Na7(HCOO)6]+)
     if (intrinsic_charge != 0 and (a in ("[M]+", "[M]-") or not re.match(r"^\[(\d*)M", a))) or (
         a and not re.match(r"^\[(\d*)M", a)
@@ -249,16 +294,7 @@ def parse_adduct(
             prec_formula=prec, prec_mz=ion_mz(prec, sign, z), iso_shift=iso_shift,
             adduct_known=True,
             has_na=("Na" in prec), has_k=("K" in prec), has_nh4=False, has_cl=("Cl" in prec),
-            has_acn=False, has_tea=False, has_fa=False, n_nahcoo=0,
-        )
-
-    if "?" in a or not a:
-        return AdductSpec(
-            adduct=a, sign=sign, charge=z, n_m=1, neutral=neutral,
-            prec_formula=None, prec_mz=None, iso_shift=iso_shift,
-            adduct_known=False,
-            has_na=("Na" in neutral), has_k=("K" in neutral), has_nh4=False, has_cl=("Cl" in neutral),
-            has_acn=False, has_tea=False, has_fa=False, n_nahcoo=0,
+            has_acn=False, has_tea=False, has_fa=False, has_org_mod=False, n_nahcoo=0,
         )
 
     m = re.match(r"^\[(\d*)M([^\]]*)\](\d*)([+-])$", a)
@@ -268,7 +304,7 @@ def parse_adduct(
             prec_formula=None, prec_mz=None, iso_shift=iso_shift,
             adduct_known=False,
             has_na=False, has_k=False, has_nh4=False, has_cl=False,
-            has_acn=False, has_tea=False, has_fa=False, n_nahcoo=0,
+            has_acn=False, has_tea=False, has_fa=False, has_org_mod=False, n_nahcoo=0,
         )
 
     n_m = int(m.group(1)) if m.group(1) else 1
@@ -284,6 +320,7 @@ def parse_adduct(
     has_acn = False
     has_tea = False
     has_fa = False
+    has_org_mod = False
     n_nahcoo = 0
 
     for tm in re.finditer(r"([+-])(\d+)(?=[+-]|$)|([+-])(\d*)([A-Za-z][A-Za-z0-9]*)", body):
@@ -306,10 +343,15 @@ def parse_adduct(
                 has_cl = True
             elif tok == "ACN":
                 has_acn = True
+                has_org_mod = True
             elif tok == "TEA":
                 has_tea = True
+                has_org_mod = True
             elif tok in ("FA", "HCOO"):
                 has_fa = True
+                has_org_mod = True
+            elif tok in ("CH3OH", "MeOH", "DMSO"):
+                has_org_mod = True
             elif tok == "NaHCOO":
                 has_na = True
                 n_nahcoo += mult
@@ -323,7 +365,8 @@ def parse_adduct(
                     prec_formula=None, prec_mz=None, iso_shift=iso_shift,
                     adduct_known=False,
                     has_na=has_na, has_k=has_k, has_nh4=has_nh4, has_cl=has_cl,
-                    has_acn=has_acn, has_tea=has_tea, has_fa=has_fa, n_nahcoo=n_nahcoo,
+                    has_acn=has_acn, has_tea=has_tea, has_fa=has_fa,
+                    has_org_mod=has_org_mod, n_nahcoo=n_nahcoo,
                 )
         for el, cnt in sub.items():
             prec[el] = prec.get(el, 0) + op * mult * cnt
@@ -335,7 +378,8 @@ def parse_adduct(
             prec_formula=None, prec_mz=None, iso_shift=iso_shift,
             adduct_known=False,
             has_na=has_na, has_k=has_k, has_nh4=has_nh4, has_cl=has_cl,
-            has_acn=has_acn, has_tea=has_tea, has_fa=has_fa, n_nahcoo=n_nahcoo,
+            has_acn=has_acn, has_tea=has_tea, has_fa=has_fa,
+            has_org_mod=has_org_mod, n_nahcoo=n_nahcoo,
         )
 
     return AdductSpec(
@@ -343,19 +387,212 @@ def parse_adduct(
         prec_formula=prec, prec_mz=ion_mz(prec, sign, z), iso_shift=iso_shift,
         adduct_known=True,
         has_na=has_na, has_k=has_k, has_nh4=has_nh4, has_cl=has_cl,
-        has_acn=has_acn, has_tea=has_tea, has_fa=has_fa, n_nahcoo=n_nahcoo,
+        has_acn=has_acn, has_tea=has_tea, has_fa=has_fa,
+        has_org_mod=has_org_mod, n_nahcoo=n_nahcoo,
     )
+
+
+# ---------------------------------------------------------------------------
+# Parent Chemical Profile & Plausibility Filters
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class ChemContext:
+    neutral: FormulaDict
+    parent_rdbe2: int
+    max_rdbe2: int
+    parent_oc: float
+    parent_has_ps: bool
+    parent_is_salt_cluster: bool
+    siloxane_mode: bool
+    methyl_siloxane: bool
+    parent_si: int
+    parent_o: int
+    parent_c: int
+    pdms_canon: frozenset[str]
+
+
+def _build_canonical_pdms(spec: AdductSpec, methyl_siloxane: bool) -> frozenset[str]:
+    """Build exact Hill formula strings of canonical cyclic/linear/Me-capped PDMS fragment ions."""
+    if not methyl_siloxane or spec.sign <= 0:
+        return frozenset()
+    p_si = spec.neutral.get("Si", 0)
+    p_o = spec.neutral.get("O", 0)
+    p_c = spec.neutral.get("C", 0)
+    prec = spec.prec_formula
+    out: set[str] = set()
+
+    def add_if_valid(f: FormulaDict) -> None:
+        clean = {k: v for k, v in f.items() if v > 0}
+        if not clean or any(v < 0 for v in f.values()):
+            return
+        if prec is not None and not is_subformula(clean, prec):
+            return
+        out.add(format_hill(clean))
+
+    for n in range(1, p_si + 1):
+        # [SiMe3]+ (n=1 -> 73.0468) and [SiMe3-(C2H6OSi)_{n-1}]+ (147, 221, 295, 369, ...)
+        add_if_valid({"C": 2 * n + 1, "H": 6 * n + 3, "O": n - 1, "Si": n})
+        # [SiMe3-(C2H6OSi)_{n-1} + H2O]+ (91, 165, 239, 313, ...)
+        add_if_valid({"C": 2 * n + 1, "H": 6 * n + 5, "O": n, "Si": n})
+        # [(C2H6OSi)_n + H]+ (149, 223, 297, ...)
+        add_if_valid({"C": 2 * n, "H": 6 * n + 1, "O": n, "Si": n})
+        # [(C2H6OSi)_n + H + H2O]+ / [L_n + H]+ (167, 241, 315, ...)
+        add_if_valid({"C": 2 * n, "H": 6 * n + 3, "O": n + 1, "Si": n})
+        if n >= 2:
+            # [(C2H6OSi)_n - CH3]+ / [(C2H6OSi)_n - CH4 + H]+ (133, 207, 281, 355, 429, 503, 577, ...)
+            add_if_valid({"C": 2 * n - 1, "H": 6 * n - 3, "O": n, "Si": n})
+            # [(C2H6OSi)_n - CH3 + H2O]+ (151, 225, 299, 373, 447, ...)
+            add_if_valid({"C": 2 * n - 1, "H": 6 * n - 1, "O": n + 1, "Si": n})
+            # [(C2H6OSi)_n - 2CH3 + OH]+ (209, 283, ...) and +H2O (227, 301, ...)
+            add_if_valid({"C": 2 * n - 2, "H": 6 * n - 5, "O": n + 1, "Si": n})
+            add_if_valid({"C": 2 * n - 2, "H": 6 * n - 3, "O": n + 2, "Si": n})
+        if n >= 3:
+            # [(C2H6OSi)_n - CH3 - 2CH4 + H2O]+ (341, 415, 489, 563, ...)
+            add_if_valid({"C": 2 * n - 3, "H": 6 * n - 9, "O": n + 1, "Si": n})
+            # [(C2H6OSi)_n - CH3 - 2CH4 + 2H2O]+ (285, 359, 433, 507, ...)
+            add_if_valid({"C": 2 * n - 3, "H": 6 * n - 7, "O": n + 2, "Si": n})
+        if spec.has_nh4:
+            # [(C2H6OSi)_n + NH4]+ (240, 314, 388, ...)
+            add_if_valid({"C": 2 * n, "H": 6 * n + 4, "N": 1, "O": n, "Si": n})
+            # [HO-(C2H6OSi)_n-H + NH4]+ (linear PDMS, RDBE = -1.5)
+            if p_o >= p_si + 1:
+                add_if_valid({"C": 2 * n, "H": 6 * n + 6, "N": 1, "O": n + 1, "Si": n})
+            # [Me3SiO-(SiMe2O)_{n-2}-SiMe3 + NH4]+ (Me-capped PDMS, RDBE = -1.5)
+            if n >= 2 and p_c >= 2 * p_si + 2:
+                add_if_valid({"C": 2 * n + 2, "H": 6 * n + 10, "N": 1, "O": n - 1, "Si": n})
+    return frozenset(out)
+
+
+def build_chem_context(spec: AdductSpec) -> ChemContext:
+    nf = spec.neutral
+    p_r2 = rdbe2(nf)
+    p_si = nf.get("Si", 0)
+    p_o = nf.get("O", 0)
+    p_c = nf.get("C", 0)
+    p_na = nf.get("Na", 0)
+    p_oc = p_o / max(1, p_c)
+    p_has_ps = ("P" in nf) or ("S" in nf)
+    # Inorganic sodium-formate clusters like C6H6Na7O12+ (O == 2*C, Na >= 2)
+    p_is_salt = p_na >= 2 and p_o >= p_c
+    siloxane_mode = p_si >= 2 and p_o >= p_si - 1
+    methyl_siloxane = (
+        siloxane_mode
+        and (p_si - 1 <= p_o <= p_si + 1)
+        and (2 * p_si - 2 <= p_c <= 2 * p_si + 2)
+        and not any(el not in ("C", "H", "O", "Si") for el in nf)
+    )
+    pdms_canon = _build_canonical_pdms(spec, methyl_siloxane)
+    return ChemContext(
+        neutral=nf,
+        parent_rdbe2=p_r2,
+        max_rdbe2=p_r2 + 6,
+        parent_oc=p_oc,
+        parent_has_ps=p_has_ps,
+        parent_is_salt_cluster=p_is_salt,
+        siloxane_mode=siloxane_mode,
+        methyl_siloxane=methyl_siloxane,
+        parent_si=p_si,
+        parent_o=p_o,
+        parent_c=p_c,
+        pdms_canon=pdms_canon,
+    )
+
+
+def _passes_stoich_rules(f: FormulaDict, ctx: ChemContext) -> bool:
+    """Check siloxane stoichiometry, alkali metal coordination, and O/C polyperoxide rules."""
+    c = f.get("C", 0)
+    h = f.get("H", 0)
+    o = f.get("O", 0)
+    si = f.get("Si", 0)
+    na = f.get("Na", 0)
+    k = f.get("K", 0)
+    p = f.get("P", 0)
+    s = f.get("S", 0)
+    n = f.get("N", 0)
+
+    # 1. Siloxane / PDMS airtight stoichiometry
+    if ctx.siloxane_mode:
+        if si == 0:
+            if o >= 2:
+                return False
+            if ctx.methyl_siloxane:
+                # Pure methyl-siloxanes have no C-C or C-O backbone -> no >=50 Da 0-Si fragments
+                return False
+        else:
+            if o < max(0, si - 1) or o > si + 2:
+                return False
+            if ctx.methyl_siloxane:
+                if c < si or c > 2 * si + 2:
+                    return False
+                if h > 3 * c + o + 2:
+                    return False
+            else:
+                if h > 3 * c + o + 3 * n + 4:
+                    return False
+
+    # 2. Alkali metal coordination: Na+/K+ must coordinate at least one heteroatom
+    if na > 0 or k > 0:
+        if not any(f.get(e, 0) > 0 for e in COORD_ELEMS):
+            return False
+
+    # 3. O/C plausibility & polyperoxide ban (for non-P/S/metal/Si organic ions)
+    if p == 0 and s == 0 and na == 0 and k == 0 and si == 0:
+        if not ctx.parent_is_salt_cluster and c <= 1 and o >= 3:
+            return False
+        if ctx.parent_oc <= 0.65 and not ctx.parent_has_ps and o > c + 2:
+            return False
+
+    return True
+
+
+def _passes_pdms_neutral_sub(sub: FormulaDict, ctx: ChemContext) -> bool:
+    """Strict neutral oligomer check for non-covalent [sub + NH4]+ on methyl-siloxanes."""
+    si = sub.get("Si", 0)
+    o = sub.get("O", 0)
+    c = sub.get("C", 0)
+    h = sub.get("H", 0)
+    if si < 1:
+        return False
+    # Cyclic D_n: (C2H6OSi)_n
+    if o == si and c == 2 * si and h == 6 * si:
+        return True
+    # Linear L_n: HO-(C2H6OSi)_n-H
+    if ctx.parent_o >= ctx.parent_si + 1 and o == si + 1 and c == 2 * si and h == 6 * si + 2:
+        return True
+    # Methyl-capped MD_kM: Me3SiO-(SiMe2O)_{n-2}-SiMe3
+    if ctx.parent_c >= 2 * ctx.parent_si + 2 and si >= 2 and o == si - 1 and c == 2 * si + 2 and h == 6 * si + 6:
+        return True
+    return False
+
+
+def _passes_onium_rdbe_neg05(f: FormulaDict, sign: int) -> bool:
+    """RDBE = -0.5 (rdbe2 == -1) requires an onium-capable heteroatom."""
+    if sign > 0:
+        return any(f.get(e, 0) > 0 for e in POS_ONIUM_ELEMS)
+    return any(f.get(e, 0) > 0 for e in NEG_ONIUM_ELEMS)
 
 
 # ---------------------------------------------------------------------------
 # Fast Pure-NumPy Heavy-Atom Subformula Lattice (MIST-style, zero H enumeration)
 # ---------------------------------------------------------------------------
 
+@dataclass(frozen=True)
+class FormulaCandidate:
+    formula: FormulaDict
+    fstr: str
+    theo_mz: float
+    ppm: float
+    is_rad: int
+    nl_pen: float
+    weird_pen: float
+    carrier_pen: float
+
+
 class SubformulaLattice:
     """Sorted heavy-atom composition table enabling vectorized O(log N) subformula search."""
 
     def __init__(self, bounds: dict[str, int]) -> None:
-        # Only heavy elements with bound > 0
         self.elems: tuple[str, ...] = tuple(
             e for e in HEAVY_ORDER if e != "H" and bounds.get(e, 0) > 0
         )
@@ -369,7 +606,6 @@ class SubformulaLattice:
             self.rdbe2_base = np.array([2], dtype=np.int16)
             return
 
-        # Build Cartesian product of heavy counts via NumPy meshgrid
         grids = [np.arange(c + 1, dtype=np.uint8) for c in self.max_counts]
         mesh = np.meshgrid(*grids, indexing="ij")
         counts = np.stack([g.ravel() for g in mesh], axis=1)  # (N, E)
@@ -378,7 +614,7 @@ class SubformulaLattice:
         masses = counts.astype(np.float64) @ elem_masses
 
         # 2 * RDBE = 2 + sum(coeff_e * n_e) - H
-        # Even-electron bound RDBE >= -0.5  <=>  2*RDBE >= -1  <=>  H <= rdbe2_base + 1
+        # Even-electron bound RDBE >= -0.5 <=> 2*RDBE >= -1 <=> H <= rdbe2_base + 1
         rdbe2_coeffs = np.array([RDBE2_COEFF[e] for e in self.elems], dtype=np.int16)
         rdbe2_base = (2 + counts.astype(np.int16) @ rdbe2_coeffs).astype(np.int16)
         h_ub = (rdbe2_base + 1).astype(np.int16)
@@ -389,54 +625,46 @@ class SubformulaLattice:
         self.rdbe2_base = rdbe2_base[order]
         self.h_ub = h_ub[order]
 
-    def match_peak(
+    def find_candidates(
         self,
         obs_mz: float,
+        tol: float,
         sign: int,
         h_max: int,
-        max_rdbe2: int,
+        ctx: ChemContext,
         prec_formula: FormulaDict | None,
-        siloxane_mode: bool = False,
         allow_cluster_rdbe: bool = False,
-    ) -> tuple[FormulaDict, float, float, int] | None:
-        """Find best subformula matching obs_mz at z=1.
-
-        Returns (formula_dict, theo_mz, ppm, is_radical) or None.
-        """
-        tol = mass_tol(obs_mz)
+    ) -> list[FormulaCandidate]:
+        """Return ALL chemically valid subformula candidates matching obs_mz at z=1."""
         target = obs_mz + sign * ELECTRON_MASS
-        # M_heavy must be in [target - h_max * MASS_H - tol, target + tol]
         lo = int(np.searchsorted(self.masses, target - h_max * MASS_H - tol - 1e-6, side="left"))
         hi = int(np.searchsorted(self.masses, target + tol + 1e-6, side="right"))
         if hi <= lo:
-            return None
+            return []
 
         sub_m = self.masses[lo:hi]
         rem = target - sub_m
         h = np.rint(rem / MASS_H).astype(np.int32)
         err = rem - h * MASS_H
 
-        # Chemical validity: 0 <= h <= min(h_max, h_ub) and |err| <= tol
-        # Allow rdbe2 >= -3 only for explicit multi-molecule clusters, else >= -1 (RDBE >= -0.5)
         h_cap = self.h_ub[lo:hi] + (2 if allow_cluster_rdbe else 0)
         ok = (h >= 0) & (h <= h_max) & (h <= h_cap) & (np.abs(err) <= tol)
         idxs = np.nonzero(ok)[0]
         if idxs.size == 0:
-            return None
+            return []
 
-        best: tuple[float, FormulaDict, float, float, int] | None = None
+        out: list[FormulaCandidate] = []
         elems = self.elems
+        max_r2 = ctx.max_rdbe2
         for rel_i in idxs:
             gi = lo + int(rel_i)
             hi_val = int(h[rel_i])
             r2 = int(self.rdbe2_base[gi]) - hi_val
-            if r2 > max_rdbe2:
+            if r2 > max_r2:
                 continue
-            # Reject all-zero formula or pure H+
             row = self.counts[gi]
             if row.sum() == 0:
                 continue
-            # Parity: odd r2 => even-electron z=1 ion; even r2 => radical ion (must have r2 >= 0)
             is_rad = 1 if (r2 & 1) == 0 else 0
             if is_rad and r2 < 0:
                 continue
@@ -449,27 +677,17 @@ class SubformulaLattice:
             if hi_val > 0:
                 f["H"] = hi_val
 
-            # Siloxane valence sanity: PDMS/siloxane fragments have Si-O-Si backbones
-            # (no Si-Si or Si-H bonds), so O >= Si - 1 and H <= 3*C + O + 3*N + 4.
-            if siloxane_mode:
-                si_cnt = f.get("Si", 0)
-                if si_cnt >= 1:
-                    o_cnt = f.get("O", 0)
-                    c_cnt = f.get("C", 0)
-                    n_cnt = f.get("N", 0)
-                    if o_cnt < si_cnt - 1:
-                        continue
-                    if hi_val > 3 * c_cnt + o_cnt + 3 * n_cnt + 4:
-                        continue
+            if r2 == -1 and not _passes_onium_rdbe_neg05(f, sign):
+                continue
+            if not _passes_stoich_rules(f, ctx):
+                continue
 
-            # Check neutral loss plausibility if prec_formula is known
             nl_pen = 0.0
             if prec_formula is not None:
                 nl = sub_formula(prec_formula, f)
                 if nl is None:
                     continue
                 if nl:
-                    # Multi-molecule neutral loss (e.g. -NH3-H2O) can have rdbe2 = -2..-4; reject absurd < -6
                     nl_r2 = rdbe2(nl)
                     if nl_r2 < -6:
                         continue
@@ -478,23 +696,97 @@ class SubformulaLattice:
 
             theo = (float(sub_m[rel_i]) + hi_val * MASS_H) - sign * ELECTRON_MASS
             ppm = (obs_mz - theo) / theo * 1e6
-            abs_ppm = abs(ppm)
+            weird_pen = 6.0 if (hi_val == 0 and f.get("C", 0) >= 3 and len(f) == 1) else 0.0
+            out.append(FormulaCandidate(f, format_hill(f), theo, ppm, is_rad, nl_pen, weird_pen, 0.0))
 
-            # Slight penalty for radical ions (ESI-MS/MS overwhelmingly forms even-electron ions)
-            # and for ultra-high unsaturation (C>=3 with H==0 and no O/N/S/P/Si/F/Cl)
-            weird_pen = 0.0
-            if hi_val == 0 and f.get("C", 0) >= 3 and len(f) == 1:
-                weird_pen = 6.0
+        return out
 
-            score = abs_ppm + (4.5 if is_rad else 0.0) + nl_pen + weird_pen
-            if best is None or score < best[0] or (
-                abs(score - best[0]) < 1e-9 and format_hill(f) < format_hill(best[1])
-            ):
-                best = (score, f, theo, ppm, is_rad)
+    def find_noncovalent_carrier_candidates(
+        self,
+        obs_mz: float,
+        tol: float,
+        sign: int,
+        carrier: FormulaDict,
+        carrier_mass: float,
+        h_max_sub: int,
+        ctx: ChemContext,
+        prec_formula: FormulaDict | None,
+        is_nh4: bool = False,
+    ) -> list[FormulaCandidate]:
+        """Strict non-covalent carrier pass on neutral-monomer lattice: F = sub + carrier.
 
-        if best is None:
-            return None
-        return best[1], best[2], best[3], best[4]
+        Requires `sub` to be a valid neutral even-electron subformula of parent M:
+          - 0 <= rdbe2(sub) <= parent_rdbe2 + 2 and rdbe2(sub) even
+          - H(sub) >= 0 and sub has at least one coordinating heteroatom (O/Si/N/P/S)
+          - Recovers valid [PEG/PPG/L-PDMS + NH4]+ ions whose ion formula has RDBE = -1.5!
+        """
+        target_sub = obs_mz + sign * ELECTRON_MASS - carrier_mass
+        if target_sub < 10.0:
+            return []
+        lo = int(np.searchsorted(self.masses, target_sub - h_max_sub * MASS_H - tol - 1e-6, side="left"))
+        hi = int(np.searchsorted(self.masses, target_sub + tol + 1e-6, side="right"))
+        if hi <= lo:
+            return []
+
+        sub_m = self.masses[lo:hi]
+        rem = target_sub - sub_m
+        h_sub = np.rint(rem / MASS_H).astype(np.int32)
+        err = rem - h_sub * MASS_H
+
+        # Neutral closed-shell molecule has rdbe2(sub) >= 0 <=> h_sub <= rdbe2_base
+        ok = (h_sub >= 0) & (h_sub <= h_max_sub) & (h_sub <= self.rdbe2_base[lo:hi]) & (np.abs(err) <= tol)
+        idxs = np.nonzero(ok)[0]
+        if idxs.size == 0:
+            return []
+
+        out: list[FormulaCandidate] = []
+        elems = self.elems
+        max_sub_r2 = ctx.parent_rdbe2 + 2
+        for rel_i in idxs:
+            gi = lo + int(rel_i)
+            hs = int(h_sub[rel_i])
+            r2_sub = int(self.rdbe2_base[gi]) - hs
+            # Must be even-electron neutral molecule: 0 <= r2_sub <= parent_rdbe2 + 2, even!
+            if r2_sub < 0 or r2_sub > max_sub_r2 or (r2_sub & 1) != 0:
+                continue
+            row = self.counts[gi]
+            if row.sum() == 0:
+                continue
+
+            sub: FormulaDict = {}
+            for k in range(self.n_elems):
+                v = int(row[k])
+                if v:
+                    sub[elems[k]] = v
+            if hs > 0:
+                sub["H"] = hs
+
+            # Coordinating heteroatom required to bind NH4+ or Cl- non-covalently
+            if not any(sub.get(e, 0) > 0 for e in NH4_COORD_ELEMS):
+                continue
+            if not _passes_stoich_rules(sub, ctx):
+                continue
+            if is_nh4 and ctx.methyl_siloxane and not _passes_pdms_neutral_sub(sub, ctx):
+                continue
+
+            f = add_formulas(sub, carrier)
+            nl_pen = 0.0
+            if prec_formula is not None:
+                nl = sub_formula(prec_formula, f)
+                if nl is None:
+                    continue
+                if nl:
+                    nl_r2 = rdbe2(nl)
+                    if nl_r2 < -6:
+                        continue
+                    if nl_r2 < 0:
+                        nl_pen = 0.5
+
+            theo = (float(sub_m[rel_i]) + hs * MASS_H + carrier_mass) - sign * ELECTRON_MASS
+            ppm = (obs_mz - theo) / theo * 1e6
+            out.append(FormulaCandidate(f, format_hill(f), theo, ppm, 0, nl_pen, 0.0, 0.05))
+
+        return out
 
 
 # ---------------------------------------------------------------------------
@@ -508,7 +800,6 @@ class FragGroup:
     h_sat: int
     depth: int
     v_cut: int
-    # Canonical sorted list of distinct heavy-atom bitmasks in this equivalence group
     masks: tuple[int, ...]
 
 
@@ -552,10 +843,9 @@ class StructureIndex:
         self.h_orig = [int(a.GetTotalNumHs()) for a in mol.GetAtoms()]
         self.formal_charge = int(Chem.GetFormalCharge(mol))
 
-        # Adjacency bitmasks
         adj = [0] * self.n_atoms
-        bridges: list[tuple[int, int, int, int, int]] = []  # (u, v, order, side_a, side_b)
-        ring_bonds: list[tuple[int, int, int]] = []          # (u, v, order)
+        bridges: list[tuple[int, int, int, int, int]] = []
+        ring_bonds: list[tuple[int, int, int]] = []
 
         for b in mol.GetBonds():
             u, v = b.GetBeginAtomIdx(), b.GetEndAtomIdx()
@@ -570,7 +860,6 @@ class StructureIndex:
             if b.IsInRing():
                 ring_bonds.append((u, v, order))
             else:
-                # Bridge: removing (u, v) disconnects the molecule into 2 components
                 adj[u] ^= 1 << v
                 adj[v] ^= 1 << u
                 side_a = _bitmask_bfs(u, adj)
@@ -579,7 +868,6 @@ class StructureIndex:
                 side_b = self.full_mask ^ side_a
                 bridges.append((u, v, order, side_a, side_b))
 
-        # Map connected atom bitmask -> best (depth, v_cut)
         best_mask: dict[int, tuple[int, int]] = {self.full_mask: (0, 0)}
 
         def record(mask: int, depth: int, v_cut: int) -> None:
@@ -589,12 +877,10 @@ class StructureIndex:
             if prev is None or (depth, v_cut) < prev:
                 best_mask[mask] = (depth, v_cut)
 
-        # Depth 1: cut 1 bridge
         for _, _, order, side_a, side_b in bridges:
             record(side_a, 1, order)
             record(side_b, 1, order)
 
-        # Depth 2a: cut 2 bridges -> O(1) bitwise intersections!
         nb = len(bridges)
         for i in range(nb):
             _, _, o1, a1, b1 = bridges[i]
@@ -605,10 +891,8 @@ class StructureIndex:
                     if sub and sub != a1 and sub != b1 and sub != a2 and sub != b2:
                         record(sub, 2, o12)
 
-        # Depth 2b: cut 2 non-aromatic ring bonds in the same ring connected component
         nr = len(ring_bonds)
         if nr >= 2:
-            # Partition ring bonds by ring-system connected component to avoid useless cross-ring pairs
             ring_adj = [0] * self.n_atoms
             for u, v, _ in ring_bonds:
                 ring_adj[u] |= 1 << v
@@ -645,7 +929,6 @@ class StructureIndex:
                     adj[u1] |= 1 << v1
                     adj[v1] |= 1 << u1
 
-        # Aggregate masks into FragGroups indexed by (heavy_key, h_sat, depth, v_cut)
         grouped: dict[tuple[HeavyKey, int, int, int], list[int]] = defaultdict(list)
         for mask, (depth, v_cut) in best_mask.items():
             counts: FormulaDict = {}
@@ -662,11 +945,9 @@ class StructureIndex:
             hk: HeavyKey = tuple(sorted(counts.items()))
             grouped[(hk, h_sat, depth, v_cut)].append(mask)
 
-        # Build sorted arrays for fast mass lookup
         groups: list[FragGroup] = []
         for (hk, h_sat, depth, v_cut), masks in grouped.items():
             hm = sum(ELEM_MASS[el] * cnt for el, cnt in hk)
-            # Sort masks deterministically by sorted atom-index tuple
             masks_sorted = tuple(sorted(masks, key=_mask_to_atoms))
             groups.append(FragGroup(hk, hm, h_sat, depth, v_cut, masks_sorted))
 
@@ -710,6 +991,87 @@ class SpectrumResult:
 
 
 # ---------------------------------------------------------------------------
+# Pre-Matching Isotope Satellite Filter (M+1 and M+2 across all charges z)
+# ---------------------------------------------------------------------------
+
+def _is_isotope_satellite(
+    obs_mz: float,
+    inten: float,
+    seen_mono: list[tuple[float, float, FormulaDict, int]],
+) -> bool:
+    """Return True if (obs_mz, inten) is an M+1 (13C/29Si/33S/15N) or M+2 (30Si/34S/37Cl/81Br/13C2)
+    isotope satellite of any already-annotated lower-m/z monoisotopic peak.
+
+    Runs BEFORE both Tier-1 structure and Tier-2 formula matching so neither can
+    force-fit isotope peaks into bogus monoisotopic subformulas.
+    """
+    for pmz, pint, pf, pz in seen_mono:
+        dm = obs_mz - pmz
+        if dm <= 0.20:
+            continue
+        dm_z = dm * pz
+        if dm_z > 2.012:
+            continue
+
+        n_c = pf.get("C", 0)
+        n_si = pf.get("Si", 0)
+        n_s = pf.get("S", 0)
+        n_n = pf.get("N", 0)
+        n_cl = pf.get("Cl", 0)
+        n_br = pf.get("Br", 0)
+        n_o = pf.get("O", 0)
+        obs_ratio = inten / pint if pint > 0.0 else 999.0
+
+        # --- M+1 check: 13C (+1.003355), 29Si (+0.999568), 33S (+0.999387), 15N (+0.997035) ---
+        if 0.995 <= dm_z <= 1.007:
+            exp_m1 = n_c * 0.0107 + n_si * 0.0468 + n_s * 0.0075 + n_n * 0.0037
+            if exp_m1 >= 0.03 and obs_ratio <= max(0.06, 2.3 * exp_m1):
+                dm_exp = (
+                    n_c * 0.0107 * 1.003355
+                    + n_si * 0.0468 * 0.999568
+                    + n_s * 0.0075 * 0.999387
+                    + n_n * 0.0037 * 0.997035
+                ) / exp_m1
+                # Note: +H• is +1.007825 Da (4.47 mDa above 13C); asymmetric non-Si window
+                # [-4.5 mDa, +3.0 mDa] catches low-intensity 13C peaks without suppressing +H•.
+                if n_si >= 1:
+                    if abs(dm_z - dm_exp) <= 0.0045:
+                        return True
+                else:
+                    if (dm_exp - 0.0045) <= dm_z <= (dm_exp + 0.0030):
+                        return True
+
+        # --- M+2 check: 30Si/34S/37Cl/81Br (+1.9958..1.9980), 13C2/18O/29Si+13C (+2.0029..2.0067) ---
+        # Strictly <= 2.011 Da so genuine +H2 (+2.01565 Da) unsaturation pairs are NEVER suppressed,
+        # and strictly >= 1.993 Da so PDMS (+H2O - CH4 = +1.97926 Da) pairs are NEVER suppressed!
+        elif 1.993 <= dm_z <= 2.011:
+            p_si30 = n_si * 0.0309
+            p_s34 = n_s * 0.0425
+            p_cl37 = n_cl * 0.3198
+            p_br81 = n_br * 0.9728
+            p_o18 = n_o * 0.0020
+            p_c13_2 = 0.5 * (n_c * 0.0107) ** 2
+            p_si29_c13 = (n_si * 0.0468) * (n_c * 0.0107)
+            p_si29_2 = 0.5 * (n_si * 0.0468) ** 2
+            exp_m2 = p_si30 + p_s34 + p_cl37 + p_br81 + p_o18 + p_c13_2 + p_si29_c13 + p_si29_2
+            if exp_m2 >= 0.04 and obs_ratio <= 2.3 * exp_m2:
+                dm2_exp = (
+                    p_si30 * 1.99684
+                    + p_s34 * 1.99580
+                    + p_cl37 * 1.99705
+                    + p_br81 * 1.99795
+                    + p_o18 * 2.00425
+                    + p_c13_2 * 2.00671
+                    + p_si29_c13 * 2.00292
+                    + p_si29_2 * 1.99914
+                ) / exp_m2
+                if abs(dm_z - dm2_exp) <= 0.0075:
+                    return True
+
+    return False
+
+
+# ---------------------------------------------------------------------------
 # Main Explainer Engine (with per-SMILES and per-formula caches)
 # ---------------------------------------------------------------------------
 
@@ -736,16 +1098,10 @@ class FragmentExplainer:
         return lat
 
     def _cluster_candidates(self, spec: AdductSpec) -> list[tuple[FormulaDict, int, bool]]:
-        """Generate explicit formula-only adduct/cluster ion candidates: (formula, charge, is_intact_monomer).
-
-        Returns candidates with is_intact_monomer=True only when the ion represents the intact
-        monomer M (e.g. [M-H]-, [M+H]+, [M+Na]+, [M+NH4]+), and False for multi-monomer/salt
-        clusters or adduct-only ions (e.g. [TEA+H]+, -NaHCOO intermediate clusters, [2M-H]-).
-        """
+        """Generate explicit formula-only adduct/cluster ion candidates: (formula, charge, is_intact_monomer)."""
         cands: list[tuple[FormulaDict, int, bool]] = []
         M = spec.neutral
         if spec.sign > 0:
-            # Explicit adduct ions
             if spec.has_tea:
                 cands.append(({"C": 6, "H": 16, "N": 1}, 1, False))  # [TEA+H]+ 102.1277
                 cands.append(({"C": 4, "H": 12, "N": 1}, 1, False))  # [TEA+H-C2H4]+ 74.0964
@@ -754,7 +1110,6 @@ class FragmentExplainer:
                 cands.append(({"C": 2, "H": 4, "N": 1}, 1, False))   # [ACN+H]+
                 if spec.has_nh4:
                     cands.append(({"C": 2, "H": 7, "N": 2}, 1, False))  # [ACN+NH4]+
-            # Multimer sub-clusters [mM + X]+ (m >= 2 are clusters -> formula-only)
             if spec.n_m >= 2 and spec.prec_formula is not None:
                 for m_cnt in range(2, spec.n_m + 1):
                     base_m = {k: v * m_cnt for k, v in M.items()}
@@ -769,7 +1124,6 @@ class FragmentExplainer:
                             cand = add_formulas(base_m, delta)
                             if is_subformula(cand, spec.prec_formula):
                                 cands.append((cand, 1, False))
-            # Multiply-charged precursor neutral losses (-NH3, -2NH3, -H2O, -ACN) at charge z
             if spec.charge >= 2 and spec.prec_formula is not None:
                 cands.append((dict(spec.prec_formula), spec.charge, spec.n_m == 1))
                 for loss in (
@@ -782,18 +1136,14 @@ class FragmentExplainer:
                     if sub:
                         cands.append((sub, spec.charge, False))
         else:
-            # Negative mode salt & multimer clusters: [mM + (m-1)Na + k*NaHCOO - mH]-
             if spec.prec_formula is not None and (spec.n_m >= 2 or spec.n_nahcoo >= 1 or spec.has_fa):
-                # Intact precursor itself if it's a cluster (n_m >= 2 or n_nahcoo >= 1)
-                if spec.n_m >= 2 or spec.n_nahcoo >= 1:
-                    cands.append((dict(spec.prec_formula), 1, False))
+                if spec.n_m >= 2 or spec.n_nahcoo >= 1 or spec.has_fa:
+                    cands.append((dict(spec.prec_formula), 1, spec.n_m == 1 and spec.n_nahcoo == 0))
                 max_na_total = spec.prec_formula.get("Na", 0)
                 for m_cnt in range(1, spec.n_m + 1):
-                    # [mM - H]-
                     base_mh = add_formulas({k: v * m_cnt for k, v in M.items()}, {"H": -1})
                     if all(v >= 0 for v in base_mh.values()) and is_subformula(base_mh, spec.prec_formula):
                         cands.append((base_mh, 1, m_cnt == 1))
-                    # [mM + (m-1)Na + k*NaHCOO - mH]-
                     if max_na_total > 0:
                         for k_f in range(0, spec.n_nahcoo + 1):
                             if m_cnt == 1 and k_f == 0:
@@ -804,7 +1154,6 @@ class FragmentExplainer:
                                 cand = add_formulas(cand, {"C": k_f, "H": k_f, "Na": k_f, "O": 2 * k_f})
                             if all(v >= 0 for v in cand.values()) and is_subformula(cand, spec.prec_formula):
                                 cands.append((cand, 1, False))
-                # Pure sodium formate cluster anions [Na_j(HCOO)_{j+1}]- (j >= 0)
                 if max_na_total > 0 or spec.has_fa:
                     for j in range(0, max_na_total + 1):
                         cand = {"C": j + 1, "H": j + 1, "O": 2 * (j + 1)}
@@ -812,7 +1161,8 @@ class FragmentExplainer:
                             cand["Na"] = j
                         if is_subformula(cand, spec.prec_formula):
                             cands.append((cand, 1, False))
-        # Deduplicate while preserving order
+            if spec.charge >= 2 and spec.prec_formula is not None:
+                cands.append((dict(spec.prec_formula), spec.charge, spec.n_m == 1))
         seen: set[tuple[str, int]] = set()
         out: list[tuple[FormulaDict, int, bool]] = []
         for f, z, is_mono in cands:
@@ -832,7 +1182,6 @@ class FragmentExplainer:
         """Compute (nl_da, nl_formula) relative to the precursor ion."""
         if iso_prec or not spec.adduct_known or spec.prec_formula is None:
             return 0.0, ""
-        # Multiply-charged precursor giving lower-charge fragment -> complementary piece is charged
         if frag_z != spec.charge:
             return 0.0, ""
         nl = sub_formula(spec.prec_formula, frag_f)
@@ -843,48 +1192,39 @@ class FragmentExplainer:
     def _match_tier1_structure(
         self,
         obs_mz: float,
+        tol: float,
         sidx: StructureIndex,
         spec: AdductSpec,
-        theo_prec_override: float | None,
+        ctx: ChemContext,
     ) -> tuple[FormulaDict, float, float, int, int, tuple[int, ...], int, int, bool] | None:
         """Match a peak structurally against depth-0/1/2 connected RDKit subgraphs.
 
         Returns:
           (formula, theo_mz, ppm, depth, is_radical, canonical_atoms, alternatives, charge, iso_prec)
         """
-        tol = mass_tol(obs_mz)
         sign = spec.sign
         prec_f = spec.prec_formula
         target = obs_mz + sign * ELECTRON_MASS
 
-        # 0. Check intact precursor / intact monomer adduct losses (depth 0, all heavy atoms)
-        # Only for single-monomer intact ions (never multi-monomer/salt clusters)
+        # 0. Intact precursor / intact monomer after adduct loss (depth 0, all heavy atoms)
         all_atoms = tuple(range(sidx.n_atoms))
-        best_d0: tuple[float, FormulaDict, float, float, int, bool] | None = None
+        best_d0: tuple[float, FormulaDict, float, float, int] | None = None
 
-        def try_d0(f: FormulaDict, z: int = 1, iso_p: bool = False, mz_override: float | None = None) -> None:
+        def try_d0(f: FormulaDict, z: int = 1) -> None:
             nonlocal best_d0
-            if prec_f is not None and not iso_p and not is_subformula(f, prec_f):
+            if prec_f is not None and not is_subformula(f, prec_f):
                 return
-            tmz = mz_override if mz_override is not None else ion_mz(f, sign, z)
+            tmz = ion_mz(f, sign, z)
             if abs(obs_mz - tmz) <= tol:
                 ppm = (obs_mz - tmz) / tmz * 1e6
-                sc = abs(ppm) + (0.2 if iso_p else 0.0)
+                sc = abs(ppm)
                 if best_d0 is None or sc < best_d0[0]:
-                    best_d0 = (sc, f, tmz, ppm, z, iso_p)
+                    best_d0 = (sc, f, tmz, ppm, z)
 
         if spec.adduct_known and prec_f is not None:
             if spec.n_m == 1 and spec.n_nahcoo == 0 and not spec.has_tea:
-                # Intact single-molecule precursor (e.g. [M+H]+, [M+NH4]+, [M+Na]+, [M+K]+,
-                # [M+ACN+NH4]+, [M-H]-, [M+Cl]-, [M+FA-H]-, [M+2Na-H]+, [M+2H]2+, [M]+)
-                if spec.iso_shift == 0:
-                    try_d0(prec_f, spec.charge, False)
-                elif theo_prec_override is not None and abs(obs_mz - theo_prec_override) <= tol:
-                    # Isotopic M+1/M+2 precursor peak (e.g. PDMS standards)
-                    try_d0(prec_f, spec.charge, True, theo_prec_override)
+                try_d0(prec_f, spec.charge)
 
-            # Intact monomer after adduct loss (e.g. [M+NH4]+ -> [M+H]+, [M+ACN+NH4]+ -> [M+NH4]+/[M+H]+,
-            # [M+NaHCOO-H]- -> [M-H]-, [2M+Na-2H]- -> [M-H]-, [2M+Na]+ -> [M+Na]+, [M+TEA+H]+ -> [M+H]+)
             if sign > 0:
                 if sidx.formal_charge == 1:
                     try_d0(spec.neutral, 1)
@@ -901,34 +1241,43 @@ class FragmentExplainer:
                     try_d0(add_formulas(spec.neutral, {"H": -1}), 1)
 
         if best_d0 is not None:
-            _, f0, tmz0, ppm0, z0, iso0 = best_d0
-            return f0, tmz0, ppm0, 0, 0, all_atoms, 0, z0, iso0
+            _, f0, tmz0, ppm0, z0 = best_d0
+            return f0, tmz0, ppm0, 0, 0, all_atoms, 0, z0, False
 
-        # 1. Depth 0/1/2 connected subgraph cleavage with charge carriers
-        # Carriers: always pure H-shift {}; plus adduct metal/ammonium/chloride if present in precursor.
-        carriers: list[tuple[FormulaDict, float, int, float]] = [({}, 0.0, 0, 0.0)]
+        # Guard multiply-charged near-precursor zone against z=1 matches
+        if spec.charge >= 2 and spec.prec_mz is not None and abs(obs_mz - spec.prec_mz) <= 3.0:
+            return None
+
+        # 1. Depth 1/2 connected subgraph cleavage with strict dh & carrier rules
+        # Tuple: (carrier_tag, carrier_heavy, carrier_heavy_mass, carrier_h, carrier_pen)
+        carriers: list[tuple[str, FormulaDict, float, int, float]] = [("", {}, 0.0, 0, 0.0)]
         if sign > 0:
             if spec.has_na:
-                # For [M+Na]+ / [2M+Na]+, sodiated fragments are primary
-                carriers.append(({"Na": 1}, ELEM_MASS["Na"], 0, 0.2))
+                carriers.append(("Na", {"Na": 1}, ELEM_MASS["Na"], 0, 0.2))
             if spec.has_k:
-                carriers.append(({"K": 1}, ELEM_MASS["K"], 0, 0.2))
+                carriers.append(("K", {"K": 1}, ELEM_MASS["K"], 0, 0.2))
             if spec.has_nh4:
-                carriers.append(({"N": 1, "H": 4}, ELEM_MASS["N"], 4, 0.4))
+                carriers.append(("NH4", {"N": 1, "H": 4}, ELEM_MASS["N"], 4, 0.4))
         else:
             if spec.has_cl:
-                carriers.append(({"Cl": 1}, ELEM_MASS["Cl"], 0, 0.3))
+                carriers.append(("Cl", {"Cl": 1}, ELEM_MASS["Cl"], 0, 0.3))
 
-        # Collect candidate hits keyed by (formula_str, depth) -> list of (score, formula, theo, ppm, is_rad, masks)
-        # Note: a single formula at a given depth can arise from multiple FragGroups (e.g. different v_cut or h_sat)
-        # so we first pick the winning (formula_str, depth, best_score) and gather ALL matching masks for that winner.
-        candidates: list[tuple[float, str, FormulaDict, float, float, int, int, int, tuple[int, ...]]] = []
+        # Candidates: (score, fstr, f, theo, ppm, depth, is_rad, c_tag, masks)
+        candidates: list[tuple[float, str, FormulaDict, float, float, int, int, str, tuple[int, ...]]] = []
 
-        for c_heavy, c_hmass, c_h, c_pen in carriers:
+        for c_tag, c_heavy, c_hmass, c_h, c_pen in carriers:
             adj_target = target - c_hmass
-            # heavy_mass + (h_sat + c_h + dh) * MASS_H = adj_target, dh in [-2..+2]
-            # Bound heavy_mass loosely by [adj_target - (max_h_sat + c_h + 2)*MASS_H - tol, adj_target + tol]
-            lo_m = adj_target - (sidx.max_h_sat + c_h + 2) * MASS_H - tol - 1e-6
+            if c_tag:
+                allowed_dh = (0,)
+                dh_max_abs = 0
+            elif sign > 0:
+                allowed_dh = (-1, 0, 1)
+                dh_max_abs = 1
+            else:
+                allowed_dh = (-1, 0)
+                dh_max_abs = 1
+
+            lo_m = adj_target - (sidx.max_h_sat + c_h + dh_max_abs) * MASS_H - tol - 1e-6
             hi_m = adj_target + tol + 1e-6
             lo = int(np.searchsorted(sidx.heavy_masses, lo_m, side="left"))
             hi = int(np.searchsorted(sidx.heavy_masses, hi_m, side="right"))
@@ -947,59 +1296,71 @@ class FragmentExplainer:
             for rel_i in idxs:
                 gi = lo + int(rel_i)
                 grp = sidx.groups[gi]
-                # Skip depth=0 with carrier if it would duplicate cluster/precursor already handled
-                if grp.depth == 0 and c_heavy:
+                if grp.depth == 0:
                     continue
                 hi_val = int(h_req[rel_i])
                 dh = hi_val - (grp.h_sat + c_h)
-                if dh < -2 or dh > 2:
+                if dh not in allowed_dh:
                     continue
 
-                f: FormulaDict = {el: cnt for el, cnt in grp.heavy_key}
-                for el, cnt in c_heavy.items():
-                    if el != "H":
-                        f[el] = f.get(el, 0) + cnt
-                if hi_val > 0:
-                    f["H"] = hi_val
-
-                # Must be valid subformula of precursor (for z=1 with known adduct)
-                if prec_f is not None and spec.charge == 1:
-                    if not is_subformula(f, prec_f):
+                sub_f: FormulaDict = {el: cnt for el, cnt in grp.heavy_key}
+                if c_tag in ("NH4", "Cl"):
+                    # Neutral subgraph before non-covalent carrier
+                    if grp.h_sat > 0:
+                        sub_f["H"] = grp.h_sat
+                    if not any(sub_f.get(e, 0) > 0 for e in NH4_COORD_ELEMS):
                         continue
-                elif prec_f is not None and spec.charge >= 2:
-                    # Singly-charged fragment of multiply-charged ion must fit in monomer + carrier
-                    if not is_subformula(f, prec_f):
+                    r2_sub = rdbe2(sub_f)
+                    if r2_sub < 0 or r2_sub > ctx.parent_rdbe2 + 2 or (r2_sub & 1) != 0:
+                        continue
+                    if not _passes_stoich_rules(sub_f, ctx):
+                        continue
+                    if c_tag == "NH4" and ctx.methyl_siloxane and not _passes_pdms_neutral_sub(sub_f, ctx):
+                        continue
+                    f = add_formulas(sub_f, c_heavy)
+                    is_rad = 0
+                else:
+                    f = dict(sub_f)
+                    for el, cnt in c_heavy.items():
+                        if el != "H":
+                            f[el] = f.get(el, 0) + cnt
+                    if hi_val > 0:
+                        f["H"] = hi_val
+
+                    r2 = rdbe2(f)
+                    if r2 < -1 or r2 > ctx.max_rdbe2:
+                        continue
+                    is_rad = 1 if (r2 & 1) == 0 else 0
+                    if is_rad and r2 < 0:
+                        continue
+                    if r2 == -1 and not _passes_onium_rdbe_neg05(f, sign):
+                        continue
+                    if not _passes_stoich_rules(f, ctx):
                         continue
 
-                # Check RDBE validity
-                r2 = rdbe2(f)
-                if r2 < -1:
-                    continue
-                is_rad = 1 if (r2 & 1) == 0 else 0
-                if is_rad and r2 < 0:
+                if prec_f is not None and not is_subformula(f, prec_f):
                     continue
 
                 theo = (grp.heavy_mass + c_hmass + hi_val * MASS_H) - sign * ELECTRON_MASS
                 ppm = (obs_mz - theo) / theo * 1e6
                 abs_ppm = abs(ppm)
-                dh_pen = 0.5 if abs(dh) == 2 else 0.0
-                score = abs_ppm + (5.0 if is_rad else 0.0) + grp.depth * 2.5 + dh_pen + c_pen
+                score = abs_ppm + (5.0 if is_rad else 0.0) + grp.depth * 2.0 + c_pen
                 fstr = format_hill(f)
-                candidates.append((score, fstr, f, theo, ppm, grp.depth, is_rad, abs(dh), grp.masks))
+                candidates.append((score, fstr, f, theo, ppm, grp.depth, is_rad, c_tag, grp.masks))
 
         if not candidates:
             return None
 
-        # Pick winning (formula, depth) by best score (tie-break deterministically by formula string)
         candidates.sort(key=lambda x: (x[0], x[5], x[1]))
         best = candidates[0]
         win_fstr = best[1]
         win_depth = best[5]
+        win_ctag = best[7]
 
-        # Collect ALL distinct heavy-atom masks that produce this winning formula at win_depth
+        # Collect ALL distinct heavy-atom masks that produce this winning (formula, depth, carrier)
         all_masks: set[int] = set()
         for c in candidates:
-            if c[1] == win_fstr and c[5] == win_depth:
+            if c[1] == win_fstr and c[5] == win_depth and c[7] == win_ctag:
                 all_masks.update(c[8])
 
         sorted_masks = sorted(all_masks, key=_mask_to_atoms)
@@ -1007,27 +1368,72 @@ class FragmentExplainer:
         alternatives = max(0, len(sorted_masks) - 1)
         return best[2], best[3], best[4], win_depth, best[6], canonical_atoms, alternatives, 1, False
 
+    def _primary_lattice_bounds(self, spec: AdductSpec) -> tuple[FormulaDict, int, FormulaDict | None, bool]:
+        """Build primary heavy-atom lattice bounds WITHOUT adduct N, Cl, or organic modifiers."""
+        sign = spec.sign
+        has_adduct_cl = (sign < 0) and spec.has_cl and ("Cl" not in spec.neutral)
+        # Use prec_formula directly only when it is a clean single-monomer ion without non-covalent
+        # modifiers (NH4, Cl, FA/HCOO, ACN, TEA, MeOH, DMSO, NaHCOO).
+        if (
+            spec.prec_formula is not None
+            and spec.n_m == 1
+            and spec.charge == 1
+            and not spec.has_org_mod
+            and not spec.has_nh4
+            and not has_adduct_cl
+            and spec.n_nahcoo == 0
+        ):
+            bounds = dict(spec.prec_formula)
+            h_max = bounds.get("H", 0)
+            return bounds, h_max, spec.prec_formula, False
+
+        # Build strictly from single neutral monomer M (+ H in Pos, + Na/K if present in adduct)
+        bounds = dict(spec.neutral)
+        if sign > 0:
+            bounds = add_formulas(bounds, {"H": 1})
+            if spec.has_na:
+                max_na = spec.neutral.get("Na", 0) + (2 if "2Na" in spec.adduct else 1)
+                if spec.prec_formula is not None:
+                    max_na = min(max_na, spec.prec_formula.get("Na", max_na))
+                bounds["Na"] = max_na
+            if spec.has_k:
+                max_k = spec.neutral.get("K", 0) + 1
+                if spec.prec_formula is not None:
+                    max_k = min(max_k, spec.prec_formula.get("K", max_k))
+                bounds["K"] = max_k
+        else:
+            if spec.has_na and "Na" not in spec.neutral:
+                bounds["Na"] = 1
+
+        # Clamp bounds to prec_formula for single-monomer z=1 adducts (e.g. [M-H2O+H]+, [M-H]-)
+        if spec.n_m == 1 and spec.charge == 1 and spec.prec_formula is not None:
+            for el in list(bounds.keys()):
+                pv = spec.prec_formula.get(el, 0)
+                if pv <= 0:
+                    del bounds[el]
+                elif bounds[el] > pv:
+                    bounds[el] = pv
+
+        h_max = bounds.get("H", 0)
+        prec_check = spec.prec_formula if (spec.adduct_known and spec.charge == 1) else None
+        return bounds, h_max, prec_check, False
+
     def _match_formula_fallback(
         self,
         obs_mz: float,
+        tol: float,
         spec: AdductSpec,
+        ctx: ChemContext,
         cluster_cands: list[tuple[FormulaDict, int, bool]],
-        theo_prec_override: float | None,
     ) -> tuple[FormulaDict, float, float, int, int, bool] | None:
-        """Match a peak via explicit cluster/adduct rules or MIST-style NumPy subformula lattice.
+        """Match a peak via explicit cluster/adduct rules or strict MIST-style subformula lattice
+        with separate non-covalent +NH4+ / +Cl- passes and honest ambiguity abstention.
 
         Returns (formula, theo_mz, ppm, is_radical, charge, iso_prec) or None.
         """
-        tol = mass_tol(obs_mz)
         sign = spec.sign
 
-        # 0. Check isotopic precursor peak if applicable
-        if spec.iso_shift > 0 and spec.prec_formula is not None and theo_prec_override is not None:
-            if abs(obs_mz - theo_prec_override) <= tol:
-                ppm = (obs_mz - theo_prec_override) / theo_prec_override * 1e6
-                return dict(spec.prec_formula), theo_prec_override, ppm, 0, spec.charge, True
-
-        # 1. Check explicit cluster/adduct rules (including multiply-charged precursor/NL and [TEA+H]+)
+        # 1. Explicit cluster/adduct rules (including multiply-charged precursor/NL, [TEA+H]+, [ACN+NH4]+, NaHCOO)
         best_cl: tuple[float, FormulaDict, float, float, int] | None = None
         for f, z, _ in cluster_cands:
             tmz = ion_mz(f, sign, z)
@@ -1039,71 +1445,122 @@ class FragmentExplainer:
         if best_cl is not None:
             _, f, tmz, ppm, z = best_cl
             r2 = rdbe2(f)
-            return f, tmz, ppm, (1 if (r2 & 1) == 0 else 0), z, False
+            is_rad = 0 if (spec.has_nh4 and r2 == -3) else (1 if (r2 & 1) == 0 else 0)
+            return f, tmz, ppm, is_rad, z, False
 
-        # 2. Check intact monomer precursor (for Tier 2 z=1)
-        if spec.adduct_known and spec.prec_formula is not None and spec.charge == 1 and spec.iso_shift == 0:
+        # 2. Intact monomer precursor (for Tier 2 z=1)
+        if spec.adduct_known and spec.prec_formula is not None and spec.charge == 1:
             tmz = spec.prec_mz
             assert tmz is not None
             if abs(obs_mz - tmz) <= tol:
                 ppm = (obs_mz - tmz) / tmz * 1e6
                 r2 = rdbe2(spec.prec_formula)
-                return dict(spec.prec_formula), tmz, ppm, (1 if (r2 & 1) == 0 else 0), 1, False
+                is_rad = 0 if (spec.has_nh4 and r2 == -3) else (1 if (r2 & 1) == 0 else 0)
+                return dict(spec.prec_formula), tmz, ppm, is_rad, 1, False
 
-        # 3. Subformula lattice search (monomer-level heavy-atom bounds)
-        # For multimers (n_m >= 2) or non-covalent solvent/modifier adducts (TEA, ACN, CH3OH),
-        # build bounds from 1*M + inorganic/NH4 charge carriers so fragments cannot spuriously
-        # combine atoms of non-covalent modifiers (e.g. TEA + M) into chimeric subformulas.
-        has_org_modifier = spec.has_tea or spec.has_acn or ("CH3OH" in spec.adduct)
-        if spec.prec_formula is not None and spec.n_m == 1 and spec.charge == 1 and not has_org_modifier:
-            bounds = dict(spec.prec_formula)
-            h_max = bounds.get("H", 0)
-            prec_check: FormulaDict | None = spec.prec_formula
-            allow_cl_rdbe = spec.n_nahcoo > 0
-        else:
-            # Build monomer + adduct carrier bounds
-            bounds = dict(spec.neutral)
-            if sign > 0:
-                if spec.has_nh4:
-                    bounds = add_formulas(bounds, {"N": 1, "H": 4})
-                else:
-                    bounds = add_formulas(bounds, {"H": 1})
-                if spec.has_na:
-                    bounds["Na"] = bounds.get("Na", 0) + 1
-                if spec.has_k:
-                    bounds["K"] = bounds.get("K", 0) + 1
-            else:
-                if spec.has_cl:
-                    bounds["Cl"] = bounds.get("Cl", 0) + 1
-                if spec.has_fa or spec.n_nahcoo > 0:
-                    bounds = add_formulas(bounds, {"C": 1, "H": 1, "O": 2})
-                if spec.has_na:
-                    bounds["Na"] = bounds.get("Na", 0) + 1
-            h_max = bounds.get("H", 0)
-            prec_check = spec.prec_formula if (spec.adduct_known and spec.charge == 1) else None
-            allow_cl_rdbe = False
+        # 3. Guard multiply-charged precursors (z >= 2) against z=1 lattice matching near precursor
+        if spec.charge >= 2 and spec.prec_mz is not None and abs(obs_mz - spec.prec_mz) <= 3.0:
+            return None
 
-        # Do not search lattice above max possible ion mass
+        # 4. Primary neutral-parent lattice pass (NO adduct N, NO adduct Cl, NO organic modifiers)
+        bounds, h_max, prec_check, allow_cl_rdbe = self._primary_lattice_bounds(spec)
+        all_cands: list[FormulaCandidate] = []
+
         max_mass = formula_mass(bounds) - sign * ELECTRON_MASS
-        if obs_mz > max_mass + tol:
+        if obs_mz <= max_mass + tol:
+            lat = self._get_lattice(bounds)
+            all_cands.extend(
+                lat.find_candidates(
+                    obs_mz=obs_mz,
+                    tol=tol,
+                    sign=sign,
+                    h_max=h_max,
+                    ctx=ctx,
+                    prec_formula=prec_check,
+                    allow_cluster_rdbe=allow_cl_rdbe,
+                )
+            )
+
+        # 5. Strict non-covalent +NH4+ carrier pass (recovers RDBE = -1.5 [PEG/PPG/L-PDMS + NH4]+ ions)
+        if sign > 0 and spec.has_nh4:
+            max_nh4_mass = formula_mass(spec.neutral) + MASS_NH4 - ELECTRON_MASS
+            if obs_mz <= max_nh4_mass + tol:
+                lat_neutral = self._get_lattice(spec.neutral)
+                all_cands.extend(
+                    lat_neutral.find_noncovalent_carrier_candidates(
+                        obs_mz=obs_mz,
+                        tol=tol,
+                        sign=sign,
+                        carrier={"N": 1, "H": 4},
+                        carrier_mass=MASS_NH4,
+                        h_max_sub=spec.neutral.get("H", 0),
+                        ctx=ctx,
+                        prec_formula=prec_check,
+                        is_nh4=True,
+                    )
+                )
+
+        # 6. Strict non-covalent +Cl- carrier pass (for [M+Cl]- when Cl not in neutral)
+        if sign < 0 and spec.has_cl and "Cl" not in spec.neutral:
+            max_cl_mass = formula_mass(spec.neutral) + MASS_CL + ELECTRON_MASS
+            if obs_mz <= max_cl_mass + tol:
+                lat_neutral = self._get_lattice(spec.neutral)
+                all_cands.extend(
+                    lat_neutral.find_noncovalent_carrier_candidates(
+                        obs_mz=obs_mz,
+                        tol=tol,
+                        sign=sign,
+                        carrier={"Cl": 1},
+                        carrier_mass=MASS_CL,
+                        h_max_sub=spec.neutral.get("H", 0),
+                        ctx=ctx,
+                        prec_formula=prec_check,
+                        is_nh4=False,
+                    )
+                )
+
+        if not all_cands:
             return None
 
-        lat = self._get_lattice(bounds)
-        max_rdbe2 = max(rdbe2(bounds) + 10, 20)
-        siloxane_mode = spec.neutral.get("Si", 0) >= 2 and spec.neutral.get("O", 0) >= spec.neutral.get("Si", 0) - 1
-        hit = lat.match_peak(
-            obs_mz=obs_mz,
-            sign=sign,
-            h_max=h_max,
-            max_rdbe2=max_rdbe2,
-            prec_formula=prec_check,
-            siloxane_mode=siloxane_mode,
-            allow_cluster_rdbe=allow_cl_rdbe,
-        )
-        if hit is None:
+        # Deduplicate by Hill formula string (keeping lowest-penalty/best entry)
+        dedup: dict[str, FormulaCandidate] = {}
+        for c in all_cands:
+            prev = dedup.get(c.fstr)
+            if prev is None or (c.is_rad, abs(c.ppm), c.carrier_pen) < (prev.is_rad, abs(prev.ppm), prev.carrier_pen):
+                dedup[c.fstr] = c
+
+        ee_cands = [c for c in dedup.values() if c.is_rad == 0]
+        rad_cands = [c for c in dedup.values() if c.is_rad == 1]
+
+        if ee_cands:
+            ee_cands.sort(key=lambda c: (abs(c.ppm) + c.nl_pen + c.weird_pen, abs(c.ppm), c.carrier_pen, c.fstr))
+            if len(ee_cands) == 1:
+                w = ee_cands[0]
+                return w.formula, w.theo_mz, w.ppm, 0, 1, False
+
+            # Check for a unique canonical PDMS template winner
+            if ctx.pdms_canon:
+                canon_hits = [c for c in ee_cands if c.fstr in ctx.pdms_canon]
+                if len(canon_hits) == 1:
+                    w = canon_hits[0]
+                    return w.formula, w.theo_mz, w.ppm, 0, 1, False
+
+            # Honest ambiguity abstention: abstain if top-2 even-electron formulas are within 2.0 ppm
+            if abs(abs(ee_cands[1].ppm) - abs(ee_cands[0].ppm)) < AMBIGUITY_PPM_GAP:
+                return None
+
+            w = ee_cands[0]
+            return w.formula, w.theo_mz, w.ppm, 0, 1, False
+
+        # Only radical candidates survived
+        rad_cands.sort(key=lambda c: (abs(c.ppm) + c.nl_pen + c.weird_pen, abs(c.ppm), c.fstr))
+        if len(rad_cands) >= 2 and abs(abs(rad_cands[1].ppm) - abs(rad_cands[0].ppm)) < AMBIGUITY_PPM_GAP:
             return None
-        f, tmz, ppm, is_rad = hit
-        return f, tmz, ppm, is_rad, 1, False
+        w = rad_cands[0]
+        # Require tighter accuracy on radical-only matches so random noise doesn't produce fake radicals
+        if abs(w.ppm) > 8.0 and abs(obs_mz - w.theo_mz) > 0.0020:
+            return None
+        return w.formula, w.theo_mz, w.ppm, 1, 1, False
 
     def explain_spectrum(
         self,
@@ -1115,8 +1572,14 @@ class FragmentExplainer:
         smiles: str = "",
         isotope_tag: str = "M0",
         theo_prec_mz: float | None = None,
+        instrument: str = "",
+        chemical_class: str = "",
     ) -> SpectrumResult | None:
-        """Explain one MS/MS spectrum (Tier 1 if smiles is non-empty, Tier 2 if formula-only)."""
+        """Explain one MS/MS spectrum (Tier 1 if smiles is non-empty, Tier 2 if formula-only).
+
+        Returns None for non-monoisotopic precursors (iso_shift > 0), unknown adducts ([M+?]+),
+        or siloxane/PDMS classes carrying a corrupted Si-free placeholder formula.
+        """
         smi = str(smiles or "").strip()
         form_str = str(formula or "").strip()
         if not smi and not form_str:
@@ -1129,7 +1592,6 @@ class FragmentExplainer:
         sidx: StructureIndex | None = None
         if smi:
             sidx = self._get_structure(smi)
-            # Derive neutral formula directly from RDKit if formula string is absent
             if form_str:
                 neutral, ic = parse_formula(form_str)
             else:
@@ -1148,10 +1610,19 @@ class FragmentExplainer:
             if neutral is None:
                 return None
 
+        cls_low = str(chemical_class or "").lower()
+        if ("siloxane" in cls_low or "pdms" in cls_low) and neutral.get("Si", 0) == 0:
+            return None
+
         spec = parse_adduct(adduct, neutral, ic, polarity, charge, isotope_tag)
+
+        # Gate 1: Refuse monoisotopic explanation on heavy-isotope precursors or unknown adducts
+        if spec.iso_shift > 0 or not spec.adduct_known:
+            return None
+
+        ctx = build_chem_context(spec)
         tier = 1 if sidx is not None else 2
 
-        # Filter to peaks with relative intensity >= 1.0% of base peak
         bp = max(float(p[1]) for p in peaks)
         if bp <= 0.0:
             return None
@@ -1166,118 +1637,96 @@ class FragmentExplainer:
 
         cluster_cands = self._cluster_candidates(spec)
 
-        # Match peaks in ascending m/z order so monoisotopic parent peaks are annotated
-        # before potential M+1 (13C / 29Si) isotope satellites.
+        # Match peaks in ascending m/z order so monoisotopic parent peaks are registered
+        # before potential M+1 / M+2 isotope satellites.
         rel_peaks_by_mz = sorted(rel_peaks, key=lambda x: x[1])
-        # Track annotated peaks for isotope-satellite guard: list of (obs_mz, intensity, formula_dict)
-        seen_mono: list[tuple[float, float, FormulaDict]] = []
-
-        raw_items: list[tuple[PeakAnnotation, float, set[int]]] = []  # (ann, intensity, sym_atoms)
+        seen_mono: list[tuple[float, float, FormulaDict, int]] = []
+        raw_items: list[tuple[PeakAnnotation, float, int]] = []  # (ann, intensity, depth)
 
         for pk_idx, obs_mz, inten in rel_peaks_by_mz:
-            ann: PeakAnnotation | None = None
-            sym_atoms: set[int] = set()
-            matched_f: FormulaDict | None = None
-            is_rad = 0
+            tol = mass_tol(obs_mz, instrument)
 
-            if sidx is not None:
-                st = self._match_tier1_structure(obs_mz, sidx, spec, theo_prec_mz)
-                if st is not None:
-                    f, tmz, ppm, depth, is_rad, atoms, alts, z, iso_p = st
-                    matched_f = f
-                    nl_da, nl_f = self._compute_nl(f, z, spec, iso_p)
-                    ann = PeakAnnotation(
-                        peak=pk_idx,
-                        kind="structure",
-                        formula=format_hill(f),
-                        theo_mz=tmz,
-                        ppm=ppm,
-                        nl_da=nl_da,
-                        nl_formula=nl_f,
-                        atoms=atoms,
-                        alternatives=alts,
-                        color=-1,
-                        charge=z,
-                        iso_prec=iso_p,
-                    )
-                    # Record atom coverage across all equivalent positions for honest KPIs
-                    if depth == 0:
-                        sym_atoms.update(atoms)
+            # Pre-matching M+1 / M+2 isotope-satellite filter (never suppress exact M0 precursor!)
+            is_exact_prec = spec.prec_mz is not None and abs(obs_mz - spec.prec_mz) <= tol
+            if not is_exact_prec and _is_isotope_satellite(obs_mz, inten, seen_mono):
+                continue
+
+            st = self._match_tier1_structure(obs_mz, tol, sidx, spec, ctx) if sidx is not None else None
+            # Always evaluate formula fallback unless Tier-1 found an exact depth-0 precursor/monomer match
+            fb = (
+                None
+                if (st is not None and st[3] == 0)
+                else self._match_formula_fallback(obs_mz, tol, spec, ctx, cluster_cands)
+            )
+
+            use_struct = False
+            if st is not None:
+                st_f, st_tmz, st_ppm, st_depth, st_rad, st_atoms, st_alts, st_z, st_iso = st
+                if fb is None or st_depth == 0:
+                    use_struct = True
+                else:
+                    fb_f, fb_tmz, fb_ppm, fb_rad, fb_z, fb_iso = fb
+                    if format_hill(st_f) == format_hill(fb_f):
+                        use_struct = True
+                    elif fb_rad == 0 and (
+                        st_rad == 1
+                        or (abs(fb_ppm) < 3.0 and abs(st_ppm) > max(5.0, abs(fb_ppm) + 3.5))
+                    ):
+                        # Never let a radical or far-off Tier-1 match beat a much closer even-electron formula match
+                        use_struct = False
                     else:
-                        # Include canonical atoms (and symmetric alternatives if any)
-                        sym_atoms.update(atoms)
-                        if alts > 0:
-                            # Gather atoms from symmetric masks of same formula/depth
-                            for grp in sidx.groups:
-                                if grp.depth == depth:
-                                    # Fast check: mask size equals len(atoms)
-                                    if grp.masks and grp.masks[0].bit_count() == len(atoms):
-                                        # Verify heavy_key matches f's heavy atoms
-                                        f_heavy = tuple(sorted((k, v) for k, v in f.items() if k != "H"))
-                                        if grp.heavy_key == f_heavy:
-                                            for mk in grp.masks:
-                                                sym_atoms.update(_mask_to_atoms(mk))
+                        use_struct = True
 
-            if ann is None:
-                fb = self._match_formula_fallback(obs_mz, spec, cluster_cands, theo_prec_mz)
-                if fb is not None:
-                    f, tmz, ppm, is_rad, z, iso_p = fb
-                    matched_f = f
-                    nl_da, nl_f = self._compute_nl(f, z, spec, iso_p)
-                    ann = PeakAnnotation(
-                        peak=pk_idx,
-                        kind="formula",
-                        formula=format_hill(f),
-                        theo_mz=tmz,
-                        ppm=ppm,
-                        nl_da=nl_da,
-                        nl_formula=nl_f,
-                        atoms=(),
-                        alternatives=0,
-                        color=-1,
-                        charge=z,
-                        iso_prec=iso_p,
-                    )
+            ann: PeakAnnotation | None = None
+            matched_f: FormulaDict | None = None
+            matched_z = 1
+            matched_depth = -1
+
+            if use_struct and st is not None:
+                f, tmz, ppm, depth, _, atoms, alts, z, iso_p = st
+                matched_f = f
+                matched_z = z
+                matched_depth = depth
+                nl_da, nl_f = self._compute_nl(f, z, spec, iso_p)
+                ann = PeakAnnotation(
+                    peak=pk_idx,
+                    kind="structure",
+                    formula=format_hill(f),
+                    theo_mz=tmz,
+                    ppm=ppm,
+                    nl_da=nl_da,
+                    nl_formula=nl_f,
+                    atoms=atoms,
+                    alternatives=alts,
+                    color=-1,
+                    charge=z,
+                    iso_prec=iso_p,
+                )
+            elif fb is not None:
+                f, tmz, ppm, _, z, iso_p = fb
+                matched_f = f
+                matched_z = z
+                nl_da, nl_f = self._compute_nl(f, z, spec, iso_p)
+                ann = PeakAnnotation(
+                    peak=pk_idx,
+                    kind="formula",
+                    formula=format_hill(f),
+                    theo_mz=tmz,
+                    ppm=ppm,
+                    nl_da=nl_da,
+                    nl_formula=nl_f,
+                    atoms=(),
+                    alternatives=0,
+                    color=-1,
+                    charge=z,
+                    iso_prec=iso_p,
+                )
 
             if ann is None or matched_f is None:
                 continue
 
-            # Guard against mis-annotating M+1 (13C / 29Si) isotope satellites as fake
-            # radical [P + H] ions or loose (> 2.5 mDa) coincidental subformula matches.
-            if not ann.iso_prec and abs(obs_mz - ann.theo_mz) > 0.0025:
-                is_iso_fake = False
-                for pmz, pint, pf in seen_mono:
-                    dm = obs_mz - pmz
-                    if dm < 0.997 or dm > 1.0065:
-                        continue
-                    has_si = pf.get("Si", 0) >= 1
-                    has_c = pf.get("C", 0) >= 1
-                    if pint <= inten * 1.05 or not (has_c or has_si):
-                        continue
-                    # Expected M+1 shift: 13C (+1.003355 Da), or 29Si/13C mix (+0.99957..+1.00335 Da)
-                    if has_si:
-                        near_iso = 0.9985 <= dm <= 1.0050
-                    else:
-                        near_iso = abs(dm - 1.003355) <= 0.0020
-                    if not near_iso:
-                        continue
-                    # Reject fake radical [pf + H] OR any loose formula-only match (> 3.0 mDa) on M+1 peak
-                    is_plus_h = (
-                        matched_f.get("H", 0) == pf.get("H", 0) + 1
-                        and all(
-                            matched_f.get(k, 0) == pf.get(k, 0)
-                            for k in set(matched_f) | set(pf)
-                            if k != "H"
-                        )
-                    )
-                    if (is_rad and is_plus_h) or (ann.kind == "formula" and abs(obs_mz - ann.theo_mz) > 0.0030):
-                        is_iso_fake = True
-                        break
-                if is_iso_fake:
-                    continue
-
-            seen_mono.append((obs_mz, inten, matched_f))
-            raw_items.append((ann, inten, sym_atoms))
+            seen_mono.append((obs_mz, inten, matched_f, matched_z))
+            raw_items.append((ann, inten, matched_depth))
 
         # Coverage KPIs across ALL explained rel >= 1% peaks (before Tier 2 top-15 storage cap)
         explained_peaks = len(raw_items)
@@ -1286,13 +1735,14 @@ class FragmentExplainer:
 
         if tier == 1 and sidx is not None:
             total_atoms = sidx.n_atoms
+            # Honest atomsCovered KPI: union of displayed `atoms` of depth >= 1 structural fragments ONLY
+            # (excludes depth=0 intact precursor and never inflates via symmetric ring rotations).
             covered: set[int] = set()
-            for _, _, sat in raw_items:
-                covered.update(sat)
+            for ann, _, depth in raw_items:
+                if ann.kind == "structure" and depth >= 1 and len(ann.atoms) < total_atoms:
+                    covered.update(ann.atoms)
             atoms_covered = len(covered)
 
-            # Assign palette slots 0..7 to top 8 most intense structural peaks
-            # (prefer non-precursor depth >= 1 fragments first, then precursor if < 8)
             non_prec = [
                 (inten, ann.peak, ann)
                 for ann, inten, _ in raw_items
@@ -1312,14 +1762,12 @@ class FragmentExplainer:
         else:
             total_atoms = 0
             atoms_covered = 0
-            # Tier 2: cap stored annotations to top 15 most intense explained peaks
             if len(raw_items) > TIER2_MAX_ITEMS:
                 raw_items.sort(key=lambda x: (-x[1], x[0].peak))
                 kept = [ann for ann, _, _ in raw_items[:TIER2_MAX_ITEMS]]
             else:
                 kept = [ann for ann, _, _ in raw_items]
 
-        # Always return annotations sorted by peak index
         kept.sort(key=lambda a: a.peak)
 
         prec_f_str = format_hill(spec.prec_formula) if (spec.adduct_known and spec.prec_formula) else ""

@@ -38,6 +38,7 @@ interface Hover {
 interface PeakLabel {
   i: number;
   x: number;
+  y?: number;
   formula?: string;
 }
 
@@ -72,6 +73,18 @@ function svgFormula(formula: string, charge: string): ReactNode {
       </tspan>
     );
   });
+}
+
+/** Approximate rendered SVG text width (px) of a charged formula label at 11px font-weight 500. */
+function estimateFormulaTextWidth(formula: string): number {
+  let w = 5.5; // superscript charge sign
+  for (let i = 0; i < formula.length; i++) {
+    const c = formula.charCodeAt(i);
+    if (c >= 48 && c <= 57) w += 4.7; // subscript digit (0.74em)
+    else if (c >= 97 && c <= 122) w += 4.6; // lowercase element letter (e.g. Si, Cl, Na)
+    else w += 7.3; // uppercase element letter
+  }
+  return Math.max(24, w);
 }
 
 /** Fragment spectrum; with `bottom` a mirror plot. Drag to zoom, double-click to reset. */
@@ -149,8 +162,13 @@ export function SpectrumPlot({
   const base = bottom ? M.top + h / 2 : M.top + h;
   const reach = (bottom ? h / 2 : h) - LABEL;
   const px = (mz: number) => M.left + ((mz - x0) / (x1 - x0)) * w;
-  /** centre of a peak label, kept inside the plot */
-  const labelX = (mz: number, halfW = 24) => Math.min(Math.max(px(mz), M.left + halfW), M.left + w - halfW);
+  /** centre of a peak label, kept strictly inside the plot bounds */
+  const clampLabelX = (rawX: number, halfW = 24) => {
+    const lo = M.left + halfW;
+    const hi = M.left + w - halfW;
+    return lo > hi ? M.left + w / 2 : Math.min(Math.max(rawX, lo), hi);
+  };
+  const labelX = (mz: number, halfW = 24) => clampLabelX(px(mz), halfW);
   const parent = precursor >= x0 && precursor <= x1 ? px(precursor) : null;
   const toMz = (x: number) => x0 + ((x - M.left) / w) * (x1 - x0);
   const axis = ticks(x0, x1, Math.max(3, Math.floor(w / 90)));
@@ -196,29 +214,82 @@ export function SpectrumPlot({
           if (diff !== 0) return diff;
           return (explanation.byPeak.get(b)!.color >= 0 ? 1 : 0) - (explanation.byPeak.get(a)!.color >= 0 ? 1 : 0);
         });
-      const widths = new Map<number, number>();
-      const estWidth = (i: number) => {
-        let ew = widths.get(i);
-        if (ew === undefined) {
-          const f = explanation.byPeak.get(i)!.formula;
-          ew = Math.max(38, f.length * 6.0 + 12);
-          widths.set(i, ew);
-        }
-        return ew;
-      };
+      const minLabelY = M.top + 8; // clears plot-title (0..16) and Precursor tick (y=11)
+      const rowGap = 16.5; // > 16.2px rendered formula bbox height
+      const padX = 8; // 4px breathing room on each side
+      const maxLift = 14.5; // gentle 2-level vertical stagger
+      const placed: { i: number; x: number; y: number; halfW: number; textHalfW: number; formula: string }[] = [];
+
+      const stemClear = (cx: number, ly: number, textHalfW: number, skipIdx: number) =>
+        visible.every((k) => k === skipIdx || Math.abs(px(mz[k]) - cx) > textHalfW + 2 || y(k) > ly + 2.5);
+      const labelsClear = (cx: number, ly: number, halfW: number, ignoreIdx = -1) =>
+        placed.every((p, idx) => idx === ignoreIdx || Math.abs(p.x - cx) >= p.halfW + halfW || Math.abs(p.y - ly) >= rowGap);
+
       for (const i of candidates) {
-        if (labels.length >= maxLabels || int[i] < 0.03 * max) break;
-        const ew = estWidth(i);
-        const halfW = ew / 2;
-        const x = labelX(mz[i], halfW);
-        const yi = y(i);
-        if (
-          labels.every((k) => Math.abs(k.x - x) > (estWidth(k.i) + ew) / 2 + 5 || Math.abs(y(k.i) - yi) > 16) &&
-          visible.every((k) => Math.abs(px(mz[k]) - x) > halfW + 2 || ((int[k] - int[i]) / (max || 1)) * reach < 4)
-        ) {
-          labels.push({ i, x, formula: explanation.byPeak.get(i)!.formula });
+        if (placed.length >= maxLabels || int[i] < 0.03 * max) break;
+        const formula = explanation.byPeak.get(i)!.formula;
+        const textW = estimateFormulaTextWidth(formula);
+        const textHalfW = textW / 2;
+        const halfW = (textW + padX) / 2;
+        const px0 = px(mz[i]);
+        const baseY = y(i) - 6;
+        const maxNudge = Math.min(12, textHalfW * 0.4);
+        const dxOpts = [0];
+        if (maxNudge >= 5) dxOpts.push(-6, 6);
+        if (maxNudge >= 10) dxOpts.push(-maxNudge, maxNudge);
+
+        let inserted = false;
+        for (const dy of [0, -3.5, -12]) {
+          const ly = baseY + dy;
+          if (ly < minLabelY) continue;
+          for (const dx of dxOpts) {
+            const cx = clampLabelX(px0 + dx, halfW);
+            if (labelsClear(cx, ly, halfW) && stemClear(cx, ly, textHalfW, i)) {
+              placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula });
+              inserted = true;
+              break;
+            }
+          }
+          if (inserted) break;
+        }
+        if (inserted) continue;
+
+        // 2-level gentle vertical stagger: lift a single blocking higher label so close tall peaks both fit
+        for (const dy of [0, -3.5]) {
+          const ly = baseY + dy;
+          if (ly < minLabelY) continue;
+          for (const dx of dxOpts) {
+            const cx = clampLabelX(px0 + dx, halfW);
+            if (!stemClear(cx, ly, textHalfW, i)) continue;
+            let blockerIdx = -1;
+            let blockerCount = 0;
+            for (let idx = 0; idx < placed.length; idx++) {
+              const p = placed[idx];
+              if (Math.abs(p.x - cx) < p.halfW + halfW && Math.abs(p.y - ly) < rowGap) {
+                blockerIdx = idx;
+                blockerCount++;
+                if (blockerCount > 1) break;
+              }
+            }
+            if (blockerCount === 1) {
+              const bp = placed[blockerIdx];
+              const targetBy = ly - rowGap;
+              const lift = y(bp.i) - 6 - targetBy;
+              if (lift > 0 && lift <= maxLift && targetBy >= minLabelY) {
+                if (labelsClear(bp.x, targetBy, bp.halfW, blockerIdx) && stemClear(bp.x, targetBy, bp.textHalfW, bp.i)) {
+                  bp.y = targetBy;
+                  placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula });
+                  inserted = true;
+                  break;
+                }
+              }
+            }
+          }
+          if (inserted) break;
         }
       }
+
+      for (const p of placed) labels.push({ i: p.i, x: p.x, y: p.y, formula: p.formula });
     } else {
       for (const i of [...visible].sort((a, b) => int[b] - int[a])) {
         if (labels.length >= maxLabels || int[i] < 0.04 * max) break;
@@ -391,7 +462,7 @@ export function SpectrumPlot({
                     key={lbl.i}
                     className={cx('peak-label', lbl.formula && 'is-formula')}
                     x={lbl.x}
-                    y={s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
+                    y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
                     textAnchor="middle"
                   >
                     {lbl.formula ? svgFormula(lbl.formula, chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
@@ -583,27 +654,51 @@ function FragBubble({
       const bounds = dialog ? dialog.getBoundingClientRect() : null;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const minX = Math.max(8, bounds ? bounds.left + 8 : 8);
-      const maxX = Math.min(vw - 8, bounds ? bounds.right - 8 : vw - 8);
+      const margin = 8;
+      const gap = 14;
+      const minX = Math.max(margin, bounds ? bounds.left + margin : margin);
+      const maxX = Math.min(vw - margin, bounds ? bounds.right - margin : vw - margin);
       const ax = rect.left + x;
       const ay = rect.top + y;
       const cw = el.offsetWidth;
       const ch = el.offsetHeight;
-      const gap = 14;
+
+      // Place cleanly beside the peak stem: right in the left ~55% of the plot, flipping left in the right ~45%.
+      const plotW = Math.max(1, rect.width - M.left - M.right);
+      const preferRight = (x - M.left) / plotW <= 0.55;
+      const rightX = ax + gap;
+      const leftX = ax - gap - cw;
+      const rightFits = rightX + cw <= maxX;
+      const leftFits = leftX >= minX;
 
       let left: number;
-      let top: number;
-      if (ax + gap + cw <= maxX) {
-        left = ax + gap;
-        top = Math.min(Math.max(8, ay - ch * 0.45), Math.max(8, vh - ch - 8));
-      } else if (ax - gap - cw >= minX) {
-        left = ax - gap - cw;
-        top = Math.min(Math.max(8, ay - ch * 0.45), Math.max(8, vh - ch - 8));
+      let placedBeside = true;
+      if (preferRight) {
+        if (rightFits) left = rightX;
+        else if (leftFits) left = leftX;
+        else {
+          left = Math.min(Math.max(minX, ax - cw / 2), Math.max(minX, maxX - cw));
+          placedBeside = false;
+        }
       } else {
-        left = Math.min(Math.max(8, ax - cw / 2), Math.max(8, vw - cw - 8));
-        const above = ay - ch - gap;
-        top = above >= 8 ? above : Math.min(ay + gap, Math.max(8, vh - ch - 8));
+        if (leftFits) left = leftX;
+        else if (rightFits) left = rightX;
+        else {
+          left = Math.min(Math.max(minX, ax - cw / 2), Math.max(minX, maxX - cw));
+          placedBeside = false;
+        }
       }
+      left = Math.min(Math.max(margin, left), Math.max(margin, vw - cw - margin));
+
+      // Anchor vertically beside the stem below any peak label above the tip,
+      // clamped below the plot's top edge (never overlapping the KPI strip above)
+      // and strictly inside the viewport (8px margin on all sides).
+      const minPlotTop = Math.max(margin, rect.top + M.top);
+      const maxViewportTop = Math.max(margin, vh - ch - margin);
+      const desiredTop = placedBeside
+        ? Math.min(ay + 2, rect.bottom - 64)
+        : Math.min(ay + gap, rect.bottom - 64);
+      const top = Math.max(margin, Math.min(Math.max(minPlotTop, desiredTop), maxViewportTop));
 
       el.style.left = `${Math.round(left)}px`;
       el.style.top = `${Math.round(top)}px`;

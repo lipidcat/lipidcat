@@ -1430,12 +1430,14 @@ textarea::placeholder {
   padding: 10px 12px;
   border-color: var(--line-strong);
   border-radius: 10px;
+  pointer-events: none;
 }
 
 .frag-bubble.has-structure {
+  gap: 6px;
   width: min(248px, calc(100vw - 16px));
   max-width: min(248px, calc(100vw - 16px));
-  padding: 10px;
+  padding: 9px 10px;
 }
 
 .frag-mini {
@@ -1443,6 +1445,7 @@ textarea::placeholder {
   place-items: center;
   width: 100%;
   aspect-ratio: 360 / 200;
+  max-height: 108px;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 7px;

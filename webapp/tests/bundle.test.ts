@@ -252,7 +252,156 @@ describe('data bundle equals the DB tables', () => {
         }
       }
     }
-    expect(t1).toBe(926);
-    expect(t2).toBe(4825);
+    expect(t1).toBe(861);
+    expect(t2).toBe(4604);
+  });
+
+  it('fragment explanations: Cyclic PDMS D16 canonical series & M+2 gating', () => {
+    const repSpecOf = (fid: string) => {
+      const f = db.feat.id.indexOf(fid);
+      expect(f).toBeGreaterThanOrEqual(0);
+      for (let s = db.specStart[f]; s < db.specStart[f + 1]; s++) {
+        if (db.spec.rep[s]) return s;
+      }
+      return db.specStart[f];
+    };
+    const parseF = (s: string) => {
+      const c: Record<string, number> = {};
+      for (const m of s.matchAll(/([A-Z][a-z]?)(\d*)/g)) c[m[1]] = (c[m[1]] ?? 0) + (m[2] ? Number(m[2]) : 1);
+      return c;
+    };
+
+    // Cyclic PDMS D16 [M+NH4]+ (M0): exact canonical PDMS fragment series & honest atomsCovered
+    const d16Spec = repSpecOf('LCAT_E_POS_0359');
+    const d16Exp = explanationOf(db, 'db', d16Spec);
+    expect(d16Exp).not.toBeNull();
+    expect(d16Exp!.tier).toBe(1);
+    expect(d16Exp!.totalAtoms).toBe(64);
+    expect(d16Exp!.atomsCovered).toBeGreaterThan(0);
+    expect(d16Exp!.atomsCovered).toBeLessThan(64);
+
+    const d16Peaks = peaksOf(db, 'db', d16Spec);
+    const expectedD16: [number, string][] = [
+      [73.0468, 'C3H9Si'],
+      [221.0840, 'C7H21O2Si3'],
+      [239.0946, 'C7H23O3Si3'],
+      [281.0506, 'C7H21O4Si4'],
+      [299.0612, 'C7H23O5Si4'],
+      [355.0693, 'C9H27O5Si5'],
+      [429.0879, 'C11H33O6Si6'],
+      [503.1065, 'C13H39O7Si7'],
+    ];
+    for (const [mzTarget, wantFormula] of expectedD16) {
+      const hit = d16Exp!.items.find((it) => Math.abs(d16Peaks.mz[it.peak] - mzTarget) < 0.003);
+      expect(hit, `expected D16 peak near ${mzTarget}`).toBeDefined();
+      expect(hit!.formula).toBe(wantFormula);
+    }
+    for (const it of d16Exp!.items) {
+      const c = parseF(it.formula);
+      const si = c.Si ?? 0;
+      const o = c.O ?? 0;
+      expect(si).toBeGreaterThanOrEqual(1);
+      expect(o).toBeLessThanOrEqual(si + 2);
+    }
+
+    // Cyclic PDMS D16 [M+2+NH4]+ (heavy isotopologue): explanation must be gated (null)
+    const d16M2Spec = repSpecOf('LCAT_MC_POS_5136');
+    expect(explanationOf(db, 'db', d16M2Spec)).toBeNull();
+  });
+
+  it('fragment explanations: DB-wide chemistry and mass-accuracy invariants', () => {
+    const parseF = (s: string) => {
+      const c: Record<string, number> = {};
+      for (const m of s.matchAll(/([A-Z][a-z]?)(\d*)/g)) c[m[1]] = (c[m[1]] ?? 0) + (m[2] ? Number(m[2]) : 1);
+      return c;
+    };
+    const isIsoAdduct = (adduct: string) => /\+\d+(?=[+-]|])/.test(adduct);
+
+    let isoLeaks = 0;
+    let unknownAdductLeaks = 0;
+    let polyPeroxideLeaks = 0;
+    let pdmsExcessO = 0;
+    let orbitrapGt25 = 0;
+    let alkaliHydrocarbon = 0;
+    let atomsCovMismatch = 0;
+
+    for (const kind of ['db', 'std'] as const) {
+      const n = kind === 'db' ? db.spec.id.length : db.std.id.length;
+      for (let i = 0; i < n; i++) {
+        const exp = explanationOf(db, kind, i);
+        const adduct =
+          kind === 'db'
+            ? db.vocab.adducts[db.feat.adduct[db.spec.feat[i]]]
+            : db.vocab.adducts[db.std.adduct[i]];
+        const iso = kind === 'std' ? db.strings[db.std.iso[i]] || 'M0' : 'M0';
+        const inst =
+          kind === 'db'
+            ? db.vocab.instruments[db.spec.inst[i]]
+            : db.vocab.instruments[db.std.inst[i]];
+        const isOrb = inst === 'Thermo_Exploris240' || inst === 'Thermo_QExactive_HF';
+
+        if (!exp) continue;
+        if (iso !== 'M0' || isIsoAdduct(adduct)) isoLeaks++;
+        if (adduct.includes('?') || !adduct) unknownAdductLeaks++;
+
+        const parentFormula =
+          kind === 'db'
+            ? db.strings[db.comp.formula[db.feat.comp[db.spec.feat[i]]]]
+            : db.strings[db.std.formula[i]];
+        const parentName =
+          kind === 'db'
+            ? db.strings[db.comp.name[db.feat.comp[db.spec.feat[i]]]]
+            : db.strings[db.std.name[i]];
+        const parentCat =
+          kind === 'db'
+            ? db.vocab.categories[db.comp.cat[db.feat.comp[db.spec.feat[i]]]].label
+            : 'Authentic Standard';
+        const parentCounts = parseF(parentFormula);
+        const isPdms = (parentCounts.Si ?? 0) >= 2 || /PDMS/i.test(parentName) || parentCat === 'Siloxane (PDMS)';
+
+        if (exp.tier === 1) {
+          const displayed = new Set<number>();
+          for (const it of exp.items) {
+            if (it.kind === 'structure' && it.atoms.length < exp.totalAtoms) {
+              for (const a of it.atoms) displayed.add(a);
+            }
+          }
+          if (exp.atomsCovered !== displayed.size) atomsCovMismatch++;
+        }
+
+        for (const it of exp.items) {
+          const c = parseF(it.formula);
+          const cc = c.C ?? 0;
+          const o = c.O ?? 0;
+          const si = c.Si ?? 0;
+          const na = c.Na ?? 0;
+          const k = c.K ?? 0;
+          const p = c.P ?? 0;
+          const s = c.S ?? 0;
+          const hasCoord = o + (c.N ?? 0) + p + s + si + (c.Cl ?? 0) + (c.F ?? 0) > 0;
+
+          if (p === 0 && s === 0 && na === 0 && k === 0 && si === 0 && cc <= 1 && o >= 3 && parentCat !== 'Salt cluster') {
+            polyPeroxideLeaks++;
+          }
+          if (isPdms && ((si === 0 && o >= 2) || (si >= 1 && o > si + 2))) {
+            pdmsExcessO++;
+          }
+          if (isOrb && Math.abs(it.ppm) > 25.0) {
+            orbitrapGt25++;
+          }
+          if ((na > 0 || k > 0) && cc >= 1 && !hasCoord) {
+            alkaliHydrocarbon++;
+          }
+        }
+      }
+    }
+
+    expect(isoLeaks).toBe(0);
+    expect(unknownAdductLeaks).toBe(0);
+    expect(polyPeroxideLeaks).toBe(0);
+    expect(pdmsExcessO).toBe(0);
+    expect(orbitrapGt25).toBe(0);
+    expect(alkaliHydrocarbon).toBe(0);
+    expect(atomsCovMismatch).toBe(0);
   });
 });

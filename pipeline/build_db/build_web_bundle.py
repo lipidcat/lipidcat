@@ -27,7 +27,7 @@ from rdkit.Chem.Draw import rdMolDraw2D
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_public_files import check, fingerprint, public_text  # noqa: E402
-from fragment_explainer import FragmentExplainer  # noqa: E402
+from fragment_explainer import FragmentExplainer, parse_adduct, parse_formula  # noqa: E402
 from web_labels import CATEGORIES, category_of, short_name  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -369,6 +369,7 @@ def main() -> None:
 
     comp_smiles = [clean(v) for v in comp.smiles]
     comp_formulas = [clean(v) for v in comp.formula]
+    comp_classes = [clean(v) for v in comp.chemical_class]
     feat_comp = features["comp"]
     feat_pol = feat.polarity.tolist()
     feat_adduct = [clean(v) for v in feat.adduct]
@@ -387,6 +388,8 @@ def main() -> None:
         struct_idx: int,
         iso_tag: str = "M0",
         theo_mz: float | None = None,
+        instrument: str = "",
+        chemical_class: str = "",
     ) -> None:
         if not smi_str and not form_str:
             return
@@ -399,6 +402,8 @@ def main() -> None:
             smiles=smi_str,
             isotope_tag=iso_tag,
             theo_prec_mz=theo_mz,
+            instrument=instrument,
+            chemical_class=chemical_class,
         )
         if res is None:
             return
@@ -422,6 +427,7 @@ def main() -> None:
             meta = (it.color + 1) | ((min(4, max(1, it.charge)) - 1) << 4) | ((1 if it.iso_prec else 0) << 6)
             p_meta.append(meta)
 
+    spec_insts = spec.instrument.tolist()
     for i in range(n_spec):
         fi = spec_feat_idx[i]
         ci = feat_comp[fi]
@@ -436,6 +442,8 @@ def main() -> None:
             smi_str=smi,
             struct_idx=compounds["structure"][ci],
             theo_mz=float(feat_mz[fi]) if pd.notna(feat_mz[fi]) else None,
+            instrument=spec_insts[i],
+            chemical_class=comp_classes[ci],
         )
 
     std_pols = stds.polarity.tolist()
@@ -445,6 +453,7 @@ def main() -> None:
     std_smiles = [clean(v) for v in stds.smiles]
     std_isos = [clean(v) for v in stds.isotope_tag]
     std_mzs = stds.theo_prec_mz.tolist()
+    std_insts = stds.platform.tolist()
     for j in range(n_std):
         record_explanation(
             slot=n_spec + j,
@@ -457,6 +466,7 @@ def main() -> None:
             struct_idx=standards["structure"][j],
             iso_tag=std_isos[j] or "M0",
             theo_mz=float(std_mzs[j]) if pd.notna(std_mzs[j]) else None,
+            instrument=std_insts[j],
         )
 
     assert len(frag_formulas) < 65536, f"formula pool overflow: {len(frag_formulas)}"
@@ -551,10 +561,72 @@ def main() -> None:
     assert sum(1 for g in features["grade"] if g < 3) == c["primary_ms2_features"]
     assert sum(spectra["n"]) + sum(standards["n"]) == len(peak_mz) == len(peak_int)
     assert int(f_n.sum()) == len(p_peak) == len(p_form) == len(p_atoms) == len(p_alt) == len(p_meta)
-    expected_t1 = sum(1 for i in range(n_spec) if comp_smiles[feat_comp[spec_feat_idx[i]]]) + sum(1 for v in std_smiles if v)
+    def is_eligible(form_str: str, smi_str: str, add_str: str, pol: str, z: int, iso: str, chem_cls: str = "") -> bool:
+        if not smi_str and not form_str:
+            return False
+        nf, ic = parse_formula(form_str)
+        if nf is None and smi_str:
+            mol = Chem.MolFromSmiles(smi_str)
+            if mol is None:
+                return False
+            nf = {}
+            h_tot = 0
+            for a in mol.GetAtoms():
+                el = a.GetSymbol()
+                nf[el] = nf.get(el, 0) + 1
+                h_tot += int(a.GetTotalNumHs())
+            if h_tot:
+                nf["H"] = h_tot
+            ic = int(Chem.GetFormalCharge(mol))
+        if nf is None:
+            return False
+        cls_low = chem_cls.lower()
+        if ("siloxane" in cls_low or "pdms" in cls_low) and nf.get("Si", 0) == 0:
+            return False
+        sp = parse_adduct(add_str, nf, ic, pol, z, iso)
+        return sp.iso_shift == 0 and sp.adduct_known
+
+    expected_t1 = (
+        sum(
+            1 for i in range(n_spec)
+            if comp_smiles[feat_comp[spec_feat_idx[i]]]
+            and is_eligible(
+                comp_formulas[feat_comp[spec_feat_idx[i]]],
+                comp_smiles[feat_comp[spec_feat_idx[i]]],
+                feat_adduct[spec_feat_idx[i]],
+                feat_pol[spec_feat_idx[i]],
+                feat_charge[spec_feat_idx[i]],
+                "M0",
+                comp_classes[feat_comp[spec_feat_idx[i]]],
+            )
+        )
+        + sum(
+            1 for j in range(n_std)
+            if std_smiles[j]
+            and is_eligible(std_formulas[j], std_smiles[j], std_adducts[j], std_pols[j], std_charges[j], std_isos[j] or "M0")
+        )
+    )
     expected_t2 = (
-        sum(1 for i in range(n_spec) if not comp_smiles[feat_comp[spec_feat_idx[i]]] and comp_formulas[feat_comp[spec_feat_idx[i]]])
-        + sum(1 for smi, fm in zip(std_smiles, std_formulas) if not smi and fm)
+        sum(
+            1 for i in range(n_spec)
+            if not comp_smiles[feat_comp[spec_feat_idx[i]]]
+            and comp_formulas[feat_comp[spec_feat_idx[i]]]
+            and is_eligible(
+                comp_formulas[feat_comp[spec_feat_idx[i]]],
+                "",
+                feat_adduct[spec_feat_idx[i]],
+                feat_pol[spec_feat_idx[i]],
+                feat_charge[spec_feat_idx[i]],
+                "M0",
+                comp_classes[feat_comp[spec_feat_idx[i]]],
+            )
+        )
+        + sum(
+            1 for j in range(n_std)
+            if not std_smiles[j]
+            and std_formulas[j]
+            and is_eligible(std_formulas[j], "", std_adducts[j], std_pols[j], std_charges[j], std_isos[j] or "M0")
+        )
     )
     assert int((f_tier == 1).sum()) == expected_t1
     assert int((f_tier == 2).sum()) == expected_t2
