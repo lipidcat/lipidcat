@@ -423,6 +423,33 @@ html:has(dialog[open]) .app {
   color: var(--faint);
 }
 
+.frag-motifs {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.explain-qc-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  margin-left: 3px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--muted);
+  background: var(--soft);
+  cursor: help;
+}
+
+.explain-qc-pill.is-warn {
+  color: var(--amber-ink);
+  border-color: var(--amber-line);
+  background: var(--amber-bg);
+}
+
 .frag-reset {
   display: inline-flex;
   align-items: center;

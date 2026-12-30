@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { Db, FragmentAnnotation, Peaks, Pol, SpectrumExplanation } from '../engine/types';
+import type { Db, FragmentAnnotation, FragmentMechanism, Peaks, Pol, SpectrumExplanation } from '../engine/types';
 import { useDbState } from '../lib/db';
 import type { Compared } from '../lib/features';
 import { fixed, formulaParts, signed } from '../lib/format';
 import { ticks } from '../lib/scale';
 import { Formula } from './FeatureParts';
-import { Structure } from './Structure';
+import { ProductStructure, Structure } from './Structure';
 import { cx, IconButton, useWidth } from './ui';
 
 export const FRAGMENT_COLORS = [
@@ -22,6 +22,80 @@ export const FRAGMENT_COLORS = [
 
 export function fragmentColor(slot: number): string | null {
   return slot >= 0 && slot < FRAGMENT_COLORS.length ? FRAGMENT_COLORS[slot] : null;
+}
+
+export function annotationColor(ann: FragmentAnnotation): string {
+  if (ann.kind === 'structure') return fragmentColor(ann.color) ?? 'var(--accent)';
+  if (ann.kind === 'product') return 'var(--frag-product)';
+  if (ann.kind === 'isotope' || ann.kind === 'artifact') return 'var(--muted)';
+  return 'var(--accent)';
+}
+
+export function ionChargeSign(ann: FragmentAnnotation, polarity: Pol): string {
+  const base = polarity === 1 ? '−' : '+';
+  const isRadical =
+    ann.mech === 'radical' ||
+    (ann.mech === 'inst_bg' && (ann.formula === 'CrO3' || ann.formula === 'CrO4')) ||
+    ann.productLabel.includes('•');
+  return isRadical ? `•${base}` : base;
+}
+
+type MechTone = 'default' | 'product' | 'adduct' | 'muted';
+
+const MECH_BADGE: Record<FragmentMechanism, { label: string; tone: MechTone } | null> = {
+  none: null,
+  precursor: null,
+  secondary_nl: { label: 'Secondary loss', tone: 'default' },
+  cyclization: { label: 'Ring contraction / cyclization', tone: 'product' },
+  rearrangement: { label: 'Rearrangement', tone: 'product' },
+  unsat_series: { label: 'Unsaturated chain series', tone: 'default' },
+  h2o_adduct: { label: 'Trap +H₂O adduct', tone: 'adduct' },
+  n2_adduct: { label: 'HCD +N₂ adduct', tone: 'adduct' },
+  isotope: { label: 'Isotope satellite', tone: 'muted' },
+  radical: { label: 'Odd-electron radical', tone: 'default' },
+  inst_bg: { label: 'Instrument background', tone: 'muted' },
+};
+
+function mechanismBadge(ann: FragmentAnnotation, structure: number): { label: string; tone: MechTone } | null {
+  const mapped = MECH_BADGE[ann.mech];
+  if (mapped) {
+    if (ann.kind === 'product' && mapped.tone === 'default') {
+      return { label: mapped.label, tone: 'product' };
+    }
+    return mapped;
+  }
+  if (ann.kind === 'isotope') return { label: 'Isotope satellite', tone: 'muted' };
+  if (ann.kind === 'artifact') return { label: 'Instrument background', tone: 'muted' };
+  if (ann.kind === 'product') return { label: 'Rearrangement', tone: 'product' };
+  if (ann.kind === 'formula' && structure >= 0) return { label: 'Formula match', tone: 'default' };
+  return null;
+}
+
+function hasProductStructure(ann: FragmentAnnotation, db: Db | null): boolean {
+  const products = db?.frag?.products;
+  return Boolean(
+    ann.kind === 'product' &&
+      ann.productIndex >= 0 &&
+      products &&
+      ann.productIndex < products.lines.length,
+  );
+}
+
+function hasMiniStructure(ann: FragmentAnnotation | null, structure: number, db: Db | null): boolean {
+  if (!ann || !db) return false;
+  if (ann.kind === 'structure' && ann.atoms.length > 0 && structure >= 0) return true;
+  return hasProductStructure(ann, db);
+}
+
+/** Render an adduct neutral loss string (e.g. "NH3", "FA", "ACN+NH3") with typographic subscripts. */
+function formatAdductLoss(loss: string): ReactNode {
+  const parts = loss.split('+').filter(Boolean);
+  return parts.map((part, idx) => (
+    <span key={idx} className="formula">
+      {idx > 0 && ' − '}
+      {formulaParts(part).map((p, i) => (/^\d/.test(p) ? <sub key={i}>{p}</sub> : p))}
+    </span>
+  ));
 }
 
 export interface Side {
@@ -40,6 +114,7 @@ interface PeakLabel {
   x: number;
   y?: number;
   formula?: string;
+  charge?: string;
 }
 
 // two rows above the plot (titles, peak labels), one or two below (peak labels, axis)
@@ -76,8 +151,8 @@ function svgFormula(formula: string, charge: string): ReactNode {
 }
 
 /** Approximate rendered SVG text width (px) of a charged formula label at 11px font-weight 500. */
-function estimateFormulaTextWidth(formula: string): number {
-  let w = 5.5; // superscript charge sign
+function estimateFormulaTextWidth(formula: string, chargeLen = 1): number {
+  let w = chargeLen > 1 ? 8.5 : 5.5; // superscript charge sign (or radical •+/•−)
   for (let i = 0; i < formula.length; i++) {
     const c = formula.charCodeAt(i);
     if (c >= 48 && c <= 57) w += 4.7; // subscript digit (0.74em)
@@ -185,16 +260,29 @@ export function SpectrumPlot({
     for (let i = 0; i < mz.length; i++) if (mz[i] >= x0 && mz[i] <= x1) visible.push(i);
 
     const isExplainedTop = explainMode && s.key === 'top' && explanation !== null;
-    const paths = { on: '', off: '', explained: '' };
+    const paths = { on: '', off: '', explained: '', product: '', muted: '' };
     const colored: string[] = isExplainedTop ? new Array<string>(FRAGMENT_COLORS.length).fill('') : [];
+    const productCaps: { i: number; x: number; y: number }[] = [];
 
     if (isExplainedTop && explanation) {
       for (const i of visible) {
-        const seg = `M${px(mz[i]).toFixed(1)} ${base}V${y(i).toFixed(1)}`;
+        const xPos = px(mz[i]);
+        const yPos = y(i);
+        const seg = `M${xPos.toFixed(1)} ${base}V${yPos.toFixed(1)}`;
         const ann = explanation.byPeak.get(i);
-        if (!ann) paths.off += seg;
-        else if (ann.color >= 0 && ann.color < FRAGMENT_COLORS.length) colored[ann.color] += seg;
-        else paths.explained += seg;
+        if (!ann) {
+          paths.off += seg;
+        } else if (ann.kind === 'structure') {
+          if (ann.color >= 0 && ann.color < FRAGMENT_COLORS.length) colored[ann.color] += seg;
+          else paths.explained += seg;
+        } else if (ann.kind === 'product') {
+          paths.product += seg;
+          if (base - yPos >= 8) productCaps.push({ i, x: xPos, y: yPos });
+        } else if (ann.kind === 'isotope' || ann.kind === 'artifact') {
+          paths.muted += seg;
+        } else {
+          paths.explained += seg;
+        }
       }
     } else {
       for (const i of visible) {
@@ -207,18 +295,23 @@ export function SpectrumPlot({
     const labels: PeakLabel[] = [];
     const maxLabels = width < 480 ? 4 : 8;
     if (isExplainedTop && explanation) {
+      const rankKind = (ann: FragmentAnnotation) =>
+        ann.kind === 'structure' && ann.color >= 0 ? 3 : ann.kind === 'product' ? 2 : ann.kind === 'structure' ? 1 : 0;
       const candidates = visible
-        .filter((i) => explanation.byPeak.has(i))
+        .filter((i) => {
+          const ann = explanation.byPeak.get(i);
+          return ann !== undefined && ann.kind !== 'isotope' && ann.kind !== 'artifact';
+        })
         .sort((a, b) => {
           const diff = int[b] - int[a];
           if (diff !== 0) return diff;
-          return (explanation.byPeak.get(b)!.color >= 0 ? 1 : 0) - (explanation.byPeak.get(a)!.color >= 0 ? 1 : 0);
+          return rankKind(explanation.byPeak.get(b)!) - rankKind(explanation.byPeak.get(a)!);
         });
       const minLabelY = M.top + 8; // clears plot-title (0..16) and Precursor tick (y=11)
       const rowGap = 16.5; // > 16.2px rendered formula bbox height
       const padX = 8; // 4px breathing room on each side
       const maxLift = 14.5; // gentle 2-level vertical stagger
-      const placed: { i: number; x: number; y: number; halfW: number; textHalfW: number; formula: string }[] = [];
+      const placed: { i: number; x: number; y: number; halfW: number; textHalfW: number; formula: string; charge: string }[] = [];
 
       const stemClear = (cx: number, ly: number, textHalfW: number, skipIdx: number) =>
         visible.every((k) => k === skipIdx || Math.abs(px(mz[k]) - cx) > textHalfW + 2 || y(k) > ly + 2.5);
@@ -227,8 +320,10 @@ export function SpectrumPlot({
 
       for (const i of candidates) {
         if (placed.length >= maxLabels || int[i] < 0.03 * max) break;
-        const formula = explanation.byPeak.get(i)!.formula;
-        const textW = estimateFormulaTextWidth(formula);
+        const ann = explanation.byPeak.get(i)!;
+        const formula = ann.formula;
+        const charge = ionChargeSign(ann, polarity);
+        const textW = estimateFormulaTextWidth(formula, charge.length);
         const textHalfW = textW / 2;
         const halfW = (textW + padX) / 2;
         const px0 = px(mz[i]);
@@ -245,7 +340,7 @@ export function SpectrumPlot({
           for (const dx of dxOpts) {
             const cx = clampLabelX(px0 + dx, halfW);
             if (labelsClear(cx, ly, halfW) && stemClear(cx, ly, textHalfW, i)) {
-              placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula });
+              placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula, charge });
               inserted = true;
               break;
             }
@@ -278,7 +373,7 @@ export function SpectrumPlot({
               if (lift > 0 && lift <= maxLift && targetBy >= minLabelY) {
                 if (labelsClear(bp.x, targetBy, bp.halfW, blockerIdx) && stemClear(bp.x, targetBy, bp.textHalfW, bp.i)) {
                   bp.y = targetBy;
-                  placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula });
+                  placed.push({ i, x: cx, y: ly, halfW, textHalfW, formula, charge });
                   inserted = true;
                   break;
                 }
@@ -289,7 +384,7 @@ export function SpectrumPlot({
         }
       }
 
-      for (const p of placed) labels.push({ i: p.i, x: p.x, y: p.y, formula: p.formula });
+      for (const p of placed) labels.push({ i: p.i, x: p.x, y: p.y, formula: p.formula, charge: p.charge });
     } else {
       for (const i of [...visible].sort((a, b) => int[b] - int[a])) {
         if (labels.length >= maxLabels || int[i] < 0.04 * max) break;
@@ -303,7 +398,7 @@ export function SpectrumPlot({
       }
     }
 
-    return { ...s, max: max || 1, y, visible, paths, colored, labels, isExplainedTop };
+    return { ...s, max: max || 1, y, visible, paths, colored, productCaps, labels, isExplainedTop };
   });
 
   const pick = (x: number, y: number): Hover | null => {
@@ -332,7 +427,7 @@ export function SpectrumPlot({
   const topSide = sides[0];
   const hoveredAnn: FragmentAnnotation | null =
     explainMode && explanation && hover && hover.side === 'top' ? (explanation.byPeak.get(hover.i) ?? null) : null;
-  const activePeakColor = hoveredAnn ? (fragmentColor(hoveredAnn.color) ?? 'var(--accent)') : null;
+  const activePeakColor = hoveredAnn ? annotationColor(hoveredAnn) : null;
 
   let pinnedInfo: { x: number; y: number; color: string } | null = null;
   if (explainMode && explanation && focusedPeak !== null && focusedPeak >= 0 && focusedPeak < topSide.side.peaks.mz.length) {
@@ -342,7 +437,7 @@ export function SpectrumPlot({
       pinnedInfo = {
         x: px(mz),
         y: topSide.y(focusedPeak),
-        color: ann ? (fragmentColor(ann.color) ?? 'var(--accent)') : 'var(--ink)',
+        color: ann ? annotationColor(ann) : 'var(--ink)',
       };
     }
   }
@@ -449,7 +544,12 @@ export function SpectrumPlot({
                 <path className="stick is-off" d={s.paths.off} />
                 {s.isExplainedTop ? (
                   <>
+                    {s.paths.muted && <path className="stick is-muted" d={s.paths.muted} />}
                     {s.paths.explained && <path className="stick is-explained" d={s.paths.explained} />}
+                    {s.paths.product && <path className="stick is-product" d={s.paths.product} />}
+                    {s.productCaps.map((cap) => (
+                      <circle key={cap.i} className="stick-product-cap" cx={cap.x} cy={cap.y} r="2.2" />
+                    ))}
                     {s.colored.map((d, slot) =>
                       d ? <path key={slot} className="stick is-colored" style={{ stroke: FRAGMENT_COLORS[slot] }} d={d} /> : null,
                     )}
@@ -465,7 +565,7 @@ export function SpectrumPlot({
                     y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
                     textAnchor="middle"
                   >
-                    {lbl.formula ? svgFormula(lbl.formula, chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
+                    {lbl.formula ? svgFormula(lbl.formula, lbl.charge ?? chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
                   </text>
                 ))}
               </g>
@@ -497,7 +597,7 @@ export function SpectrumPlot({
               anchor={ref.current}
               x={tip.x}
               y={tip.y}
-              hasStructure={Boolean(hoveredAnn && hoveredAnn.kind === 'structure' && hoveredAnn.atoms.length > 0 && structure >= 0 && resolvedDb)}
+              hasStructure={hasMiniStructure(hoveredAnn, structure, resolvedDb)}
             >
               {hoveredAnn ? (
                 <FragBubbleBody
@@ -505,7 +605,7 @@ export function SpectrumPlot({
                   obsMz={active.side.peaks.mz[hover.i]}
                   relPct={(100 * active.side.peaks.int[hover.i]) / active.max}
                   precursor={precursor}
-                  chargeSign={chargeSign}
+                  polarity={polarity}
                   adduct={adduct}
                   db={resolvedDb}
                   structure={structure}
@@ -548,7 +648,7 @@ function FragBubbleBody({
   obsMz,
   relPct,
   precursor,
-  chargeSign,
+  polarity,
   adduct,
   db,
   structure,
@@ -558,20 +658,30 @@ function FragBubbleBody({
   obsMz: number;
   relPct: number;
   precursor: number;
-  chargeSign: string;
+  polarity: Pol;
   adduct?: string;
   db: Db | null;
   structure: number;
   structureTitle: string;
 }) {
-  const color = fragmentColor(ann.color) ?? 'var(--accent)';
-  const showStructure = ann.kind === 'structure' && ann.atoms.length > 0 && structure >= 0 && db !== null;
-  const isPrecursor = !ann.nlFormula && Math.abs(obsMz - precursor) <= 1.5;
-  const isRearrangement = structure >= 0 && ann.kind === 'formula';
+  const color = annotationColor(ann);
+  const charge = ionChargeSign(ann, polarity);
+  const showParent = ann.kind === 'structure' && ann.atoms.length > 0 && structure >= 0 && db !== null;
+  const showProduct = !showParent && hasProductStructure(ann, db);
+  const isPrecursor =
+    ann.mech === 'precursor' ||
+    (ann.kind !== 'isotope' &&
+      ann.kind !== 'artifact' &&
+      ann.mech !== 'n2_adduct' &&
+      !ann.nlFormula &&
+      !ann.adductLoss &&
+      Math.abs(obsMz - precursor) <= 0.5);
+  const badge = mechanismBadge(ann, structure);
+  const hasTheo = Number.isFinite(ann.theoMz) && ann.theoMz > 0;
 
   return (
     <>
-      {showStructure && db && (
+      {showParent && db && (
         <div className="frag-mini">
           <Structure
             db={db}
@@ -582,12 +692,25 @@ function FragBubbleBody({
           />
         </div>
       )}
+      {showProduct && db && (
+        <div className="frag-mini is-product">
+          <ProductStructure
+            db={db}
+            index={ann.productIndex}
+            title={ann.productLabel || ann.formula}
+            decorative
+          />
+          <span className="frag-prod-label">
+            {ann.productLabel ? `Proposed product · ${ann.productLabel}` : 'Proposed product'}
+          </span>
+        </div>
+      )}
       <div className="frag-head">
         <span className="frag-id">
           <i className="frag-dot" style={{ background: color }} aria-hidden="true" />
           <strong className="frag-formula">
             <Formula>{ann.formula}</Formula>
-            <sup>{chargeSign}</sup>
+            <sup>{charge}</sup>
           </strong>
         </span>
         <span className="frag-rel num">{fixed(relPct, 1)}%</span>
@@ -599,14 +722,30 @@ function FragBubbleBody({
         </div>
         <div>
           <dt>Theor.</dt>
-          <dd>{ann.theoMz.toFixed(4)}</dd>
+          <dd>{hasTheo ? ann.theoMz.toFixed(4) : '–'}</dd>
         </div>
         <div>
           <dt>Δppm</dt>
-          <dd>{signed(ann.ppm, 1)}</dd>
+          <dd>{hasTheo ? signed(ann.ppm, 1) : '–'}</dd>
         </div>
       </dl>
-      {ann.nlFormula ? (
+      {ann.adductLoss && ann.nlFormula ? (
+        <div className="frag-nl num">
+          <span className="frag-nl-label">Loss</span>
+          <span>
+            −{formatAdductLoss(ann.adductLoss)} − <Formula>{ann.nlFormula}</Formula>
+            {ann.nlDa > 0 && <span className="frag-nl-da"> (−{ann.nlDa.toFixed(4)} Da)</span>}
+          </span>
+        </div>
+      ) : ann.adductLoss ? (
+        <div className="frag-nl num">
+          <span className="frag-nl-label">Loss</span>
+          <span>
+            −{formatAdductLoss(ann.adductLoss)}
+            {ann.nlDa > 0 && <span className="frag-nl-da"> (−{ann.nlDa.toFixed(4)} Da)</span>}
+          </span>
+        </div>
+      ) : ann.nlFormula ? (
         <div className="frag-nl num">
           <span className="frag-nl-label">Loss</span>
           <span>
@@ -616,15 +755,27 @@ function FragBubbleBody({
       ) : isPrecursor ? (
         <div className="frag-nl">
           <span className="frag-nl-label">Precursor</span>
-          <span>{adduct || (chargeSign === '−' ? '[M−H]−' : '[M+H]+')}</span>
+          <span>{adduct || (polarity === 1 ? '[M−H]−' : '[M+H]+')}</span>
         </div>
       ) : null}
-      {ann.alternatives > 0 && (
-        <div className="frag-alt">
-          Also fits {ann.alternatives} other {ann.alternatives === 1 ? 'place' : 'places'}
+      {ann.cascadeLabel && (
+        <div className="frag-cascade num">
+          <span className="frag-nl-label">Origin</span>
+          <span>{ann.cascadeLabel}</span>
         </div>
       )}
-      {isRearrangement && <div className="frag-tag">Formula match (rearrangement)</div>}
+      {ann.alternatives > 0 && (
+        <div className="frag-alt">
+          {ann.symmetryOnly
+            ? `1 of ${ann.alternatives + 1} symmetric sites`
+            : `Also fits ${ann.alternatives} other ${ann.alternatives === 1 ? 'place' : 'places'}`}
+        </div>
+      )}
+      {badge && (
+        <div className={cx('frag-mech-badge', badge.tone !== 'default' && `is-${badge.tone}`)}>
+          {badge.label}
+        </div>
+      )}
     </>
   );
 }

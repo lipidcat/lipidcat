@@ -33,6 +33,12 @@
   --amber-bg: #fdf5e7;
   --amber-line: #f0d3a0;
 
+  /* fragment explanation product ions (Layer 3) */
+  --frag-product: #0d7c74;
+  --frag-product-ink: #0a635c;
+  --frag-product-bg: #edf8f7;
+  --frag-product-line: #b9e2de;
+
   /* chart series, checked for colour-blind readers */
   --c-contaminant: #1f55a5;
   --c-lipid: #cc7a00;
@@ -74,6 +80,11 @@
   --amber-ink: #f0b968;
   --amber-bg: rgba(208, 136, 42, 0.13);
   --amber-line: rgba(208, 136, 42, 0.4);
+
+  --frag-product: #3bc4b8;
+  --frag-product-ink: #6edbd0;
+  --frag-product-bg: rgba(59, 196, 184, 0.13);
+  --frag-product-line: rgba(59, 196, 184, 0.34);
 
   --c-contaminant: #6a90ee;
   --c-lipid: #d0882a;

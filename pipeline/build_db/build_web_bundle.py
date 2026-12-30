@@ -326,7 +326,7 @@ def main() -> None:
         "n": [add_peaks(v, std_peaks_parsed) for v in stds.peaks_json],
     }
 
-    # fragment explanations (Tier 1 structure + Tier 2 formula) -------------
+    # fragment explanations (3-layer: Tier 1 structure + Layer 2 mech + Layer 3 products + Tier 2 formula)
     explainer = FragmentExplainer()
     frag_formulas: list[str] = [""]
     frag_f_ix: dict[str, int] = {"": 0}
@@ -339,7 +339,7 @@ def main() -> None:
             frag_formulas.append(text)
         return idx
 
-    atom_sets: list[tuple[int, ...]] = [()]  # index 0 = empty (formula-only)
+    atom_sets: list[tuple[int, ...]] = [()]  # index 0 = empty (formula/product/isotope/artifact)
     atom_set_ix: dict[tuple[int, ...], int] = {(): 0}
 
     def add_atom_set(atoms: tuple[int, ...]) -> int:
@@ -350,6 +350,24 @@ def main() -> None:
             atom_sets.append(atoms)
         return idx
 
+    prod_entries: list[tuple[str, str]] = []
+    prod_ix: dict[tuple[str, str], int] = {}
+    prod_svg_cache: dict[str, tuple[str, str]] = {}
+
+    def add_product(smi: str, label: str) -> int:
+        if not smi:
+            return 0
+        key = (smi, label)
+        idx = prod_ix.get(key)
+        if idx is None:
+            idx = len(prod_entries)
+            prod_ix[key] = idx
+            prod_entries.append(key)
+            if smi not in prod_svg_cache:
+                lines, shapes, _, _ = draw_structure(smi)
+                prod_svg_cache[smi] = (lines, shapes)
+        return idx + 1
+
     n_spec = len(spec)
     n_std = len(stds)
     n_all_spec = n_spec + n_std
@@ -358,7 +376,11 @@ def main() -> None:
     f_expl = np.zeros(n_all_spec, dtype="<u2")
     f_pct = np.zeros(n_all_spec, dtype="<u2")
     f_acov = np.zeros(n_all_spec, dtype="<u1")
+    f_orbits_cov = np.zeros(n_all_spec, dtype="<u1")
+    f_orbits_tot = np.zeros(n_all_spec, dtype="<u1")
+    f_spec_flags = np.zeros(n_all_spec, dtype="<u1")
     f_prec = np.zeros(n_all_spec, dtype="<u2")
+    f_prec_mono = np.zeros(n_all_spec, dtype="<u2")
     f_n = np.zeros(n_all_spec, dtype="<u2")
 
     p_peak: list[int] = []
@@ -366,6 +388,10 @@ def main() -> None:
     p_atoms: list[int] = []
     p_alt: list[int] = []
     p_meta: list[int] = []
+    p_mech: list[int] = []
+    p_prod: list[int] = []
+    p_parent: list[int] = []
+    p_adduct_loss: list[int] = []
 
     comp_smiles = [clean(v) for v in comp.smiles]
     comp_formulas = [clean(v) for v in comp.formula]
@@ -390,6 +416,8 @@ def main() -> None:
         theo_mz: float | None = None,
         instrument: str = "",
         chemical_class: str = "",
+        precursor_purity: float | None = None,
+        ms2_snr: float | None = None,
     ) -> None:
         if not smi_str and not form_str:
             return
@@ -404,30 +432,57 @@ def main() -> None:
             theo_prec_mz=theo_mz,
             instrument=instrument,
             chemical_class=chemical_class,
+            precursor_purity=precursor_purity,
+            ms2_snr=ms2_snr,
         )
         if res is None:
             return
         n_pk = len(peaks)
         n_struct_atoms = len(structures["atoms"][struct_idx]) // 2 if struct_idx >= 0 else 0
+        assert 0 <= res.orbits_covered <= 255, f"orbits_covered out of range: {res.orbits_covered}"
+        assert 0 <= res.total_orbits <= 255, f"total_orbits out of range: {res.total_orbits}"
+        assert res.orbits_covered <= res.total_orbits, (
+            f"orbits_covered ({res.orbits_covered}) > total_orbits ({res.total_orbits})"
+        )
+        assert 0 <= res.spec_flags <= 255, f"spec_flags out of range: {res.spec_flags}"
         f_tier[slot] = res.tier
         f_total[slot] = res.total_peaks
         f_expl[slot] = res.explained_peaks
         f_pct[slot] = int(round(res.explained_intensity_pct * 10))
         f_acov[slot] = res.atoms_covered
+        f_orbits_cov[slot] = res.orbits_covered
+        f_orbits_tot[slot] = res.total_orbits
+        f_spec_flags[slot] = res.spec_flags
         f_prec[slot] = add_frag_formula(res.prec_formula)
+        prec_mono = res.prec_mono_formula
+        f_prec_mono[slot] = (
+            add_frag_formula(prec_mono)
+            if prec_mono and prec_mono != res.prec_formula
+            else 0
+        )
         f_n[slot] = len(res.items)
         for it in res.items:
             assert 0 <= it.peak < n_pk, f"peak {it.peak} out of range {n_pk}"
             if it.atoms:
                 assert struct_idx >= 0 and max(it.atoms) < n_struct_atoms, "atom index out of range"
+            assert not (it.atoms and it.product_smiles), "item cannot carry both parent atoms and Layer-3 product"
+            assert 0 <= it.mech <= 10, f"mech {it.mech} out of range 0..10"
+            assert -1 <= it.parent_peak < n_pk, f"parent_peak {it.parent_peak} out of range {n_pk}"
+            assert it.parent_peak < 65535, f"parent_peak overflow: {it.parent_peak}"
             p_peak.append(it.peak)
             p_form.append(add_frag_formula(it.formula))
             p_atoms.append(add_atom_set(it.atoms))
             p_alt.append(min(255, it.alternatives))
             meta = (it.color + 1) | ((min(4, max(1, it.charge)) - 1) << 4) | ((1 if it.iso_prec else 0) << 6)
             p_meta.append(meta)
+            p_mech.append((it.mech & 0x0F) | (0x10 if it.symmetry_only else 0))
+            p_prod.append(add_product(it.product_smiles, it.product_label))
+            p_parent.append(0 if it.parent_peak < 0 else it.parent_peak + 1)
+            p_adduct_loss.append(add_frag_formula(it.adduct_loss) if it.adduct_loss else 0)
 
     spec_insts = spec.instrument.tolist()
+    spec_purities = spec.precursor_purity.tolist()
+    spec_snrs = spec.ms2_snr.tolist()
     for i in range(n_spec):
         fi = spec_feat_idx[i]
         ci = feat_comp[fi]
@@ -444,6 +499,8 @@ def main() -> None:
             theo_mz=float(feat_mz[fi]) if pd.notna(feat_mz[fi]) else None,
             instrument=spec_insts[i],
             chemical_class=comp_classes[ci],
+            precursor_purity=float(spec_purities[i]) if pd.notna(spec_purities[i]) else None,
+            ms2_snr=float(spec_snrs[i]) if pd.notna(spec_snrs[i]) else None,
         )
 
     std_pols = stds.polarity.tolist()
@@ -454,6 +511,8 @@ def main() -> None:
     std_isos = [clean(v) for v in stds.isotope_tag]
     std_mzs = stds.theo_prec_mz.tolist()
     std_insts = stds.platform.tolist()
+    std_purities = stds.precursor_purity.tolist()
+    std_snrs = stds.ms2_snr.tolist()
     for j in range(n_std):
         record_explanation(
             slot=n_spec + j,
@@ -467,22 +526,37 @@ def main() -> None:
             iso_tag=std_isos[j] or "M0",
             theo_mz=float(std_mzs[j]) if pd.notna(std_mzs[j]) else None,
             instrument=std_insts[j],
+            precursor_purity=float(std_purities[j]) if pd.notna(std_purities[j]) else None,
+            ms2_snr=float(std_snrs[j]) if pd.notna(std_snrs[j]) else None,
         )
 
     assert len(frag_formulas) < 65536, f"formula pool overflow: {len(frag_formulas)}"
     assert len(atom_sets) < 65536, f"atom-set pool overflow: {len(atom_sets)}"
+    assert len(prod_entries) < 65535, f"product pool overflow: {len(prod_entries)}"
     atom_len = np.array([len(a) for a in atom_sets], dtype="<u1")
     atom_flat = np.array([x for a in atom_sets for x in a], dtype="<u1")
+    products = {
+        "size": list(CANVAS),
+        "smiles": [smi for smi, _ in prod_entries],
+        "labels": [lbl for _, lbl in prod_entries],
+        "lines": [prod_svg_cache[smi][0] for smi, _ in prod_entries],
+        "shapes": [prod_svg_cache[smi][1] for smi, _ in prod_entries],
+    }
     frag = {
         "formulas": frag_formulas,
         "atomLen": b64_arr(atom_len, "<u1"),
         "atomIdx": b64_arr(atom_flat, "<u1"),
+        "products": products,
         "tier": b64_arr(f_tier, "<u1"),
         "total": b64_arr(f_total, "<u2"),
         "explained": b64_arr(f_expl, "<u2"),
         "pct": b64_arr(f_pct, "<u2"),
         "atomsCov": b64_arr(f_acov, "<u1"),
+        "orbitsCov": b64_arr(f_orbits_cov, "<u1"),
+        "orbitsTot": b64_arr(f_orbits_tot, "<u1"),
+        "specFlags": b64_arr(f_spec_flags, "<u1"),
         "prec": b64_arr(f_prec, "<u2"),
+        "precMono": b64_arr(f_prec_mono, "<u2"),
         "n": b64_arr(f_n, "<u2"),
         "count": len(p_peak),
         "peak": b64_arr(p_peak, "<u2"),
@@ -490,6 +564,10 @@ def main() -> None:
         "atoms": b64_arr(p_atoms, "<u2"),
         "alt": b64_arr(p_alt, "<u1"),
         "meta": b64_arr(p_meta, "<u1"),
+        "mech": b64_arr(p_mech, "<u1"),
+        "prod": b64_arr(p_prod, "<u2"),
+        "parent": b64_arr(p_parent, "<u2"),
+        "adductLoss": b64_arr(p_adduct_loss, "<u2"),
     }
 
     quar_cols = ["artifact_id", "artifact_type", "polarity", "mz", "rt_dionex_min", "name", "adduct", "reason"]
@@ -560,7 +638,18 @@ def main() -> None:
         summary["library_exports"]["Pos_Extended"] + summary["library_exports"]["Neg_Extended"])
     assert sum(1 for g in features["grade"] if g < 3) == c["primary_ms2_features"]
     assert sum(spectra["n"]) + sum(standards["n"]) == len(peak_mz) == len(peak_int)
-    assert int(f_n.sum()) == len(p_peak) == len(p_form) == len(p_atoms) == len(p_alt) == len(p_meta)
+    assert (
+        int(f_n.sum())
+        == len(p_peak)
+        == len(p_form)
+        == len(p_atoms)
+        == len(p_alt)
+        == len(p_meta)
+        == len(p_mech)
+        == len(p_prod)
+        == len(p_parent)
+        == len(p_adduct_loss)
+    )
     def is_eligible(form_str: str, smi_str: str, add_str: str, pol: str, z: int, iso: str, chem_cls: str = "") -> bool:
         if not smi_str and not form_str:
             return False
@@ -637,7 +726,8 @@ def main() -> None:
     print(f"structures {len(structure_list)}  strings {len(s.items)}  peaks {len(peak_mz)}")
     print(
         f"fragments  T1={int((f_tier == 1).sum())}  T2={int((f_tier == 2).sum())}  "
-        f"items={len(p_peak)}  formulas={len(frag_formulas)}  atomSets={len(atom_sets)}"
+        f"items={len(p_peak)}  formulas={len(frag_formulas)}  atomSets={len(atom_sets)}  "
+        f"products={len(prod_entries)}"
     )
 
 

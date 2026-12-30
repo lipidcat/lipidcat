@@ -111,3 +111,39 @@ export function Structure({
     </svg>
   );
 }
+
+/** 2D rearrangement product ion structure. Drawn from stored paths, so it follows the text colour. */
+export function ProductStructure({
+  db,
+  index,
+  title,
+  className,
+  decorative,
+}: {
+  db: Db;
+  index: number;
+  title: string;
+  className?: string;
+  decorative?: boolean;
+}) {
+  const products = db.frag?.products;
+  if (!products || index < 0 || index >= products.lines.length) return null;
+  const { size, lines, shapes } = products;
+  const linePath = lines[index];
+  const shapePath = shapes[index];
+
+  return (
+    <svg
+      className={cx('structure', className)}
+      viewBox={`0 0 ${size[0]} ${size[1]}`}
+      role={decorative ? undefined : 'img'}
+      aria-label={decorative ? undefined : `Proposed product structure of ${title}`}
+      aria-hidden={decorative || undefined}
+    >
+      {linePath && (
+        <path d={linePath} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+      {shapePath && <path d={shapePath} fill="currentColor" />}
+    </svg>
+  );
+}

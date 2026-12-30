@@ -1,6 +1,30 @@
-import type { Db, FragBlock, FragmentAnnotation, Pol, SpectrumExplanation, Structures } from './types';
+import type {
+  Db,
+  FragBlock,
+  FragmentAnnotation,
+  FragmentMechanism,
+  Pol,
+  ProductStructures,
+  SpectrumExplanation,
+  Structures,
+} from './types';
 
 type Ints = (number | null)[];
+
+/** Ordered mechanism enum matching FRAG_MECH codes 0..10 in fragment_explainer.py. */
+export const FRAGMENT_MECHANISMS: readonly FragmentMechanism[] = [
+  'none',
+  'precursor',
+  'secondary_nl',
+  'cyclization',
+  'rearrangement',
+  'unsat_series',
+  'h2o_adduct',
+  'n2_adduct',
+  'isotope',
+  'radical',
+  'inst_bg',
+] as const;
 
 /** IUPAC monoisotopic atomic masses (Da), matching fragment_explainer.py. */
 const ELEM_MASS: Record<string, number> = {
@@ -19,8 +43,31 @@ const ELEM_MASS: Record<string, number> = {
   Br: 78.9183376,
   B: 11.00930536,
   I: 126.9044719,
+  Cr: 51.94050623,
 };
 const ELECTRON_MASS = 0.000548579909;
+const SUB_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
+
+function subscriptFormula(f: string): string {
+  return f.replace(/\d/g, (d) => SUB_DIGITS[Number(d)]);
+}
+
+/** Dominant monoisotopic-to-M+k mass shift (Da) for an isotope satellite ion. */
+function isotopeMassShift(counts: Record<string, number>, step: number): number {
+  if (step === 1) {
+    // 29Si (+0.99957 Da, 4.68%) dominates over 13C (+1.00335 Da, 1.07%) in PDMS/siloxanes.
+    if ((counts.Si ?? 0) * 4.68 > (counts.C ?? 0) * 1.07) return 0.999568;
+    return 1.0033548;
+  }
+  if (step === 2) {
+    if ((counts.Cl ?? 0) > 0) return 1.99705;
+    if ((counts.Br ?? 0) > 0) return 1.99795;
+    if ((counts.Si ?? 0) > 0) return 1.99684;
+    if ((counts.S ?? 0) > 0) return 1.9958;
+    return 2.00671;
+  }
+  return step * 1.0033548;
+}
 
 function parseFormula(s: string): Record<string, number> {
   const out: Record<string, number> = {};
@@ -136,21 +183,42 @@ function decodeFrag(rf: any, nAllSpec: number): FragBlock | null {
   for (let i = 0; i < nAllSpec; i++) start[i + 1] = start[i] + n[i];
   if (start[nAllSpec] !== count) throw new Error('Damaged data file (fragment count)');
 
+  const rawProducts = rf.products;
+  const products: ProductStructures | null =
+    rawProducts && Array.isArray(rawProducts.smiles)
+      ? {
+          size: rawProducts.size as [number, number],
+          smiles: rawProducts.smiles as string[],
+          labels: (rawProducts.labels ?? []) as string[],
+          lines: (rawProducts.lines ?? []) as string[],
+          shapes: (rawProducts.shapes ?? []) as string[],
+        }
+      : null;
+
   return {
     formulas: rf.formulas as string[],
     atomSets,
+    products,
     tier: decodeU8(rf.tier, nAllSpec),
     total: decodeU16(rf.total, nAllSpec),
     explained: decodeU16(rf.explained, nAllSpec),
     pct: decodeU16(rf.pct, nAllSpec),
     atomsCov: decodeU8(rf.atomsCov, nAllSpec),
+    orbitsCov: rf.orbitsCov != null ? decodeU8(rf.orbitsCov, nAllSpec) : new Uint8Array(nAllSpec),
+    orbitsTot: rf.orbitsTot != null ? decodeU8(rf.orbitsTot, nAllSpec) : new Uint8Array(nAllSpec),
+    specFlags: rf.specFlags != null ? decodeU8(rf.specFlags, nAllSpec) : new Uint8Array(nAllSpec),
     prec: decodeU16(rf.prec, nAllSpec),
+    precMono: rf.precMono != null ? decodeU16(rf.precMono, nAllSpec) : new Uint16Array(nAllSpec),
     start,
     peak: decodeU16(rf.peak, count),
     formula: decodeU16(rf.formula, count),
     atoms: decodeU16(rf.atoms, count),
     alt: decodeU8(rf.alt, count),
     meta: decodeU8(rf.meta, count),
+    mech: rf.mech != null ? decodeU8(rf.mech, count) : new Uint8Array(count),
+    prod: rf.prod != null ? decodeU16(rf.prod, count) : new Uint16Array(count),
+    parent: rf.parent != null ? decodeU16(rf.parent, count) : new Uint16Array(count),
+    adductLoss: rf.adductLoss != null ? decodeU16(rf.adductLoss, count) : new Uint16Array(count),
   };
 }
 
@@ -292,37 +360,84 @@ export function explanationOf(db: Db, kind: 'db' | 'std', index: number): Spectr
   const peaks = peaksOf(db, kind, index);
   const precStr = frag.formulas[frag.prec[k]];
   const precCounts = precStr ? parseFormula(precStr) : null;
+  const precMonoIdx = frag.precMono[k];
+  const precMonoStr = precMonoIdx > 0 ? frag.formulas[precMonoIdx] : '';
+  const precMonoCounts = precMonoStr ? parseFormula(precMonoStr) : null;
+  const prodPool = frag.products ?? null;
+  const nProducts = prodPool ? prodPool.smiles.length : 0;
 
   const a = frag.start[k];
   const b = frag.start[k + 1];
-  const items: FragmentAnnotation[] = new Array(b - a);
+  const nItems = b - a;
+  const items: FragmentAnnotation[] = new Array(nItems);
+  const countsList: Record<string, number>[] = new Array(nItems);
+  const chargesList = new Uint8Array(nItems);
   const byPeak = new Map<number, FragmentAnnotation>();
+  let directCount = 0;
+  let productCount = 0;
 
   for (let j = a; j < b; j++) {
+    const idx = j - a;
     const peak = frag.peak[j];
     const formula = frag.formulas[frag.formula[j]];
     const aIdx = frag.atoms[j];
     const atoms = frag.atomSets[aIdx];
-    const annKind: 'structure' | 'formula' = aIdx > 0 ? 'structure' : 'formula';
     const meta = frag.meta[j];
     const color = (meta & 0x0f) - 1;
     const z = ((meta >> 4) & 0x03) + 1;
     const isoPrec = (meta & 0x40) !== 0;
 
+    const mechByte = frag.mech[j];
+    const mech: FragmentMechanism = FRAGMENT_MECHANISMS[mechByte & 0x0f] ?? 'none';
+    const symmetryOnly = (mechByte & 0x10) !== 0;
+
+    const prodRaw = frag.prod[j];
+    const productIndex = prodRaw > 0 && prodRaw - 1 < nProducts ? prodRaw - 1 : -1;
+    const productLabel = productIndex >= 0 && prodPool ? (prodPool.labels[productIndex] ?? '') : '';
+
+    const parentRaw = frag.parent[j];
+    const parentPeak = parentRaw > 0 && parentRaw - 1 < peaks.mz.length ? parentRaw - 1 : -1;
+
+    const adductLossIdx = frag.adductLoss[j];
+    const adductLoss = adductLossIdx > 0 ? (frag.formulas[adductLossIdx] ?? '') : '';
+
+    let annKind: FragmentAnnotation['kind'];
+    if (mech === 'isotope') annKind = 'isotope';
+    else if (mech === 'inst_bg') annKind = 'artifact';
+    else if (aIdx > 0) annKind = 'structure';
+    else if (productIndex >= 0) annKind = 'product';
+    else annKind = 'formula';
+
+    if (annKind === 'structure' && mech !== 'precursor') directCount++;
+    else if (annKind === 'product') productCount++;
+
     const ionCounts = parseFormula(formula);
-    const theoMz =
+    countsList[idx] = ionCounts;
+    chargesList[idx] = z;
+
+    const obsMz = peaks.mz[peak];
+    const baseTheoMz =
       isoPrec && Number.isFinite(precMzRef)
         ? precMzRef
         : (formulaMass(ionCounts) - sign * z * ELECTRON_MASS) / z;
-    const obsMz = peaks.mz[peak];
+    let theoMz = baseTheoMz;
+    if (mech === 'isotope') {
+      const refMz = parentPeak >= 0 ? peaks.mz[parentPeak] : baseTheoMz;
+      const step = Math.max(1, Math.round((obsMz - refMz) * z));
+      theoMz = baseTheoMz + isotopeMassShift(ionCounts, step) / z;
+    }
     const ppm = theoMz > 0 ? ((obsMz - theoMz) / theoMz) * 1e6 : 0;
 
+    const skipNl = isoPrec || z !== precZ || mech === 'isotope' || mech === 'inst_bg' || mech === 'n2_adduct';
     let nlDa = 0;
     let nlFormula = '';
-    if (!isoPrec && precCounts && z === precZ) {
-      const nl = neutralLoss(precCounts, ionCounts);
-      nlDa = nl.da;
-      nlFormula = nl.formula;
+    if (!skipNl) {
+      const nlBase = adductLoss && precMonoCounts ? precMonoCounts : precCounts;
+      if (nlBase) {
+        const nl = neutralLoss(nlBase, ionCounts);
+        nlDa = nl.da;
+        nlFormula = nl.formula;
+      }
     }
 
     const ann: FragmentAnnotation = {
@@ -336,10 +451,48 @@ export function explanationOf(db: Db, kind: 'db' | 'std', index: number): Spectr
       atoms,
       alternatives: frag.alt[j],
       color,
+      mech,
+      symmetryOnly,
+      parentPeak,
+      cascadeLabel: '',
+      adductLoss,
+      productIndex,
+      productLabel,
     };
-    items[j - a] = ann;
+    items[idx] = ann;
     byPeak.set(peak, ann);
   }
+
+  // Pass 2: derive human-readable cascade / origin labels now that byPeak is populated.
+  const countsByPeak = new Map<number, Record<string, number>>();
+  for (let i = 0; i < nItems; i++) countsByPeak.set(items[i].peak, countsList[i]);
+
+  for (let i = 0; i < nItems; i++) {
+    const ann = items[i];
+    if (ann.parentPeak < 0 || ann.parentPeak >= peaks.mz.length) continue;
+    const parentObsMz = peaks.mz[ann.parentPeak];
+    const obsMz = peaks.mz[ann.peak];
+    if (ann.mech === 'isotope') {
+      const step = Math.max(1, Math.round((obsMz - parentObsMz) * chargesList[i]));
+      ann.cascadeLabel = `M+${step} of ${parentObsMz.toFixed(2)}`;
+    } else if (ann.mech === 'h2o_adduct') {
+      ann.cascadeLabel = `from ${parentObsMz.toFixed(2)} + H₂O`;
+    } else if (ann.mech === 'n2_adduct') {
+      ann.cascadeLabel = `from ${parentObsMz.toFixed(2)} + N₂`;
+    } else if (ann.mech === 'secondary_nl') {
+      const parentCounts = countsByPeak.get(ann.parentPeak);
+      const delta = parentCounts ? neutralLoss(parentCounts, countsList[i]) : { da: 0, formula: '' };
+      if (delta.formula) {
+        ann.cascadeLabel = `from ${parentObsMz.toFixed(2)} · −${subscriptFormula(delta.formula)}`;
+      } else {
+        const dm = parentObsMz - obsMz;
+        ann.cascadeLabel =
+          dm > 0.5 ? `from ${parentObsMz.toFixed(2)} · −${dm.toFixed(2)} Da` : `from ${parentObsMz.toFixed(2)}`;
+      }
+    }
+  }
+
+  const specFlags = frag.specFlags[k];
 
   return {
     tier,
@@ -348,6 +501,13 @@ export function explanationOf(db: Db, kind: 'db' | 'std', index: number): Spectr
     explainedIntensityPct: frag.pct[k] / 10,
     atomsCovered: frag.atomsCov[k],
     totalAtoms,
+    orbitsCovered: frag.orbitsCov[k],
+    totalOrbits: frag.orbitsTot[k],
+    precursorOnly: (specFlags & 0x01) !== 0,
+    lowPurityOrChimeric: (specFlags & 0x02) !== 0,
+    qtofRingingFiltered: (specFlags & 0x04) !== 0,
+    directCount,
+    productCount,
     items,
     byPeak,
   };

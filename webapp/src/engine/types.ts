@@ -39,27 +39,70 @@ export interface Structures {
 
 export type StructureColumns = Structures;
 
+export type FragmentMechanism =
+  | 'none'
+  | 'precursor'
+  | 'secondary_nl'
+  | 'cyclization'
+  | 'rearrangement'
+  | 'unsat_series'
+  | 'h2o_adduct'
+  | 'n2_adduct'
+  | 'isotope'
+  | 'radical'
+  | 'inst_bg';
+
+export interface ProductStructures {
+  /** canvas size of the product drawings, px */
+  size: [number, number];
+  smiles: string[];
+  labels: string[];
+  /** stroked bonds / filled shapes, as SVG path data */
+  lines: string[];
+  shapes: string[];
+}
+
 export interface FragmentAnnotation {
   /** index into peaksOf(db, kind, specIndex).mz */
   peak: number;
-  /** 'structure' = RDKit atom/bond match, 'formula' = subformula/rearrangement match */
-  kind: 'structure' | 'formula';
+  /**
+   * 'structure' = direct RDKit parent-graph cleavage match,
+   * 'product' = Layer-3 proposed rearrangement/cyclization/adduct 2D product ion,
+   * 'formula' = subformula/mechanism match without 2D structure,
+   * 'isotope' = M+1/M+2 isotope satellite of another peak,
+   * 'artifact' = known instrument background ion (e.g. CrOx-)
+   */
+  kind: 'structure' | 'product' | 'formula' | 'isotope' | 'artifact';
   /** ion formula (e.g. 'C8H5O3'), no charge sign */
   formula: string;
   /** theoretical ion m/z */
   theoMz: number;
   /** mass error in ppm (obs - theo) / theo * 1e6 */
   ppm: number;
-  /** neutral loss in Da (0 for precursor) */
+  /** neutral loss in Da (0 for precursor / non-loss mechanisms) */
   nlDa: number;
-  /** neutral loss formula ('' for precursor) */
+  /** neutral loss formula ('' for precursor / non-loss mechanisms) */
   nlFormula: string;
-  /** heavy-atom indices into structures.atoms[structIdx]; empty for 'formula' */
+  /** heavy-atom indices into structures.atoms[structIdx]; empty unless kind === 'structure' */
   atoms: readonly number[];
-  /** symmetry alternatives count (0 if unique) */
+  /** alternative matching site count (0 if unique) */
   alternatives: number;
   /** palette color slot 0..7 for top colored structural fragments, or -1 */
   color: number;
+  /** mechanistic classification from fragment_explainer.py */
+  mech: FragmentMechanism;
+  /** true when all alternative sites are symmetry-equivalent molecular copies */
+  symmetryOnly: boolean;
+  /** 0-based parent peak index in the same spectrum for cascades/isotopes/adducts, or -1 */
+  parentPeak: number;
+  /** human-readable origin/cascade string (e.g. 'from 233.04 · −H₂O', 'M+1 of 355.07'), or '' */
+  cascadeLabel: string;
+  /** non-covalent adduct neutral loss (e.g. 'NH3', 'FA', 'ACN+NH3'), or '' */
+  adductLoss: string;
+  /** index into db.frag.products, or -1 */
+  productIndex: number;
+  /** concise human-readable Layer-3 product name, or '' */
+  productLabel: string;
 }
 
 export interface SpectrumExplanation {
@@ -72,6 +115,20 @@ export interface SpectrumExplanation {
   /** heavy atoms covered (0 for tier 2) */
   atomsCovered: number;
   totalAtoms: number;
+  /** distinct symmetry orbits covered by depth>=1 structural fragments (0 for tier 2) */
+  orbitsCovered: number;
+  /** total distinct symmetry orbits in the parent structure (0 for tier 2) */
+  totalOrbits: number;
+  /** intact precursor only; no diagnostic cleavage fragments observed */
+  precursorOnly: boolean;
+  /** precursor purity < 85% or chimeric co-isolation detected */
+  lowPurityOrChimeric: boolean;
+  /** Q-TOF ringing satellites were detected/filtered */
+  qtofRingingFiltered: boolean;
+  /** count of direct structural cleavage fragments (kind === 'structure' && mech !== 'precursor') */
+  directCount: number;
+  /** count of Layer-3 proposed product ion annotations (kind === 'product') */
+  productCount: number;
   /** map-friendly list of annotated peaks, plus O(1) lookup by peak index */
   items: FragmentAnnotation[];
   byPeak: Map<number, FragmentAnnotation>;
@@ -81,13 +138,20 @@ export interface SpectrumExplanation {
 export interface FragBlock {
   formulas: string[];
   atomSets: readonly (readonly number[])[];
+  products?: ProductStructures | null;
   tier: Uint8Array;
   total: Uint16Array;
   explained: Uint16Array;
   /** explained intensity % x 10 (0..1000) */
   pct: Uint16Array;
   atomsCov: Uint8Array;
+  orbitsCov: Uint8Array;
+  orbitsTot: Uint8Array;
+  /** bit 0 = precursorOnly, bit 1 = lowPurityOrChimeric, bit 2 = qtofRingingFiltered */
+  specFlags: Uint8Array;
   prec: Uint16Array;
+  /** monomer precursor formula index into formulas (0 if empty/same as prec) */
+  precMono: Uint16Array;
   /** annotation offset per spectrum (length nSpec + nStd + 1) */
   start: Uint32Array;
   peak: Uint16Array;
@@ -96,6 +160,14 @@ export interface FragBlock {
   alt: Uint8Array;
   /** packed bits: 0..3 = color+1 (0 => -1), 4..5 = charge-1, 6 = isoPrec */
   meta: Uint8Array;
+  /** packed bits: 0..3 = FragmentMechanism index (0..10), bit 4 (0x10) = symmetryOnly */
+  mech: Uint8Array;
+  /** 0 = none, >0 = 1 + index into products */
+  prod: Uint16Array;
+  /** 0 = none, >0 = 1 + 0-based parent peak index in same spectrum */
+  parent: Uint16Array;
+  /** index into formulas for non-covalent adduct loss (0 = '') */
+  adductLoss: Uint16Array;
 }
 
 export interface CompoundColumns {

@@ -16,7 +16,7 @@ import { closeParam, href, setParam, useRoute } from '../lib/router';
 import { hasSelection } from './DataTable';
 import { FeatureName, Formula, TypeBadge } from './FeatureParts';
 import { Icon } from './Icon';
-import { fragmentColor, SpectrumPlot } from './SpectrumPlot';
+import { annotationColor, fragmentColor, ionChargeSign, SpectrumPlot } from './SpectrumPlot';
 import { Structure, type StructureHighlight } from './Structure';
 import { Badge, CopyButton, cx, Empty, Help, IconButton, Menu, Select, Tip } from './ui';
 
@@ -147,7 +147,7 @@ function Detail({ feat }: { feat: number }) {
     }
     const out: StructureHighlight[] = [];
     for (const item of activeExplanation.items) {
-      if (item.kind !== 'structure' || item.color < 0 || item.atoms.length === 0) continue;
+      if (item.kind !== 'structure' || item.mech === 'precursor' || item.color < 0 || item.atoms.length === 0) continue;
       if (activeExplanation.totalAtoms > 0 && item.atoms.length >= activeExplanation.totalAtoms) continue;
       const color = fragmentColor(item.color);
       if (color) out.push({ atoms: item.atoms, color, opacity: 0.2 });
@@ -303,7 +303,13 @@ function Spectra({
 
   const activeExplanation = explain ? explanation : null;
   const focusedAnn = activeExplanation && focusedPeak !== null ? (activeExplanation.byPeak.get(focusedPeak) ?? null) : null;
-  const chargeSign = polarity === 1 ? '−' : '+';
+  const allMotifs = Boolean(
+    activeExplanation &&
+      activeExplanation.orbitsCovered > 0 &&
+      activeExplanation.totalOrbits > 0 &&
+      activeExplanation.orbitsCovered === activeExplanation.totalOrbits &&
+      activeExplanation.atomsCovered < activeExplanation.totalAtoms,
+  );
 
   return (
     <section>
@@ -337,22 +343,61 @@ function Spectra({
             <span className="frag-sep" aria-hidden="true">·</span>
             <span><strong>{activeExplanation.explainedIntensityPct.toFixed(1)}%</strong> intensity</span>
             {activeExplanation.tier === 1 && activeExplanation.totalAtoms > 0 && (
-              <>
-                <span className="frag-sep" aria-hidden="true">·</span>
-                <span><strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms</span>
-              </>
+              activeExplanation.directCount > 0 && activeExplanation.productCount > 0 ? (
+                <>
+                  <span className="frag-sep" aria-hidden="true">·</span>
+                  <span><strong>{activeExplanation.directCount}</strong> direct</span>
+                  <span className="frag-sep" aria-hidden="true">·</span>
+                  <span><strong>{activeExplanation.productCount}</strong> product</span>
+                  {activeExplanation.atomsCovered > 0 && (
+                    <>
+                      <span className="frag-sep" aria-hidden="true">·</span>
+                      <span>
+                        <strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms
+                        {allMotifs && <span className="frag-motifs"> (all motifs)</span>}
+                      </span>
+                    </>
+                  )}
+                </>
+              ) : activeExplanation.productCount > 0 && activeExplanation.directCount === 0 ? (
+                <>
+                  <span className="frag-sep" aria-hidden="true">·</span>
+                  <span>
+                    <strong>{activeExplanation.productCount}</strong>{' '}
+                    {activeExplanation.productCount === 1 ? 'product ion' : 'product ions'}
+                  </span>
+                </>
+              ) : activeExplanation.atomsCovered > 0 ? (
+                <>
+                  <span className="frag-sep" aria-hidden="true">·</span>
+                  <span>
+                    <strong>{activeExplanation.atomsCovered}/{activeExplanation.totalAtoms}</strong> atoms
+                    {allMotifs && <span className="frag-motifs"> (all motifs)</span>}
+                  </span>
+                </>
+              ) : null
+            )}
+            {activeExplanation.precursorOnly && (
+              <Tip focusable text="Intact precursor only; no diagnostic cleavage ions observed at this collision energy.">
+                <span className="explain-qc-pill">Precursor-only</span>
+              </Tip>
+            )}
+            {activeExplanation.lowPurityOrChimeric && (
+              <Tip focusable text="Precursor purity < 85% or co-isolated chimeric ions present in the isolation window.">
+                <span className="explain-qc-pill is-warn">Mixed isolation</span>
+              </Tip>
             )}
           </span>
           {focusedAnn && (
             <button type="button" className="frag-reset" onClick={() => onSelectPeak(null)}>
               <i
                 className="frag-reset-dot"
-                style={{ background: fragmentColor(focusedAnn.color) ?? 'var(--accent)' }}
+                style={{ background: annotationColor(focusedAnn) }}
                 aria-hidden="true"
               />
               <span>
                 <Formula>{focusedAnn.formula}</Formula>
-                <sup>{chargeSign}</sup>
+                <sup>{ionChargeSign(focusedAnn, polarity)}</sup>
               </span>
               <span className="frag-reset-action">Show all</span>
             </button>
