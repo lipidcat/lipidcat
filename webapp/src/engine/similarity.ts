@@ -2,7 +2,7 @@ import type { Peaks } from './types';
 
 /**
  * Spectrum similarity. `prepare` + `cosine` are a 1:1 port of `prep_vec` + `fast_cos`
- * in ref_db/audit/audit_v0_3_1.py, so web scores equal the published benchmark scores.
+ * in ref_db/audit/audit_v0_3_2.py, so web scores equal the published benchmark scores.
  */
 export interface Vec {
   mz: Float64Array;

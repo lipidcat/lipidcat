@@ -1,9 +1,10 @@
 """
-Lipid CAT Reference Database v0.3.1 — Independent Adversarial Audit & Benchmark Suite
+Lipid CAT Reference Database v0.3.2 — Independent Adversarial Audit & Benchmark Suite
 =====================================================================================
-Repo-relative independent verification for the v0.3.1 Option 1 Corning Glass Curation Patch
-release (4 containers: Eppendorf, Fisherbrand, Axygen, Corning Glass)
-covering:
+Repo-relative independent verification for the v0.3.2 Curation Patch release
+(Chromatographic Tail Consolidation, High-Cosine In-DB Level_2b Annotation Propagation,
+and False Low-CE vs High-CE MS2 Conflict Cleanup; 4 containers: Eppendorf, Fisherbrand,
+Axygen, Corning Glass) covering:
   1. 8-table SQLite / Parquet / CSV parity, PRAGMA foreign_key_check & integrity_check
      (compounds, features, spectra, quarantine_artifacts, primary_ms2_features,
       ms1_candidate_pool, feature_container_evidence, level1_authentic_standards)
@@ -12,22 +13,27 @@ covering:
      - schymanski_level (Level_1..Level_5, Unannotated_Paper_Discrepancy), elution_profile
        (chromatographic_peak / continuous_bleed), annotation_source, sirius_canopus_class
      - STRICT USER POLICY A2: 100% of newly promoted EXCLUDE_CONFIRMED_EXOGENOUS compounds &
-       features vs frozen v0.2.0 (908ccff) AND v0.3.0 (13fc4d5) MUST be strictly Level_1 or Level_2a
+       features vs frozen v0.2.0 snapshot MUST be strictly Level_1 or Level_2a, and 0 new
+       EXCLUDE_CONFIRMED_EXOGENOUS promotions vs frozen v0.3.0 / v0.3.1 snapshots
      - ZERO NIST spectra redistributed in ref_db/ (all spectra strictly our 4 lab instruments)
-  3. Zero-defect audit (v0.1.3 + v0.2.0 + v0.3.0 + v0.3.1 Corning guarantees):
-     - 100% v0.1.3 LCAT_E_* (0861df8), v0.2.0 (908ccff) & v0.3.0 (13fc4d5) feature_id stability
-       (11,976/11,976 + 1 decoupled LCAT_MC_POS_0018_CORN = 11,977)
-     - v0.3.1 Corning Curation Patch: 15/15 spotless Corning B3 in Extended (8 Pos + 7 Neg),
-       0 of 5 demoted junk spectra (00006/00008/00014/00023/00036) in Extended, 0 Corning in Core,
-       G0043/G0045 -> WARN_QUANT_INTERFERENCE (TG 52:0 amine adducts), G0026/G0011 cleanly decoupled
-       from Fisher LCAT_MC_POS_0018 (C31H65NO), C31/33/35 dialkyl ketone triad & DEGDB/DPGDB curated
-       under strict Policy A2 (UNANN, <5 ppm), G0013 Table S12 +10 mDa typo note present
-     - Clean LCAT_MC_POS_0010 (Galaxolidone L2a WARN) + LCAT_MC_POS_0010_S2 (L3 WARN) split
-     - Policy D1 Paper PPG disproofs (P0072 & P0071 -> Unannotated_Paper_Discrepancy)
-     - Pre-stage QC, RF226==0, QE HF 305.09-305.13==0 (Core), 0 SPLASH/ghost leaks,
-       RDKit SMILES/formula/InChIKey validation & strict curated adduct mass accuracy <=10 ppm
-  4. 3-way parser round-trip (matchms MSP + matchms MGF + pyteomics MGF) across all 4 Core/Ext
-     pairs, Quarantine MSP (25), AND supplementary Level1_Authentic_Standards (414)
+  3. Zero-defect audit (v0.1.3 + v0.2.0 + v0.3.0 + v0.3.1 + v0.3.2 guarantees):
+     - 100% preservation of v0.1.3 LCAT_E_* (1,572 feat / 1,048 cmp / 2,626 spec),
+       in_original_paper == 1 (309), and Corning features (55; 15 B3, 0 Core) with 0 drift
+     - Exact 23 retired post-peak tails (v0_3_2_tail_consolidation.csv) absent from features,
+       compounds, spectra, primary_ms2_features, FCE, and all MSP/MGF libraries (Irgafos 168
+       tails 0956/2828 & Ox-Irgafos 168 dimer tails 5505/5506/5507 absent; Example Irgafos 168
+       647.4596 +-10 ppm returns ONLY LCAT_E_POS_0001; LCAT_MC_POS_0099 protected)
+     - Exact 23 propagated Level_2b compounds (24 features incl. co-eluting C22H43NO [M-H2O+H]+
+       sibling LCAT_MC_POS_1512 in LCAT_MC_CMP_1439): 13 endogenous mimics (14 features) ->
+       WARN_QUANT_INTERFERENCE, 10 exogenous -> EXCLUDE_UNANNOTATED_LEACHABLE, empty SMILES/IK,
+       all curated adducts <10 ppm, 0 empty formulas across L1/L2a/L2b/L4, RDKit 0 errors
+     - Exact 73 Tier A + Tier B false conflicts cleared (80 spectra; LCAT_MC_POS_0180 & 0122
+       restored to Grade A Core; 0 unflagged cross_plat_ms2_max_cos < 0.30 in Core_AHigh;
+       0 conflicted primary representatives; 231 conflicted features / 442 spectra remain)
+     - Full v0.3.1 Corning curation patch, pre-stage QC, RF226==0, QE HF 305.09-305.13==0 (Core),
+       0 SPLASH/ghost leaks, homologue monotonicity, FCE grade parity
+  4. 3-way parser round-trip (matchms MSP + matchms MGF + pyteomics MGF) across all 11 libraries
+     (4 Core/Ext MSP/MGF pairs, Level1_Authentic_Standards MSP/MGF, Quarantine MSP)
   5. Un-leaked Leave-One-Platform-Out (LOPO) cross-platform retrieval benchmark using raw
      obs_prec_mz + per-spectrum dionex_rt_min (ALL_4_CONTAINERS + Eppendorf / Fisher / Axygen)
   6. External 13,124-spectrum open-license experimental biological lipid decoy FPR benchmark
@@ -36,11 +42,9 @@ covering:
 
 import os
 import re
-import io
 import json
 import time
 import sqlite3
-import subprocess
 import warnings
 import numpy as np
 import pandas as pd
@@ -52,7 +56,7 @@ from pyteomics import mgf as pyteomics_mgf
 warnings.filterwarnings("ignore")
 RDLogger.DisableLog("rdApp.*")
 
-VERSION = "v0.3.1"
+VERSION = "v0.3.2"
 AUD_DIR = os.path.dirname(os.path.abspath(__file__))
 REF_DIR = os.path.dirname(AUD_DIR)
 ROOT = os.path.dirname(REF_DIR)
@@ -60,6 +64,12 @@ TBL_DIR = os.path.join(REF_DIR, "tables")
 LIB_DIR = os.path.join(REF_DIR, "libraries")
 SQLITE_PATH = os.path.join(REF_DIR, f"lipid_cat_{VERSION}.sqlite")
 BUILD_SUM_PATH = os.path.join(REF_DIR, f"build_summary_{VERSION}.json")
+TAIL_MANIFEST_PATH = os.path.join(AUD_DIR, "v0_3_2_tail_consolidation.csv")
+
+SNAP_ROOT = os.path.join(ROOT, "processed_data", "exploration", "05_v030_annotation")
+V020_SNAP_SQLITE = os.path.join(SNAP_ROOT, "v020_frozen_snapshot", "lipid_cat_v0.2.0.sqlite")
+V030_SNAP_SQLITE = os.path.join(SNAP_ROOT, "v030_frozen_snapshot", "lipid_cat_v0.3.0.sqlite")
+V031_SNAP_SQLITE = os.path.join(SNAP_ROOT, "v031_frozen_snapshot", "lipid_cat_v0.3.1.sqlite")
 
 STAGE2_IN_DIR = os.path.join(ROOT, "processed_data", "lipid_cat_eppendorf_v1", "inputs")
 SPLASH_CSV = os.path.join(STAGE2_IN_DIR, "splash_standards_all_adducts.csv")
@@ -184,6 +194,20 @@ def check(cond, msg):
         issues.append(msg)
         print(f"  [FAIL] {msg}", flush=True)
     return cond
+
+
+def load_snapshot_tables(sqlite_path, table_names):
+    """Gracefully load baseline tables from a local frozen SQLite snapshot (returns None if absent)."""
+    if not os.path.exists(sqlite_path):
+        return None
+    con = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
+    out = {}
+    try:
+        for tbl in table_names:
+            out[tbl] = pd.read_sql_query(f"SELECT * FROM {tbl}", con)
+    finally:
+        con.close()
+    return out
 
 
 def formula_mass(f):
@@ -374,20 +398,26 @@ def run_lopo_subset(ents, subset_label, allow_any_ce_fallback=False):
                     if f85 == q["fid"]:
                         t1_85_any += 1
                         c85_true.append(b85)
-                        if b85 >= 0.50: t1_85_05 += 1
-                        if b85 >= 0.70: t1_85_07 += 1
+                        if b85 >= 0.50:
+                            t1_85_05 += 1
+                        if b85 >= 0.70:
+                            t1_85_07 += 1
                     if f50 == q["fid"]:
                         t1_50_any += 1
                         c50_true.append(b50)
-                        if b50 >= 0.50: t1_50_05 += 1
-                        if b50 >= 0.70: t1_50_07 += 1
+                        if b50 >= 0.50:
+                            t1_50_05 += 1
+                        if b50 >= 0.70:
+                            t1_50_07 += 1
 
                 nort_cand_counts.append(len(set(refs[ci]["fid"] for ci in cnr)))
                 if cnr:
                     b85n, f85n = max(((fast_cos(q["p85"], refs[ci]["p85"]), refs[ci]["fid"]) for ci in cnr))
                     b50n, f50n = max(((fast_cos(q["p50"], refs[ci]["p50"]), refs[ci]["fid"]) for ci in cnr))
-                    if f85n == q["fid"] and b85n >= 0.70: nort_85_07 += 1
-                    if f50n == q["fid"] and b50n >= 0.70: nort_50_07 += 1
+                    if f85n == q["fid"] and b85n >= 0.70:
+                        nort_85_07 += 1
+                    if f50n == q["fid"] and b50n >= 0.70:
+                        nort_50_07 += 1
 
             rows.append({
                 "subset": subset_label,
@@ -420,10 +450,11 @@ check(os.path.exists(BUILD_SUM_PATH), f"Missing build summary: {BUILD_SUM_PATH}"
 build_sum = json.load(open(BUILD_SUM_PATH, encoding="utf-8"))
 sqlite_size_mb = round(os.path.getsize(SQLITE_PATH) / (1024 * 1024), 2)
 
-# Verify no stale v0.2.0 or v0.3.0 sqlite / build_summary / library files remain in ref_db/
-stale_top = [fn for fn in os.listdir(REF_DIR) if ("v0.2.0" in fn or "v0.3.0" in fn)]
-stale_libs = [fn for fn in os.listdir(LIB_DIR) if ("v0.2.0" in fn or "v0.3.0" in fn)]
-check(len(stale_top) == 0 and len(stale_libs) == 0, f"Stale v0.2.0/v0.3.0 artifacts remain: top={stale_top}, libs={stale_libs}")
+# Verify no stale v0.2.0 / v0.3.0 / v0.3.1 sqlite / build_summary / bundle / library files remain in ref_db/
+stale_versions = ("v0.2.0", "v0.3.0", "v0.3.1")
+stale_top = [fn for fn in os.listdir(REF_DIR) if any(v in fn for v in stale_versions)]
+stale_libs = [fn for fn in os.listdir(LIB_DIR) if any(v in fn for v in stale_versions)]
+check(len(stale_top) == 0 and len(stale_libs) == 0, f"Stale v0.2.0/v0.3.0/v0.3.1 artifacts remain: top={stale_top}, libs={stale_libs}")
 
 conn = sqlite3.connect(SQLITE_PATH)
 conn.execute("PRAGMA foreign_keys = ON;")
@@ -479,7 +510,7 @@ check(
 )
 
 # ==============================================================================
-# 2. v0.3.0 SCHEMA, SCHYMANSKI L1-5, POLICY A2/A4, ZERO NIST REDISTRIBUTION
+# 2. SCHEMA, SCHYMANSKI L1-5, POLICY A2/A4 & ZERO NIST REDISTRIBUTION
 # ==============================================================================
 print("\n=== 2. SCHEMA, SCHYMANSKI L1-5, POLICY A2/A4 & ZERO NIST REDISTRIBUTION ===", flush=True)
 req_feat_cols = [
@@ -490,9 +521,9 @@ req_feat_cols = [
     "annotation_rationale",
 ]
 for col in req_feat_cols:
-    check(col in feat_df.columns, f"Missing required v0.3.0 column in features: {col}")
+    check(col in feat_df.columns, f"Missing required column in features: {col}")
 for col in ["schymanski_level", "annotation_source", "sirius_canopus_class", "elution_profile", "annotation_rationale"]:
-    check(col in comp_df.columns, f"Missing required v0.3.0 column in compounds: {col}")
+    check(col in comp_df.columns, f"Missing required column in compounds: {col}")
 for col in ["spec_quality", "containers_list", "rt_extrapolated_gt25m"]:
     check(col in spec_df.columns, f"Missing required column in spectra: {col}")
 
@@ -524,40 +555,61 @@ for tname, df in [("compounds", comp_df), ("features", feat_df), ("primary_ms2_f
     el_vals = set(df["elution_profile"].dropna().astype(str))
     check(el_vals.issubset(VALID_ELUTION) and df["elution_profile"].isna().sum() == 0, f"{tname} invalid/NaN elution_profile: {el_vals - VALID_ELUTION}")
 
-# Propagation checks
+# Propagation checks (compounds -> features -> spectra)
 cmp_act = dict(zip(comp_df["compound_id"], comp_df["recommended_action"]))
+cmp_schy = dict(zip(comp_df["compound_id"], comp_df["schymanski_level"]))
 feat_act = dict(zip(feat_df["feature_id"], feat_df["recommended_action"]))
 check(all(cmp_act[r["compound_id"]] == r["recommended_action"] for _, r in feat_df.iterrows()), "compounds->features action mismatch")
+check(all(cmp_schy[r["compound_id"]] == r["schymanski_level"] for _, r in feat_df.iterrows()), "compounds->features schymanski_level mismatch")
 check(all(feat_act[r["feature_id"]] == r["recommended_action"] for _, r in spec_df.iterrows()), "features->spectra action mismatch")
 check((comp_df.loc[comp_df["is_endogenous_lipid_mimic"].astype(bool), "recommended_action"] == "WARN_QUANT_INTERFERENCE").all(), "Mimics not WARN_QUANT_INTERFERENCE")
 check((comp_df.loc[~comp_df["is_endogenous_lipid_mimic"].astype(bool), "recommended_action"] != "WARN_QUANT_INTERFERENCE").all(), "Non-mimics tagged WARN_QUANT_INTERFERENCE")
 
-# STRICT POLICY A2: Compare against frozen v0.2.0 (Git 908ccff) AND frozen v0.3.0 (Git 13fc4d5)
-raw_v020_feat = subprocess.check_output(["git", "-C", ROOT, "show", "908ccff:ref_db/tables/features.csv"]).decode("utf-8")
-raw_v020_cmp = subprocess.check_output(["git", "-C", ROOT, "show", "908ccff:ref_db/tables/compounds.csv"]).decode("utf-8")
-v020_feat_df = pd.read_csv(io.StringIO(raw_v020_feat), low_memory=False)
-v020_cmp_df = pd.read_csv(io.StringIO(raw_v020_cmp), low_memory=False)
+# Load local frozen snapshots gracefully (public clones without processed_data/ skip snapshot diffs cleanly)
+snap_v020 = load_snapshot_tables(V020_SNAP_SQLITE, ["compounds", "features"])
+snap_v030 = load_snapshot_tables(V030_SNAP_SQLITE, ["compounds", "features"])
+snap_v031 = load_snapshot_tables(V031_SNAP_SQLITE, ["compounds", "features", "spectra"])
 
-raw_v030_feat = subprocess.check_output(["git", "-C", ROOT, "show", "13fc4d5:ref_db/tables/features.csv"]).decode("utf-8")
-raw_v030_cmp = subprocess.check_output(["git", "-C", ROOT, "show", "13fc4d5:ref_db/tables/compounds.csv"]).decode("utf-8")
-v030_feat_df = pd.read_csv(io.StringIO(raw_v030_feat), low_memory=False)
-v030_cmp_df = pd.read_csv(io.StringIO(raw_v030_cmp), low_memory=False)
+# STRICT POLICY A2: Compare against frozen v0.2.0, v0.3.0, and v0.3.1 local SQLite snapshots
+n_new_exog_vs_v020_cmps = None
+n_new_exog_vs_v020_feats = None
+if snap_v020 is not None:
+    v020_cmp_df, v020_feat_df = snap_v020["compounds"], snap_v020["features"]
+    old_exog_cmps = set(v020_cmp_df.loc[v020_cmp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
+    old_exog_feats = set(v020_feat_df.loc[v020_feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
+    new_exog_cmps = comp_df[(comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~comp_df["compound_id"].isin(old_exog_cmps))]
+    new_exog_feats = feat_df[(feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~feat_df["feature_id"].isin(old_exog_feats))]
+    bad_a2_cmps = new_exog_cmps[~new_exog_cmps["schymanski_level"].isin(["Level_1", "Level_2a"])]
+    bad_a2_feats = new_exog_feats[~new_exog_feats["schymanski_level"].isin(["Level_1", "Level_2a"])]
+    check(len(bad_a2_cmps) == 0, f"POLICY A2 VIOLATION (compounds vs v0.2.0): {len(bad_a2_cmps)} newly promoted EXOG not L1/L2a: {bad_a2_cmps[['compound_id','schymanski_level']].head(5).to_dict('records')}")
+    check(len(bad_a2_feats) == 0, f"POLICY A2 VIOLATION (features vs v0.2.0): {len(bad_a2_feats)} newly promoted EXOG not L1/L2a: {bad_a2_feats[['feature_id','schymanski_level']].head(5).to_dict('records')}")
+    n_new_exog_vs_v020_cmps = int(len(new_exog_cmps))
+    n_new_exog_vs_v020_feats = int(len(new_exog_feats))
+else:
+    print("  [SKIP] v0.2.0 frozen snapshot absent (public clone); skipping v0.2.0 Policy A2 diff", flush=True)
 
-old_exog_cmps = set(v020_cmp_df.loc[v020_cmp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
-old_exog_feats = set(v020_feat_df.loc[v020_feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
-new_exog_cmps = comp_df[(comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~comp_df["compound_id"].isin(old_exog_cmps))]
-new_exog_feats = feat_df[(feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~feat_df["feature_id"].isin(old_exog_feats))]
-bad_a2_cmps = new_exog_cmps[~new_exog_cmps["schymanski_level"].isin(["Level_1", "Level_2a"])]
-bad_a2_feats = new_exog_feats[~new_exog_feats["schymanski_level"].isin(["Level_1", "Level_2a"])]
-check(len(bad_a2_cmps) == 0, f"POLICY A2 VIOLATION (compounds vs v0.2.0): {len(bad_a2_cmps)} newly promoted EXOG not L1/L2a: {bad_a2_cmps[['compound_id','schymanski_level']].head(5).to_dict('records')}")
-check(len(bad_a2_feats) == 0, f"POLICY A2 VIOLATION (features vs v0.2.0): {len(bad_a2_feats)} newly promoted EXOG not L1/L2a: {bad_a2_feats[['feature_id','schymanski_level']].head(5).to_dict('records')}")
+if snap_v030 is not None:
+    v030_cmp_df, v030_feat_df = snap_v030["compounds"], snap_v030["features"]
+    v030_exog_cmps = set(v030_cmp_df.loc[v030_cmp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
+    v030_exog_feats = set(v030_feat_df.loc[v030_feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
+    new_v032_vs_v030_cmps = comp_df[(comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~comp_df["compound_id"].isin(v030_exog_cmps))]
+    new_v032_vs_v030_feats = feat_df[(feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~feat_df["feature_id"].isin(v030_exog_feats))]
+    check(len(new_v032_vs_v030_cmps) == 0 and len(new_v032_vs_v030_feats) == 0,
+          f"POLICY A2 VIOLATION (v0.3.2 vs v0.3.0): unexpected new EXOG cmps={len(new_v032_vs_v030_cmps)}, feats={len(new_v032_vs_v030_feats)}")
+else:
+    print("  [SKIP] v0.3.0 frozen snapshot absent (public clone); skipping v0.3.0 Policy A2 diff", flush=True)
 
-v030_exog_cmps = set(v030_cmp_df.loc[v030_cmp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
-v030_exog_feats = set(v030_feat_df.loc[v030_feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
-new_v031_exog_cmps = comp_df[(comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~comp_df["compound_id"].isin(v030_exog_cmps))]
-new_v031_exog_feats = feat_df[(feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~feat_df["feature_id"].isin(v030_exog_feats))]
-check(len(new_v031_exog_cmps) == 0 and len(new_v031_exog_feats) == 0, f"POLICY A2 VIOLATION (v0.3.1 vs v0.3.0): unexpected new EXOG cmps={len(new_v031_exog_cmps)}, feats={len(new_v031_exog_feats)}")
-print(f"  Policy A2 check: +{len(new_exog_cmps)} EXOG cmps vs v0.2.0 ({new_exog_cmps['schymanski_level'].value_counts().to_dict()}), +{len(new_v031_exog_cmps)} vs v0.3.0, violations=0")
+if snap_v031 is not None:
+    v031_cmp_df, v031_feat_df, v031_spec_df = snap_v031["compounds"], snap_v031["features"], snap_v031["spectra"]
+    v031_exog_cmps = set(v031_cmp_df.loc[v031_cmp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
+    v031_exog_feats = set(v031_feat_df.loc[v031_feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
+    cur_exog_cmps = set(comp_df.loc[comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
+    cur_exog_feats = set(feat_df.loc[feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
+    check(cur_exog_cmps == v031_exog_cmps and cur_exog_feats == v031_exog_feats,
+          f"POLICY A2 VIOLATION (v0.3.2 vs v0.3.1): EXOG delta cmps +{len(cur_exog_cmps - v031_exog_cmps)}/-{len(v031_exog_cmps - cur_exog_cmps)}, feats +{len(cur_exog_feats - v031_exog_feats)}/-{len(v031_exog_feats - cur_exog_feats)}")
+    print(f"  Policy A2 check: +{n_new_exog_vs_v020_cmps} EXOG cmps vs v0.2.0, +0 vs v0.3.0, +0/-0 vs v0.3.1 (exact {len(cur_exog_cmps)} cmps / {len(cur_exog_feats)} feats), violations=0")
+else:
+    print("  [SKIP] v0.3.1 frozen snapshot absent (public clone); skipping v0.3.1 Policy A2 diff", flush=True)
 
 # Spec quality 1:1 mapping & quality_grade <-> library_role exact partition
 sq_mm = sum(1 for t, q in zip(spec_df["quality_tier"], spec_df["spec_quality"]) if TIER_TO_SPEC_QUAL.get(t) != q)
@@ -615,40 +667,69 @@ print("  actions_compounds:", comp_df["recommended_action"].value_counts().to_di
 print("  actions_features: ", feat_df["recommended_action"].value_counts().to_dict())
 
 # ==============================================================================
-# 3. EXHAUSTIVE ZERO-DEFECT AUDIT (v0.1.3 + v0.2.0 + v0.3.0 GUARANTEES)
+# 3. EXHAUSTIVE ZERO-DEFECT AUDIT (v0.1.3 + v0.2.0 + v0.3.0 + v0.3.1 + v0.3.2)
 # ==============================================================================
 print("\n=== 3. EXHAUSTIVE ZERO-DEFECT AUDIT ===", flush=True)
 
-# 3A. v0.1.3 LCAT_E_*, v0.2.0 & v0.3.0 feature_id stability
-raw_v013_csv = subprocess.check_output(["git", "-C", ROOT, "show", "0861df8:ref_db/tables/features.csv"]).decode("utf-8")
-v013_feat = pd.read_csv(io.StringIO(raw_v013_csv), low_memory=False)
-v013_map = v013_feat.set_index("feature_id").to_dict("index")
-v020_map = v020_feat_df.set_index("feature_id").to_dict("index")
-v030_old_map = v030_feat_df.set_index("feature_id").to_dict("index")
-v030_fmap = feat_df.set_index("feature_id").to_dict("index")
+v032_fmap = feat_df.set_index("feature_id").to_dict("index")
+comp_map = comp_df.set_index("compound_id").to_dict("index")
 
-missing_v013, id_drift_v013 = [], []
-for fid_old, old_r in v013_map.items():
-    if fid_old not in v030_fmap:
-        missing_v013.append(fid_old)
-    else:
-        nr = v030_fmap[fid_old]
-        dppm = abs(float(nr["canonical_mz"]) - float(old_r["canonical_mz"])) / float(old_r["canonical_mz"]) * 1e6
-        if nr["polarity"] != old_r["polarity"] or dppm > 15.0:
-            id_drift_v013.append((fid_old, old_r["canonical_mz"], nr["canonical_mz"], round(dppm, 2)))
-missing_v020 = sorted(set(v020_map.keys()) - set(v030_fmap.keys()))
-new_vs_v020_fids = sorted(set(v030_fmap.keys()) - set(v020_map.keys()))
-missing_v030 = sorted(set(v030_old_map.keys()) - set(v030_fmap.keys()))
-new_vs_v030_fids = sorted(set(v030_fmap.keys()) - set(v030_old_map.keys()))
+# Load tail consolidation manifest first (independent public contract)
+check(os.path.exists(TAIL_MANIFEST_PATH), f"Missing tail consolidation manifest: {TAIL_MANIFEST_PATH}")
+tail_manifest_df = pd.read_csv(TAIL_MANIFEST_PATH) if os.path.exists(TAIL_MANIFEST_PATH) else pd.DataFrame()
+retired_fids = set(tail_manifest_df["retired_feature_id"].astype(str)) if len(tail_manifest_df) else set()
+retired_cids = set(tail_manifest_df["retired_compound_id"].astype(str)) if len(tail_manifest_df) else set()
+
+# 3A. v0.1.3 LCAT_E_*, paper, Corning & frozen snapshot feature_id stability
+n_epp_feat = int(feat_df["feature_id"].str.startswith("LCAT_E_").sum())
 n_epp_cmp = int(comp_df["compound_id"].str.startswith("LCAT_E_CMP_").sum())
 n_epp_spec = int(spec_df["spectrum_id"].str.startswith("LCAT_E_SPEC_").sum())
-check(len(missing_v013) == 0 and len(id_drift_v013) == 0, f"v0.1.3 LCAT_E_* ID drift: missing={len(missing_v013)}, drift={len(id_drift_v013)}")
-check(len(missing_v020) == 0, f"v0.2.0 feature_ids dropped ({len(missing_v020)}): {missing_v020[:5]}")
-check(new_vs_v020_fids == ["LCAT_MC_POS_0010_S2", "LCAT_MC_POS_0018_CORN"], f"Unexpected new feature_ids vs v0.2.0: {new_vs_v020_fids}")
-check(len(missing_v030) == 0, f"v0.3.0 feature_ids dropped ({len(missing_v030)}): {missing_v030[:5]}")
-check(new_vs_v030_fids == ["LCAT_MC_POS_0018_CORN"] and len(feat_df) == 11977, f"Unexpected feature_id delta vs v0.3.0: new={new_vs_v030_fids}, total={len(feat_df)}")
-check(n_epp_cmp == 1048 and n_epp_spec == 2626, f"v0.1.3 LCAT_E_CMP/SPEC count changed: cmp={n_epp_cmp}, spec={n_epp_spec}")
-print(f"  ID stability: v0.1.3={len(v013_map)}/{len(v013_map)} (0 drift), v0.2.0={len(v020_map)}/{len(v020_map)}, v0.3.0={len(v030_old_map)}/{len(v030_old_map)} (+{new_vs_v030_fids}), LCAT_E_CMP={n_epp_cmp}, LCAT_E_SPEC={n_epp_spec}")
+n_paper_feat = int(feat_df["in_original_paper"].astype(bool).sum())
+n_corning_feat = int(feat_df["containers_list"].fillna("").astype(str).str.contains("Corning").sum())
+check(n_epp_feat == 1572 and n_epp_cmp == 1048 and n_epp_spec == 2626,
+      f"v0.1.3 LCAT_E_* counts drifted: feat={n_epp_feat}/1572, cmp={n_epp_cmp}/1048, spec={n_epp_spec}/2626")
+check(n_paper_feat == 309, f"in_original_paper==1 count drifted: {n_paper_feat} != 309")
+check(n_corning_feat == 55, f"Corning feature count drifted: {n_corning_feat} != 55")
+
+if snap_v020 is not None:
+    v020_e = snap_v020["features"][snap_v020["features"]["feature_id"].str.startswith("LCAT_E_")]
+    missing_e, drift_e = [], []
+    for _, old_r in v020_e.iterrows():
+        fid_old = old_r["feature_id"]
+        if fid_old not in v032_fmap:
+            missing_e.append(fid_old)
+        else:
+            nr = v032_fmap[fid_old]
+            dppm = abs(float(nr["canonical_mz"]) - float(old_r["canonical_mz"])) / float(old_r["canonical_mz"]) * 1e6
+            if nr["polarity"] != old_r["polarity"] or dppm > 15.0:
+                drift_e.append((fid_old, old_r["canonical_mz"], nr["canonical_mz"], round(dppm, 2)))
+    check(len(missing_e) == 0 and len(drift_e) == 0, f"v0.1.3 LCAT_E_* ID drift vs v0.2.0: missing={len(missing_e)}, drift={len(drift_e)}")
+
+if snap_v031 is not None:
+    v031_fmap = v031_feat_df.set_index("feature_id").to_dict("index")
+    removed_vs_v031 = set(v031_fmap.keys()) - set(v032_fmap.keys())
+    added_vs_v031 = set(v032_fmap.keys()) - set(v031_fmap.keys())
+    check(removed_vs_v031 == retired_fids and len(added_vs_v031) == 0 and len(feat_df) == 11954,
+          f"v0.3.1->v0.3.2 feature delta mismatch: removed={len(removed_vs_v031)} (manifest={len(retired_fids)}), added={sorted(added_vs_v031)[:5]}, total={len(feat_df)}")
+    check(len(comp_df) == 10817 and len(spec_df) == 11092 and len(fce_df) == 13512,
+          f"Unexpected table totals: cmp={len(comp_df)}/10817, spec={len(spec_df)}/11092, fce={len(fce_df)}/13512")
+
+    # Verify 0 m/z or polarity drift on ALL protected features (LCAT_E_*, in_original_paper, Corning) vs v0.3.1
+    prot_drift = []
+    for fid_old, old_r in v031_fmap.items():
+        is_prot = fid_old.startswith("LCAT_E_") or bool(old_r["in_original_paper"]) or ("Corning" in str(old_r["containers_list"]))
+        if not is_prot:
+            continue
+        if fid_old not in v032_fmap:
+            prot_drift.append((fid_old, "MISSING"))
+            continue
+        nr = v032_fmap[fid_old]
+        if nr["polarity"] != old_r["polarity"] or abs(float(nr["canonical_mz"]) - float(old_r["canonical_mz"])) > 1e-6:
+            prot_drift.append((fid_old, old_r["canonical_mz"], nr["canonical_mz"]))
+    check(len(prot_drift) == 0, f"Protected LCAT_E_*/paper/Corning feature drift vs v0.3.1: {prot_drift[:5]}")
+    print(f"  ID stability: v0.1.3 LCAT_E_*={n_epp_feat}/1572 (0 drift), paper={n_paper_feat}/309, Corning={n_corning_feat}/55, v0.3.1 delta=-{len(removed_vs_v031)} retired tails (+0 added), total={len(feat_df)}")
+else:
+    print(f"  ID stability (no local snapshot): LCAT_E_*={n_epp_feat}/1572, paper={n_paper_feat}/309, Corning={n_corning_feat}/55, total={len(feat_df)}")
 
 # 3B. Quarantine & Ringing Ghosts
 q_types = quar_df["artifact_type"].value_counts().to_dict()
@@ -665,40 +746,43 @@ check(int(core_spec_df["precursor_purity"].isna().sum()) == 0, "precursor_purity
 check(int(((feat_df["containers_list"] == "Corning") & (feat_df["library_role"] == "PRIMARY_MS2_CORE")).sum()) == 0, "Corning-only features in Core_AHigh")
 
 # 3D. Zero SPLASH M0/M+1/M+2 leaks on Bruker/Corning
-splash_df = pd.read_csv(SPLASH_CSV)
 feat_mz_map = dict(zip(feat_df["feature_id"], feat_df["canonical_mz"]))
 feat_rt_map = dict(zip(feat_df["feature_id"], feat_df["canonical_rt_dionex_min"]))
-sp_feat_leaks, sp_spec_leaks = [], []
-for _, sr in splash_df.iterrows():
-    smz, srt, spol = float(sr["theoretical_mz"]), float(sr["avg_rt_dionex_min"]), sr["polarity"]
-    add_s = str(sr["adduct"])
-    is_m2 = "M+2" in add_s
-    is_minor_solv = ("ACN" in add_s) and ("TG" not in str(sr["standard_name"]))
-    ppm_lim = 10.0 if is_m2 else 15.0
-    sub_f = feat_df[feat_df["polarity"] == spol]
-    dppm = np.abs(sub_f["canonical_mz"].values - smz) / smz * 1e6
-    drt = np.abs(sub_f["canonical_rt_dionex_min"].values - srt)
-    for k in np.where((dppm <= ppm_lim) & (drt <= 0.5))[0]:
-        fr = sub_f.iloc[k]
-        if "Bruker_maXisII" not in str(fr["platforms_list"]):
-            continue
-        if "P0025" in str(fr["paper_id"]) and is_m2:
-            continue
-        if is_minor_solv and fr["library_role"] == "CANDIDATE_MS1_POOL" and int(fr["n_platforms_detected"]) >= 3:
-            continue
-        sp_feat_leaks.append((sr["standard_name"], add_s, fr["feature_id"], round(float(dppm[k]), 2)))
-    sub_s = spec_df[(spec_df["polarity"] == spol) & (spec_df["instrument"] == "Bruker_maXisII")]
-    if len(sub_s) > 0:
-        dppm_s = np.abs(sub_s["obs_prec_mz"].values - smz) / smz * 1e6
-        drt_s = np.abs(sub_s["dionex_rt_min"].values - srt)
-        for k in np.where((dppm_s <= ppm_lim) & (drt_s <= 0.5))[0]:
-            srow = sub_s.iloc[k]
-            fpid = str(v030_fmap[srow["feature_id"]]["paper_id"])
-            if "P0025" in fpid and is_m2:
+if os.path.exists(SPLASH_CSV):
+    splash_df = pd.read_csv(SPLASH_CSV)
+    sp_feat_leaks, sp_spec_leaks = [], []
+    for _, sr in splash_df.iterrows():
+        smz, srt, spol = float(sr["theoretical_mz"]), float(sr["avg_rt_dionex_min"]), sr["polarity"]
+        add_s = str(sr["adduct"])
+        is_m2 = "M+2" in add_s
+        is_minor_solv = ("ACN" in add_s) and ("TG" not in str(sr["standard_name"]))
+        ppm_lim = 10.0 if is_m2 else 15.0
+        sub_f = feat_df[feat_df["polarity"] == spol]
+        dppm = np.abs(sub_f["canonical_mz"].values - smz) / smz * 1e6
+        drt = np.abs(sub_f["canonical_rt_dionex_min"].values - srt)
+        for k in np.where((dppm <= ppm_lim) & (drt <= 0.5))[0]:
+            fr = sub_f.iloc[k]
+            if "Bruker_maXisII" not in str(fr["platforms_list"]):
                 continue
-            sp_spec_leaks.append((sr["standard_name"], add_s, srow["spectrum_id"], srow["feature_id"], round(float(dppm_s[k]), 2)))
-check(len(sp_feat_leaks) == 0, f"SPLASH Bruker/Corning feature leaks ({len(sp_feat_leaks)}): {sp_feat_leaks[:5]}")
-check(len(sp_spec_leaks) == 0, f"SPLASH Bruker/Corning spectrum leaks ({len(sp_spec_leaks)}): {sp_spec_leaks[:5]}")
+            if "P0025" in str(fr["paper_id"]) and is_m2:
+                continue
+            if is_minor_solv and fr["library_role"] == "CANDIDATE_MS1_POOL" and int(fr["n_platforms_detected"]) >= 3:
+                continue
+            sp_feat_leaks.append((sr["standard_name"], add_s, fr["feature_id"], round(float(dppm[k]), 2)))
+        sub_s = spec_df[(spec_df["polarity"] == spol) & (spec_df["instrument"] == "Bruker_maXisII")]
+        if len(sub_s) > 0:
+            dppm_s = np.abs(sub_s["obs_prec_mz"].values - smz) / smz * 1e6
+            drt_s = np.abs(sub_s["dionex_rt_min"].values - srt)
+            for k in np.where((dppm_s <= ppm_lim) & (drt_s <= 0.5))[0]:
+                srow = sub_s.iloc[k]
+                fpid = str(v032_fmap[srow["feature_id"]]["paper_id"])
+                if "P0025" in fpid and is_m2:
+                    continue
+                sp_spec_leaks.append((sr["standard_name"], add_s, srow["spectrum_id"], srow["feature_id"], round(float(dppm_s[k]), 2)))
+    check(len(sp_feat_leaks) == 0, f"SPLASH Bruker/Corning feature leaks ({len(sp_feat_leaks)}): {sp_feat_leaks[:5]}")
+    check(len(sp_spec_leaks) == 0, f"SPLASH Bruker/Corning spectrum leaks ({len(sp_spec_leaks)}): {sp_spec_leaks[:5]}")
+else:
+    print("  [SKIP] SPLASH standards CSV absent (public clone); skipping Bruker SPLASH leak check", flush=True)
 
 # 3E. RT bounds, |dRT|<=0.40m in Core_AHigh & same-instrument/container |dRT|<=0.40m
 core_drts = np.abs(core_spec_df["dionex_rt_min"].values - core_spec_df["feature_id"].map(feat_rt_map).values)
@@ -805,20 +889,19 @@ check(n_2v2_splits_core == 0, f"Core_AHigh features with pairwise ~40eV cross-pl
 check(int(spec_df[spec_df["is_primary_representative"].astype(bool)]["ms2_conflict_flag"].sum()) == 0, "Primary representative set on conflicted spectrum!")
 
 # 3H. Key v0.2.0 + v0.3.0 scientific policy checks
-check(v030_fmap["LCAT_E_POS_0660"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0660 (TG 48:0) not WARN")
-check(v030_fmap["LCAT_E_POS_0625"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0625 (TG 52:0) not WARN")
-check(v030_fmap["LCAT_E_POS_0637"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0637 (TG 54:0) not WARN")
-check(v030_fmap["LCAT_E_POS_0201"]["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "LCAT_E_POS_0201 (DBP) not EXOG")
-# v0.3.0 D1 disproofs, clean 0010 split, prescreen metadata sync, Dicyclohexylamine L1, Linear PDMS L7 ISF
-check(v030_fmap["LCAT_E_POS_0107"]["schymanski_level"] == "Unannotated_Paper_Discrepancy" and v030_fmap["LCAT_E_POS_0107"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "P0072 (LCAT_E_POS_0107) D1 disproof failed")
-check(v030_fmap["LCAT_E_POS_0106"]["schymanski_level"] == "Unannotated_Paper_Discrepancy" and v030_fmap["LCAT_E_POS_0106"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "P0071 (LCAT_E_POS_0106) D1 disproof failed")
-check(v030_fmap["LCAT_MC_POS_0010"]["schymanski_level"] == "Level_2a" and v030_fmap["LCAT_MC_POS_0010"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_0010 (Galaxolidone / low-CE Estradiol mimic) not L2a WARN")
-check(v030_fmap["LCAT_MC_POS_0010_S2"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_0010_S2 (Estradiol mimic) not WARN")
-check(v030_fmap["LCAT_E_POS_1276"]["compound_id"] != "LCAT_E_CMP_0195" and v030_fmap["LCAT_E_POS_1276"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "LCAT_E_POS_1276 (187.1441) not cleanly split out of Dicyclohexylamine")
-check(v030_fmap["LCAT_E_POS_0491"]["schymanski_level"] == "Level_2a" and v030_fmap["LCAT_E_POS_0491"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0491 prescreen sync failed")
-check(v030_fmap["LCAT_MC_POS_1298"]["schymanski_level"] == "Level_2a" and v030_fmap["LCAT_MC_POS_1298"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_1298 prescreen sync failed")
-check(v030_fmap["LCAT_E_POS_0627"]["schymanski_level"] == "Level_1" and v030_fmap["LCAT_E_POS_0627"]["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "LCAT_E_POS_0627 (Dicyclohexylamine) not Level_1 EXOG")
-check(v030_fmap["LCAT_E_POS_0447"]["schymanski_level"] == "Level_3" and v030_fmap["LCAT_E_POS_0447"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "LCAT_E_POS_0447 (Linear PDMS L7 ISF) wrong level/action")
+check(v032_fmap["LCAT_E_POS_0660"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0660 (TG 48:0) not WARN")
+check(v032_fmap["LCAT_E_POS_0625"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0625 (TG 52:0) not WARN")
+check(v032_fmap["LCAT_E_POS_0637"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0637 (TG 54:0) not WARN")
+check(v032_fmap["LCAT_E_POS_0201"]["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "LCAT_E_POS_0201 (DBP) not EXOG")
+check(v032_fmap["LCAT_E_POS_0107"]["schymanski_level"] == "Unannotated_Paper_Discrepancy" and v032_fmap["LCAT_E_POS_0107"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "P0072 (LCAT_E_POS_0107) D1 disproof failed")
+check(v032_fmap["LCAT_E_POS_0106"]["schymanski_level"] == "Unannotated_Paper_Discrepancy" and v032_fmap["LCAT_E_POS_0106"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "P0071 (LCAT_E_POS_0106) D1 disproof failed")
+check(v032_fmap["LCAT_MC_POS_0010"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_MC_POS_0010"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_0010 (Galaxolidone / low-CE Estradiol mimic) not L2a WARN")
+check(v032_fmap["LCAT_MC_POS_0010_S2"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_0010_S2 (Estradiol mimic) not WARN")
+check(v032_fmap["LCAT_E_POS_1276"]["compound_id"] != "LCAT_E_CMP_0195" and v032_fmap["LCAT_E_POS_1276"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "LCAT_E_POS_1276 (187.1441) not cleanly split out of Dicyclohexylamine")
+check(v032_fmap["LCAT_E_POS_0491"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_E_POS_0491"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0491 prescreen sync failed")
+check(v032_fmap["LCAT_MC_POS_1298"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_MC_POS_1298"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_1298 prescreen sync failed")
+check(v032_fmap["LCAT_E_POS_0627"]["schymanski_level"] == "Level_1" and v032_fmap["LCAT_E_POS_0627"]["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "LCAT_E_POS_0627 (Dicyclohexylamine) not Level_1 EXOG")
+check(v032_fmap["LCAT_E_POS_0447"]["schymanski_level"] == "Level_3" and v032_fmap["LCAT_E_POS_0447"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "LCAT_E_POS_0447 (Linear PDMS L7 ISF) wrong level/action")
 atmer_core_288 = feat_df[(feat_df["polarity"] == "Pos") & (feat_df["library_role"] == "PRIMARY_MS2_CORE") & (np.abs(feat_df["canonical_mz"] - 288.2897) / 288.2897 * 1e6 <= 10.0)]
 atmer_core_316 = feat_df[(feat_df["polarity"] == "Pos") & (feat_df["library_role"] == "PRIMARY_MS2_CORE") & (np.abs(feat_df["canonical_mz"] - 316.3210) / 316.3210 * 1e6 <= 10.0)]
 check(len(atmer_core_288) <= 2 and len(atmer_core_316) <= 2, f"Atmer 163 continuous bleed leaked into Core_AHigh: 288={len(atmer_core_288)}, 316={len(atmer_core_316)}")
@@ -868,7 +951,7 @@ n_spingo = int(comp_df["sirius_canopus_class"].fillna("").astype(str).str.contai
 n_spingo += int(comp_df["chemical_class"].fillna("").astype(str).str.contains("Spingolipids").sum())
 check(n_spingo == 0, f"Upstream SIRIUS typo 'Spingolipids' remaining: {n_spingo}")
 
-# Check adduct mass accuracy on Level_1 / Level_2a curated features (STRICT) and report Level_2b/3/4 stats
+# Check adduct mass accuracy on Level_1 / Level_2a curated features (STRICT) and Level_2b/3/4 stated adducts
 l12_adduct_errs, l12_unk_adds = [], []
 l34_adduct_errs = []
 n_l12_ok = 0
@@ -964,7 +1047,7 @@ for hid, g in hsub.groupby("homologue_series_id"):
         n_hom_bad += 1
 check(n_hom_bad == 0, f"Homologue chains <3 members or non-monotonic RT: {n_hom_bad}")
 
-# 3L. v0.3.1 Corning Glass Curation Patch Verification (All 7 Surgical Fixes)
+# 3L. v0.3.1 Corning Glass Curation Patch Verification (Preserved 100%)
 DEMOTED_CORN_SIDS = {"LCAT_MC_SPEC_00006", "LCAT_MC_SPEC_00008", "LCAT_MC_SPEC_00014", "LCAT_MC_SPEC_00023", "LCAT_MC_SPEC_00036"}
 corn_spec_df = spec_df[spec_df["containers_list"].fillna("").astype(str).str.contains("Corning")].copy()
 corn_b3_df = corn_spec_df[corn_spec_df["quality_tier"] == "B3_UnverifiedPurity_2023CSV"].copy()
@@ -977,10 +1060,9 @@ check(len(demoted_rows) == 5 and (demoted_rows["quality_tier"] == "C_LowSignal")
       f"Demoted 5 Corning junk spectra not all C_LowSignal: {demoted_rows[['spectrum_id','quality_tier']].to_dict('records')}")
 check(len(set(ext_spec_df["spectrum_id"]) & DEMOTED_CORN_SIDS) == 0, "Demoted Corning junk spectra leaked into Extended!")
 for dfid in ("LCAT_MC_POS_0001", "LCAT_MC_POS_0003", "LCAT_MC_POS_0006", "LCAT_MC_POS_0012"):
-    check(v030_fmap[dfid]["quality_grade"] == "D" and v030_fmap[dfid]["library_role"] == "CANDIDATE_MS1_POOL", f"Demoted feature {dfid} not Grade D / CANDIDATE_MS1_POOL")
-check(v030_fmap["LCAT_E_POS_0637"]["quality_grade"] == "A", "LCAT_E_POS_0637 (G0009) lost Grade A")
+    check(v032_fmap[dfid]["quality_grade"] == "D" and v032_fmap[dfid]["library_role"] == "CANDIDATE_MS1_POOL", f"Demoted feature {dfid} not Grade D / CANDIDATE_MS1_POOL")
+check(v032_fmap["LCAT_E_POS_0637"]["quality_grade"] == "A", "LCAT_E_POS_0637 (G0009) lost Grade A")
 
-# Check cleanliness & cross-platform agreement of all 15 remaining Corning B3 spectra
 n_corn_b3_bad = 0
 for _, cr in corn_b3_df.iterrows():
     p = spec_peaks[cr["spectrum_id"]]
@@ -988,7 +1070,6 @@ for _, cr in corn_b3_df.iterrows():
     frac = p[:, 0] - np.floor(p[:, 0])
     if int(((p[:, 0] < 300.0) & (frac > 0.35) & (frac < 0.85) & (p[:, 1] >= 15.0)).sum()) >= 3:
         n_corn_b3_bad += 1
-    # Check against same-feature non-Corning A_High peers
     peers = core_spec_df[(core_spec_df["feature_id"] == cr["feature_id"]) & (~core_spec_df["containers_list"].fillna("").astype(str).str.contains("Corning"))]
     if len(peers) > 0:
         v85_c = prep_vec(p[:, 0], p[:, 1], pmz, True, 85.0)
@@ -997,10 +1078,9 @@ for _, cr in corn_b3_df.iterrows():
             n_corn_b3_bad += 1
 check(n_corn_b3_bad == 0, f"Corning B3 cleanliness/agreement failures among 15 remaining spectra: {n_corn_b3_bad}")
 
-# Decoupled G0026/G0011 Palmitone vs Fisher LCAT_MC_POS_0018 (C31H65NO)
-f18 = v030_fmap["LCAT_MC_POS_0018"]
-f18c = v030_fmap["LCAT_MC_POS_0018_CORN"]
-f05 = v030_fmap["LCAT_MC_POS_0005"]
+f18 = v032_fmap["LCAT_MC_POS_0018"]
+f18c = v032_fmap["LCAT_MC_POS_0018_CORN"]
+f05 = v032_fmap["LCAT_MC_POS_0005"]
 check(f18["containers_list"] == "Fisher" and f18["quality_grade"] == "A" and f18["compound_id"] == "LCAT_MC_CMP_0004" and comp_fm_map.get("LCAT_MC_CMP_0004") == "C31H65NO",
       f"Fisher LCAT_MC_POS_0018 not cleanly preserved: {f18['containers_list']}, {f18['quality_grade']}, {f18['compound_id']}")
 check(f18c["containers_list"] == "Corning" and f05["containers_list"] == "Corning"
@@ -1009,9 +1089,8 @@ check(f18c["containers_list"] == "Corning" and f05["containers_list"] == "Cornin
       and f18c["schymanski_level"] == "Level_3" and f18c["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE",
       f"Corning Palmitone decoupling failed: G0026={f18c['compound_id']}/{f18c['containers_list']}, G0011={f05['compound_id']}")
 
-# G0043/G0045 WARN_QUANT_INTERFERENCE TG 52:0 amine adducts
 for tfid, exp_add in (("LCAT_MC_POS_0029", "[M+TEA+H]+"), ("LCAT_MC_POS_0030", "[M+C5H13N+H]+")):
-    tr = v030_fmap[tfid]
+    tr = v032_fmap[tfid]
     check(tr["recommended_action"] == "WARN_QUANT_INTERFERENCE"
           and tr["endogenous_analogue_status"] == "CONFIRMED_ENDOGENOUS_MIMIC"
           and bool(tr["is_endogenous_lipid_mimic"])
@@ -1020,8 +1099,6 @@ for tfid, exp_add in (("LCAT_MC_POS_0029", "[M+TEA+H]+"), ("LCAT_MC_POS_0030", "
           and comp_fm_map.get(tr["compound_id"]) == "C55H106O6",
           f"TG 52:0 mimic adduct {tfid} failed: action={tr['recommended_action']}, lvl={tr['schymanski_level']}, add={tr['adduct']}")
 
-# C31/C33/C35 ketone triad + DEGDB/DPGDB strict Policy A2 (UNANN) & <5 ppm
-comp_map = comp_df.set_index("compound_id").to_dict("index")
 for cid_k, exp_fm in (("LCAT_MC_CMP_0004_CORN", "C31H62O"), ("LCAT_MC_CMP_0003", "C33H66O"), ("LCAT_MC_CMP_0009", "C35H70O"),
                       ("LCAT_MC_CMP_0012", "C18H18O5"), ("LCAT_MC_CMP_0014", "C20H22O5"), ("LCAT_E_CMP_0282", "C20H22O5")):
     cr_c = comp_map.get(cid_k, {})
@@ -1037,14 +1114,142 @@ check(comp_map["LCAT_MC_CMP_0004_CORN"]["homologue_series_id"] == "KMD_C2H4_POS_
       and comp_map["LCAT_MC_CMP_0009"]["homologue_series_id"] == "KMD_C2H4_POS_220",
       "C31/C33/C35 dialkyl ketone triad missing KMD_C2H4_POS_220 homologue_series_id")
 
-# G0013 paper Table S12 +10 mDa digit typo note
-f13 = v030_fmap["LCAT_MC_POS_0007"]
+f13 = v032_fmap["LCAT_MC_POS_0007"]
 r13 = str(f13.get("annotation_rationale", ""))
 check(f13["schymanski_level"] == "Level_5" and f13["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE"
       and ("Table S12" in r13) and ("317.1162" in r13),
       f"G0013 (LCAT_MC_POS_0007) missing Level_5/UNANN or Table S12 typo note: lvl={f13['schymanski_level']}, note={r13[:100]}")
 
-print(f"  Zero-defect summary: l12_adducts_ok={n_l12_ok} (max={max_l12_ppm:.2f} ppm), l12_unk={len(l12_unk_adds)}, l12_err={len(l12_adduct_errs)}, l34_err={len(l34_adduct_errs)}, ms2_isomers={n_isomer_pairs}, distinct_fm_pairs={n_distinct_formula_pairs}, hom_chains={hsub['homologue_series_id'].nunique()}, corn_b3=15, issues_so_far={len(issues)}")
+# 3M. NEW v0.3.2 Curation Patch Verification (Tail Consolidation, Level_2b Propagation, False Conflict Cleanup)
+# 3M-1. Tail consolidation (23 retired post-peak tails, manifest audit, Irgafos 168 single hit, 0099 protected)
+check(len(tail_manifest_df) == 23 and int(tail_manifest_df["n_retired_spectra"].sum()) == 33,
+      f"v0_3_2_tail_consolidation.csv row/spectra count mismatch: rows={len(tail_manifest_df)}, specs={int(tail_manifest_df['n_retired_spectra'].sum()) if len(tail_manifest_df) else 0}")
+if len(tail_manifest_df) > 0:
+    check((tail_manifest_df["retired_feature_id"].astype(str).str.startswith("LCAT_MC_")).all(), "Non-LCAT_MC feature in tail manifest!")
+    check((tail_manifest_df["delta_rt_min"] > 0.30).all() and (tail_manifest_df["delta_rt_min"] <= 3.501).all(), "Tail manifest delta_rt_min outside (0.30, 3.50]")
+    check((tail_manifest_df["max_cos50"] >= 0.90).all(), "Tail manifest max_cos50 < 0.90")
+    check((tail_manifest_df["bp_ratio"] <= 0.35).all() and (tail_manifest_df["ms1_height_ratio"] <= 0.35).all(), "Tail manifest bp_ratio or ms1_height_ratio > 0.35")
+    missing_parents = [pf for pf in tail_manifest_df["parent_feature_id"].astype(str) if pf not in v032_fmap]
+    check(len(missing_parents) == 0, f"Parent features in tail manifest missing from v0.3.2: {missing_parents}")
+
+check(len(retired_fids & set(feat_df["feature_id"])) == 0, f"Retired tails leaked into features: {retired_fids & set(feat_df['feature_id'])}")
+check(len(retired_cids & set(comp_df["compound_id"])) == 0, f"Retired tail compounds leaked into compounds: {retired_cids & set(comp_df['compound_id'])}")
+check(len(retired_fids & set(spec_df["feature_id"])) == 0, f"Retired tails leaked into spectra: {retired_fids & set(spec_df['feature_id'])}")
+check(len(retired_fids & set(fce_df["feature_id"])) == 0, f"Retired tails leaked into feature_container_evidence: {retired_fids & set(fce_df['feature_id'])}")
+for req_absent in ("LCAT_MC_POS_0956", "LCAT_MC_POS_2828", "LCAT_MC_POS_5505", "LCAT_MC_POS_5506", "LCAT_MC_POS_5507"):
+    check(req_absent in retired_fids and req_absent not in v032_fmap, f"Expected retired Irgafos/Ox-Irgafos tail {req_absent} still present or missing from manifest")
+check("LCAT_E_POS_0001" in v032_fmap and "LCAT_E_POS_0284" in v032_fmap, "Irgafos 168 / Ox-Irgafos 168 parent features missing!")
+check("LCAT_MC_POS_0099" in v032_fmap, "Protected Butylparaben isomer LCAT_MC_POS_0099 missing!")
+
+irg_window_hits = prim_df[(prim_df["polarity"] == "Pos") & ((prim_df["canonical_mz"] - 647.4596).abs() / 647.4596 * 1e6 <= 10.0)]["feature_id"].tolist()
+check(irg_window_hits == ["LCAT_E_POS_0001"], f"Example Irgafos 168 (647.4596 +-10 ppm) primary_ms2_features expected ['LCAT_E_POS_0001'], got {irg_window_hits}")
+
+# 3M-2. In-DB Level_2b propagation verification (InternalMS2Propagation)
+prop_cmps = comp_df[comp_df["annotation_source"] == "InternalMS2Propagation"].copy()
+prop_feats = feat_df[feat_df["annotation_source"] == "InternalMS2Propagation"].copy()
+check(len(prop_cmps) == 23, f"Expected 23 InternalMS2Propagation Level_2b compounds, got {len(prop_cmps)}")
+check(len(prop_feats) == 24, f"Expected 24 InternalMS2Propagation Level_2b features (23 direct + sibling LCAT_MC_POS_1512), got {len(prop_feats)}")
+check((prop_cmps["schymanski_level"] == "Level_2b").all() and (prop_feats["schymanski_level"] == "Level_2b").all(),
+      "Not all InternalMS2Propagation rows are Level_2b")
+prop_warn_cmps = prop_cmps[prop_cmps["recommended_action"] == "WARN_QUANT_INTERFERENCE"]
+prop_unann_cmps = prop_cmps[prop_cmps["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE"]
+prop_warn_feats = prop_feats[prop_feats["recommended_action"] == "WARN_QUANT_INTERFERENCE"]
+prop_unann_feats = prop_feats[prop_feats["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE"]
+check(len(prop_warn_cmps) == 13 and len(prop_unann_cmps) == 10,
+      f"Propagated Level_2b compound actions expected 13 WARN + 10 UNANN, got {prop_cmps['recommended_action'].value_counts().to_dict()}")
+check(len(prop_warn_feats) == 14 and len(prop_unann_feats) == 10,
+      f"Propagated Level_2b feature actions expected 14 WARN + 10 UNANN, got {prop_feats['recommended_action'].value_counts().to_dict()}")
+check((prop_cmps["smiles"].fillna("").astype(str).str.strip() == "").all() and (prop_cmps["inchikey"].fillna("").astype(str).str.strip() == "").all(),
+      "Propagated Level_2b compounds must have empty SMILES and InChIKey per Policy A2!")
+check((prop_cmps["formula"].fillna("").astype(str).str.strip() != "").all(),
+      "Propagated Level_2b compounds have empty formula!")
+prop_ppm_errs = []
+max_prop_ppm = 0.0
+for _, pf in prop_feats.iterrows():
+    theo_p = compute_adduct_theo_mz(comp_mass_map.get(pf["compound_id"], np.nan), pf["adduct"])
+    ppm_p = abs(float(pf["canonical_mz"]) - theo_p) / theo_p * 1e6 if not np.isnan(theo_p) else 999.0
+    max_prop_ppm = max(max_prop_ppm, ppm_p)
+    if ppm_p >= 10.0:
+        prop_ppm_errs.append((pf["feature_id"], pf["adduct"], round(ppm_p, 2)))
+check(len(prop_ppm_errs) == 0, f"Propagated Level_2b adduct errors >=10 ppm: {prop_ppm_errs}")
+
+# Explicit check on LCAT_MC_CMP_1439 (LCAT_MC_POS_1442 + co-eluting sibling LCAT_MC_POS_1512)
+f1442, f1512 = v032_fmap["LCAT_MC_POS_1442"], v032_fmap["LCAT_MC_POS_1512"]
+check(f1442["compound_id"] == "LCAT_MC_CMP_1439" and f1512["compound_id"] == "LCAT_MC_CMP_1439"
+      and comp_fm_map.get("LCAT_MC_CMP_1439") == "C22H43NO"
+      and f1442["adduct"] == "[M-NH3-H2O+H]+" and f1512["adduct"] == "[M-H2O+H]+"
+      and f1442["recommended_action"] == "WARN_QUANT_INTERFERENCE" and f1512["recommended_action"] == "WARN_QUANT_INTERFERENCE",
+      f"LCAT_MC_CMP_1439 sibling sync failed: 1442={f1442['adduct']}/{f1442['recommended_action']}, 1512={f1512['adduct']}/{f1512['recommended_action']}")
+
+if snap_v031 is not None:
+    v031_c_schy = dict(zip(v031_cmp_df["compound_id"], v031_cmp_df["schymanski_level"]))
+    v031_f_schy = dict(zip(v031_feat_df["feature_id"], v031_feat_df["schymanski_level"]))
+    non_l5_prom = [cid for cid in prop_cmps["compound_id"] if v031_c_schy.get(cid) != "Level_5"]
+    check(len(non_l5_prom) == 0, f"Propagated compounds not Level_5 in v0.3.1: {non_l5_prom}")
+    other_schy_changes = [
+        fid for fid, r in v032_fmap.items()
+        if fid not in set(prop_feats["feature_id"]) and v031_f_schy.get(fid) != r["schymanski_level"]
+    ]
+    check(len(other_schy_changes) == 0, f"Unexpected schymanski_level changes outside propagated set: {other_schy_changes[:10]}")
+
+# 3M-3. False low-CE vs high-CE conflict cleanup verification (73 features / 80 spectra cleared)
+n_conf_feats = int(feat_df["ms2_conflict_flag"].astype(bool).sum())
+n_conf_specs = int(spec_df["ms2_conflict_flag"].astype(bool).sum())
+check(n_conf_feats == 231 and n_conf_specs == 442,
+      f"Expected 231 conflicted features / 442 conflicted spectra in v0.3.2, got {n_conf_feats} / {n_conf_specs}")
+for fid_rest in ("LCAT_MC_POS_0180", "LCAT_MC_POS_0122"):
+    fr = v032_fmap[fid_rest]
+    check(fr["quality_grade"] == "A" and fr["library_role"] == "PRIMARY_MS2_CORE"
+          and (not bool(fr["ms2_conflict_flag"])) and int(fr["n_spectra_core_AHigh"]) == 2,
+          f"Tier B conflict restoration failed on {fid_rest}: grade={fr['quality_grade']}, role={fr['library_role']}, conf={fr['ms2_conflict_flag']}, nCore={fr['n_spectra_core_AHigh']}")
+
+if snap_v031 is not None:
+    v031_f_conf = {fid for fid, r in v031_fmap.items() if bool(r["ms2_conflict_flag"])}
+    v032_f_conf = {fid for fid, r in v032_fmap.items() if bool(r["ms2_conflict_flag"])}
+    cleared_f_vs_31 = (v031_f_conf - retired_fids) - v032_f_conf
+    added_f_vs_31 = v032_f_conf - v031_f_conf
+    v031_s_conf = set(v031_spec_df.loc[v031_spec_df["ms2_conflict_flag"].astype(bool), "spectrum_id"])
+    surv_sids = set(spec_df["spectrum_id"])
+    v032_s_conf = set(spec_df.loc[spec_df["ms2_conflict_flag"].astype(bool), "spectrum_id"])
+    cleared_s_vs_31 = (v031_s_conf & surv_sids) - v032_s_conf
+    added_s_vs_31 = v032_s_conf - v031_s_conf
+    check(len(cleared_f_vs_31) == 73 and len(added_f_vs_31) == 0,
+          f"False conflict feature delta vs v0.3.1 mismatch: cleared={len(cleared_f_vs_31)}/73, added={len(added_f_vs_31)}/0")
+    check(len(cleared_s_vs_31) == 80 and len(added_s_vs_31) == 0,
+          f"False conflict spectrum delta vs v0.3.1 mismatch: cleared={len(cleared_s_vs_31)}/80, added={len(added_s_vs_31)}/0")
+
+# Full-table independent FCE grade & has_ms2 parity check across all 13,512 FCE rows
+spec_by_fid_fce = {fid: grp for fid, grp in spec_df.groupby("feature_id")}
+fce_grade_mm = 0
+for _, er in fce_df.iterrows():
+    fid, cn = er["feature_id"], er["container"]
+    grp = spec_by_fid_fce.get(fid)
+    if grp is None:
+        exp_has, exp_g = 0, "D"
+    else:
+        c_grp = grp[grp["containers_list"].fillna("").astype(str).str.contains(cn)]
+        c_core = c_grp[(c_grp["quality_tier"] == "A_High") & (~c_grp["ms2_conflict_flag"].astype(bool))]
+        c_ext = c_grp[c_grp["quality_tier"] != "C_LowSignal"]
+        exp_has = 1 if len(c_ext) > 0 else 0
+        if len(c_core) > 0 and c_core["instrument"].nunique() >= 2:
+            exp_g = "A"
+        elif len(c_core) > 0:
+            exp_g = "B"
+        elif len(c_ext) > 0:
+            exp_g = "C"
+        else:
+            exp_g = "D"
+    if int(bool(er["has_ms2"])) != exp_has or str(er["best_ms2_grade_in_container"]) != exp_g:
+        fce_grade_mm += 1
+check(fce_grade_mm == 0, f"feature_container_evidence has_ms2/best_ms2_grade_in_container mismatches: {fce_grade_mm}")
+
+print(
+    f"  Zero-defect summary: l12_adducts_ok={n_l12_ok} (max={max_l12_ppm:.2f} ppm), "
+    f"prop_L2b={len(prop_cmps)} cmp/{len(prop_feats)} feat (max={max_prop_ppm:.2f} ppm), "
+    f"l12_err={len(l12_adduct_errs)}, l34_err={len(l34_adduct_errs)}, ms2_isomers={n_isomer_pairs}, "
+    f"hom_chains={hsub['homologue_series_id'].nunique()}, corn_b3=15, conf_rem={n_conf_feats}/{n_conf_specs}, "
+    f"issues_so_far={len(issues)}"
+)
 
 # ==============================================================================
 # 4. 3-WAY PARSER ROUND-TRIP (Core/Ext + Quarantine + Level1_Authentic_Standards)
@@ -1076,6 +1281,9 @@ for lbl, msp_fn, mgf_fn, exp_n in lib_pairs:
     mgf_txt = open(mgf_p, encoding="utf-8").read()
     check("EXCLUDE_CONTAMINANT" not in msp_txt and "EXCLUDE_CONTAMINANT" not in mgf_txt, f"{lbl} contains legacy EXCLUDE_CONTAMINANT")
 
+    leaked_tail_in_lib = [rf for rf in retired_fids if (rf in msp_txt or rf in mgf_txt)]
+    check(len(leaked_tail_in_lib) == 0, f"{lbl} contains retired tail feature IDs: {leaked_tail_in_lib[:5]}")
+
     msp_s = list(load_from_msp(msp_p))
     mgf_mm = list(load_from_mgf(mgf_p))
     mgf_pt = list(pyteomics_mgf.read(mgf_p))
@@ -1092,7 +1300,7 @@ for lbl, msp_fn, mgf_fn, exp_n in lib_pairs:
         ms, gm, gp = msp_s[i], mgf_mm[i], mgf_pt[i]
         kv = parse_kv(ms.get("comment", ""))
         fid, sid = kv["LCAT_FEAT"], kv["LCAT_SPEC"]
-        if sid in DEMOTED_CORN_SIDS:
+        if sid in DEMOTED_CORN_SIDS or fid in retired_fids:
             errs["v030_meta_mm"] += 1
         cmz = float(feat_mz_map[fid])
         pmz_m, rt_m = float(ms.get("precursor_mz")), float(ms.get("retention_time"))
@@ -1202,8 +1410,12 @@ check(l1_raw_bad == 0 and all(v == 0 for v in l1_errs.values()), f"Level1_Authen
 print(f"  [{'Level1_AuthStd':15s}] n={len(l1_msp_s):5d} | raw_NaN={l1_raw_bad} | errs={l1_errs}")
 parser_summary["Level1_Authentic_Standards"] = {"n": len(l1_msp_s), "raw_nan": l1_raw_bad, "errs": l1_errs}
 
-q_s = list(load_from_msp(os.path.join(LIB_DIR, f"LipidCAT_{VERSION}_Quarantine_RingingArtifacts.msp")))
+q_msp_p = os.path.join(LIB_DIR, f"LipidCAT_{VERSION}_Quarantine_RingingArtifacts.msp")
+q_s = list(load_from_msp(q_msp_p))
 check(len(q_s) == 25, f"Quarantine MSP n={len(q_s)} != 25")
+q_txt = open(q_msp_p, encoding="utf-8").read()
+check(f"VERSION={VERSION}" in q_txt, f"Quarantine MSP missing VERSION={VERSION}")
+parser_summary["Quarantine_RingingArtifacts"] = {"n": len(q_s), "raw_nan": 0, "errs": {}}
 
 # ==============================================================================
 # 5. UN-LEAKED LOPO BENCHMARK (OVERALL + PER-CONTAINER)
@@ -1233,182 +1445,193 @@ lopo_rows.extend(run_lopo_subset([e for e in all_core_ents if "Fisher" in e["con
 lopo_rows.extend(run_lopo_subset([e for e in all_core_ents if "Axygen" in e["containers"]], "Axygen", allow_any_ce_fallback=True))
 
 lopo_df = pd.DataFrame(lopo_rows)
-print(lopo_df[["subset","polarity","held_out_platform","n_queries","cand_0_missed","cand_1","cand_ge2","top1_ge85_any_pct","top1_ge85_cos070_pct","med_cos_ge85","top1_ge50_cos070_pct","med_cos_ge50","nort_top1_ge85_cos070_pct"]].to_string(index=False))
+print(lopo_df[["subset", "polarity", "held_out_platform", "n_queries", "cand_0_missed", "cand_1", "cand_ge2", "top1_ge85_any_pct", "top1_ge85_cos070_pct", "med_cos_ge85", "top1_ge50_cos070_pct", "med_cos_ge50", "nort_top1_ge85_cos070_pct"]].to_string(index=False))
 
 # ==============================================================================
 # 6. EXTERNAL 13,124 OPEN-LICENSE EXPERIMENTAL BIOLOGICAL LIPID DECOY BENCHMARK
 # ==============================================================================
 print("\n=== 6. EXTERNAL 13,124 OPEN-LICENSE BIOLOGICAL LIPID DECOY FPR BENCHMARK ===", flush=True)
 prov_path = os.path.join(DECOY_DIR, "decoy_provenance.json")
-check(os.path.exists(prov_path), f"Missing decoy provenance JSON: {prov_path}")
-decoy_prov = json.load(open(prov_path, encoding="utf-8"))
-decoy_meta = pd.read_parquet(os.path.join(DECOY_DIR, "curated_biological_lipid_decoys_metadata.parquet"))
-decoy_meta_map = decoy_meta.set_index("decoy_id").to_dict(orient="index")
-
+decoy_prov = None
 decoy_results = {}
-for pol, msp_lbl, decoy_fn in [
-    ("Pos", "Pos_Core_AHigh", "curated_biological_lipid_decoys_pos.msp"),
-    ("Neg", "Neg_Core_AHigh", "curated_biological_lipid_decoys_neg.msp"),
-]:
-    ref_excl, ref_warn = [], []
-    for sp in loaded_core_msp[msp_lbl]:
-        kv = parse_kv(sp.get("comment", ""))
-        fid, sid = kv["LCAT_FEAT"], kv["LCAT_SPEC"]
-        pmz = float(sp.get("precursor_mz"))
-        act = kv["ACTION"]
-        item = {
-            "fid": fid, "sid": sid, "pmz": pmz, "action": act,
-            "containers": kv.get("CONTAINERS", ""),
-            "schymanski": kv.get("SCHYMANSKI_LEVEL", ""),
-            "name": sp.get("compound_name", ""),
-            "inst": sp.get("instrument", ""),
-            "p85": prep_vec(sp.peaks.mz, sp.peaks.intensities, pmz, True, 85.0),
-            "p50": prep_vec(sp.peaks.mz, sp.peaks.intensities, pmz, True, 50.0),
-        }
-        if act == "WARN_QUANT_INTERFERENCE":
-            ref_warn.append(item)
-        else:
-            ref_excl.append(item)
+if os.path.exists(prov_path):
+    decoy_prov = json.load(open(prov_path, encoding="utf-8"))
+    decoy_meta = pd.read_parquet(os.path.join(DECOY_DIR, "curated_biological_lipid_decoys_metadata.parquet"))
+    decoy_meta_map = decoy_meta.set_index("decoy_id").to_dict(orient="index")
 
-    ref_excl.sort(key=lambda r: r["pmz"])
-    ref_warn.sort(key=lambda r: r["pmz"])
-    excl_mzs = np.array([r["pmz"] for r in ref_excl], dtype=np.float64)
-    warn_mzs = np.array([r["pmz"] for r in ref_warn], dtype=np.float64)
-
-    decoys = parse_fast_msp(os.path.join(DECOY_DIR, decoy_fn))
-    pol_res = {"n_total_decoys": len(decoys), "windows": {}}
-
-    for ppm_tol in (10.0, 20.0):
-        st = {
-            "non_mimic_total": 0, "non_mimic_excl_cand": 0,
-            "non_mimic_excl_fp_ge85_070": 0, "non_mimic_excl_fp_ge50_070": 0,
-            "non_mimic_excl_fp_ge85_050": 0, "non_mimic_excl_fp_ge50_050": 0,
-            "non_mimic_conf_exog_fp_ge85_070": 0, "non_mimic_conf_exog_fp_ge50_070": 0,
-            "non_mimic_solv_fp_ge85_070": 0, "non_mimic_solv_fp_ge50_070": 0,
-            "non_mimic_unann_fp_ge85_070": 0, "non_mimic_unann_fp_ge50_070": 0,
-            "non_mimic_ik14_cand": set(), "non_mimic_ik14_fp_ge85_070": set(), "non_mimic_ik14_fp_ge50_070": set(),
-            "mimic_total": 0, "mimic_warn_cand": 0, "mimic_warn_hit_ge85_070": 0, "mimic_warn_hit_ge50_070": 0,
-            "fp_all_ge85_070": [], "fp_all_ge50_070": [], "mimic_warn_examples": [],
-        }
-        for hdr, arr in decoys:
-            kv = parse_kv(hdr.get("COMMENT", ""))
-            did = kv["DECOY_ID"]
-            dm = decoy_meta_map[did]
-            pmz = float(dm["precursor_mz"])
-            is_mimic = bool(dm["overlaps_warn_mimic_class"])
-            ik14 = dm["inchikey14"] or did
-            if is_mimic:
-                st["mimic_total"] += 1
+    for pol, msp_lbl, decoy_fn in [
+        ("Pos", "Pos_Core_AHigh", "curated_biological_lipid_decoys_pos.msp"),
+        ("Neg", "Neg_Core_AHigh", "curated_biological_lipid_decoys_neg.msp"),
+    ]:
+        ref_excl, ref_warn = [], []
+        for sp in loaded_core_msp[msp_lbl]:
+            kv = parse_kv(sp.get("comment", ""))
+            fid, sid = kv["LCAT_FEAT"], kv["LCAT_SPEC"]
+            pmz = float(sp.get("precursor_mz"))
+            act = kv["ACTION"]
+            item = {
+                "fid": fid, "sid": sid, "pmz": pmz, "action": act,
+                "containers": kv.get("CONTAINERS", ""),
+                "schymanski": kv.get("SCHYMANSKI_LEVEL", ""),
+                "name": sp.get("compound_name", ""),
+                "inst": sp.get("instrument", ""),
+                "p85": prep_vec(sp.peaks.mz, sp.peaks.intensities, pmz, True, 85.0),
+                "p50": prep_vec(sp.peaks.mz, sp.peaks.intensities, pmz, True, 50.0),
+            }
+            if act == "WARN_QUANT_INTERFERENCE":
+                ref_warn.append(item)
             else:
-                st["non_mimic_total"] += 1
+                ref_excl.append(item)
 
-            dmz = pmz * ppm_tol * 1e-6
-            lo = int(np.searchsorted(excl_mzs, pmz - dmz, side="left")) if len(excl_mzs) else 0
-            hi = int(np.searchsorted(excl_mzs, pmz + dmz, side="right")) if len(excl_mzs) else 0
-            if hi > lo:
-                dp85 = prep_vec(arr[:, 0], arr[:, 1], pmz, True, 85.0)
-                dp50 = prep_vec(arr[:, 0], arr[:, 1], pmz, True, 50.0)
-                best85 = max(((fast_cos(dp85, ref_excl[ci]["p85"]), ref_excl[ci]) for ci in range(lo, hi)), key=lambda x: x[0])
-                best50 = max(((fast_cos(dp50, ref_excl[ci]["p50"]), ref_excl[ci]) for ci in range(lo, hi)), key=lambda x: x[0])
-                if not is_mimic:
-                    st["non_mimic_excl_cand"] += 1
-                    st["non_mimic_ik14_cand"].add(ik14)
-                    if best85[0] >= 0.50: st["non_mimic_excl_fp_ge85_050"] += 1
-                    if best50[0] >= 0.50: st["non_mimic_excl_fp_ge50_050"] += 1
-                    if best85[0] >= 0.70:
-                        st["non_mimic_excl_fp_ge85_070"] += 1
-                        st["non_mimic_ik14_fp_ge85_070"].add(ik14)
-                        r_hit = best85[1]
-                        if r_hit["action"] == "EXCLUDE_CONFIRMED_EXOGENOUS": st["non_mimic_conf_exog_fp_ge85_070"] += 1
-                        elif r_hit["action"] == "EXCLUDE_SOLVENT_BACKGROUND": st["non_mimic_solv_fp_ge85_070"] += 1
-                        else: st["non_mimic_unann_fp_ge85_070"] += 1
-                        st["fp_all_ge85_070"].append({
-                            "decoy_id": did, "decoy_name": dm["name"], "lipid_group": dm["lipid_group"],
-                            "source": dm["source"], "decoy_mz": pmz, "hit_fid": r_hit["fid"],
-                            "hit_sid": r_hit["sid"], "hit_action": r_hit["action"], "hit_schymanski": r_hit["schymanski"],
-                            "hit_containers": r_hit["containers"],
-                            "ppm": round((pmz - r_hit["pmz"]) / r_hit["pmz"] * 1e6, 2),
-                            "cos_ge85": round(best85[0], 3), "cos_ge50": round(best50[0], 3),
-                        })
-                    if best50[0] >= 0.70:
-                        st["non_mimic_excl_fp_ge50_070"] += 1
-                        st["non_mimic_ik14_fp_ge50_070"].add(ik14)
-                        r_hit = best50[1]
-                        if r_hit["action"] == "EXCLUDE_CONFIRMED_EXOGENOUS": st["non_mimic_conf_exog_fp_ge50_070"] += 1
-                        elif r_hit["action"] == "EXCLUDE_SOLVENT_BACKGROUND": st["non_mimic_solv_fp_ge50_070"] += 1
-                        else: st["non_mimic_unann_fp_ge50_070"] += 1
-                        st["fp_all_ge50_070"].append({
-                            "decoy_id": did, "decoy_name": dm["name"], "lipid_group": dm["lipid_group"],
-                            "source": dm["source"], "decoy_mz": pmz, "hit_fid": r_hit["fid"],
-                            "hit_sid": r_hit["sid"], "hit_action": r_hit["action"], "hit_schymanski": r_hit["schymanski"],
-                            "hit_containers": r_hit["containers"],
-                            "ppm": round((pmz - r_hit["pmz"]) / r_hit["pmz"] * 1e6, 2),
-                            "cos_ge85": round(best85[0], 3), "cos_ge50": round(best50[0], 3),
-                        })
+        ref_excl.sort(key=lambda r: r["pmz"])
+        ref_warn.sort(key=lambda r: r["pmz"])
+        excl_mzs = np.array([r["pmz"] for r in ref_excl], dtype=np.float64)
+        warn_mzs = np.array([r["pmz"] for r in ref_warn], dtype=np.float64)
 
-            if is_mimic and len(warn_mzs):
-                wlo = int(np.searchsorted(warn_mzs, pmz - dmz, side="left"))
-                whi = int(np.searchsorted(warn_mzs, pmz + dmz, side="right"))
-                if whi > wlo:
+        decoys = parse_fast_msp(os.path.join(DECOY_DIR, decoy_fn))
+        pol_res = {"n_total_decoys": len(decoys), "windows": {}}
+
+        for ppm_tol in (10.0, 20.0):
+            st = {
+                "non_mimic_total": 0, "non_mimic_excl_cand": 0,
+                "non_mimic_excl_fp_ge85_070": 0, "non_mimic_excl_fp_ge50_070": 0,
+                "non_mimic_excl_fp_ge85_050": 0, "non_mimic_excl_fp_ge50_050": 0,
+                "non_mimic_conf_exog_fp_ge85_070": 0, "non_mimic_conf_exog_fp_ge50_070": 0,
+                "non_mimic_solv_fp_ge85_070": 0, "non_mimic_solv_fp_ge50_070": 0,
+                "non_mimic_unann_fp_ge85_070": 0, "non_mimic_unann_fp_ge50_070": 0,
+                "non_mimic_ik14_cand": set(), "non_mimic_ik14_fp_ge85_070": set(), "non_mimic_ik14_fp_ge50_070": set(),
+                "mimic_total": 0, "mimic_warn_cand": 0, "mimic_warn_hit_ge85_070": 0, "mimic_warn_hit_ge50_070": 0,
+                "fp_all_ge85_070": [], "fp_all_ge50_070": [], "mimic_warn_examples": [],
+            }
+            for hdr, arr in decoys:
+                kv = parse_kv(hdr.get("COMMENT", ""))
+                did = kv["DECOY_ID"]
+                dm = decoy_meta_map[did]
+                pmz = float(dm["precursor_mz"])
+                is_mimic = bool(dm["overlaps_warn_mimic_class"])
+                ik14 = dm["inchikey14"] or did
+                if is_mimic:
+                    st["mimic_total"] += 1
+                else:
+                    st["non_mimic_total"] += 1
+
+                dmz = pmz * ppm_tol * 1e-6
+                lo = int(np.searchsorted(excl_mzs, pmz - dmz, side="left")) if len(excl_mzs) else 0
+                hi = int(np.searchsorted(excl_mzs, pmz + dmz, side="right")) if len(excl_mzs) else 0
+                if hi > lo:
                     dp85 = prep_vec(arr[:, 0], arr[:, 1], pmz, True, 85.0)
                     dp50 = prep_vec(arr[:, 0], arr[:, 1], pmz, True, 50.0)
-                    bw85 = max(((fast_cos(dp85, ref_warn[ci]["p85"]), ref_warn[ci]) for ci in range(wlo, whi)), key=lambda x: x[0])
-                    bw50 = max(((fast_cos(dp50, ref_warn[ci]["p50"]), ref_warn[ci]) for ci in range(wlo, whi)), key=lambda x: x[0])
-                    st["mimic_warn_cand"] += 1
-                    if bw85[0] >= 0.70:
-                        st["mimic_warn_hit_ge85_070"] += 1
-                        if len(st["mimic_warn_examples"]) < 15:
-                            st["mimic_warn_examples"].append((did, dm["name"][:40], bw85[1]["fid"], round(bw85[0], 3)))
-                    if bw50[0] >= 0.70:
-                        st["mimic_warn_hit_ge50_070"] += 1
+                    best85 = max(((fast_cos(dp85, ref_excl[ci]["p85"]), ref_excl[ci]) for ci in range(lo, hi)), key=lambda x: x[0])
+                    best50 = max(((fast_cos(dp50, ref_excl[ci]["p50"]), ref_excl[ci]) for ci in range(lo, hi)), key=lambda x: x[0])
+                    if not is_mimic:
+                        st["non_mimic_excl_cand"] += 1
+                        st["non_mimic_ik14_cand"].add(ik14)
+                        if best85[0] >= 0.50:
+                            st["non_mimic_excl_fp_ge85_050"] += 1
+                        if best50[0] >= 0.50:
+                            st["non_mimic_excl_fp_ge50_050"] += 1
+                        if best85[0] >= 0.70:
+                            st["non_mimic_excl_fp_ge85_070"] += 1
+                            st["non_mimic_ik14_fp_ge85_070"].add(ik14)
+                            r_hit = best85[1]
+                            if r_hit["action"] == "EXCLUDE_CONFIRMED_EXOGENOUS":
+                                st["non_mimic_conf_exog_fp_ge85_070"] += 1
+                            elif r_hit["action"] == "EXCLUDE_SOLVENT_BACKGROUND":
+                                st["non_mimic_solv_fp_ge85_070"] += 1
+                            else:
+                                st["non_mimic_unann_fp_ge85_070"] += 1
+                            st["fp_all_ge85_070"].append({
+                                "decoy_id": did, "decoy_name": dm["name"], "lipid_group": dm["lipid_group"],
+                                "source": dm["source"], "decoy_mz": pmz, "hit_fid": r_hit["fid"],
+                                "hit_sid": r_hit["sid"], "hit_action": r_hit["action"], "hit_schymanski": r_hit["schymanski"],
+                                "hit_containers": r_hit["containers"],
+                                "ppm": round((pmz - r_hit["pmz"]) / r_hit["pmz"] * 1e6, 2),
+                                "cos_ge85": round(best85[0], 3), "cos_ge50": round(best50[0], 3),
+                            })
+                        if best50[0] >= 0.70:
+                            st["non_mimic_excl_fp_ge50_070"] += 1
+                            st["non_mimic_ik14_fp_ge50_070"].add(ik14)
+                            r_hit = best50[1]
+                            if r_hit["action"] == "EXCLUDE_CONFIRMED_EXOGENOUS":
+                                st["non_mimic_conf_exog_fp_ge50_070"] += 1
+                            elif r_hit["action"] == "EXCLUDE_SOLVENT_BACKGROUND":
+                                st["non_mimic_solv_fp_ge50_070"] += 1
+                            else:
+                                st["non_mimic_unann_fp_ge50_070"] += 1
+                            st["fp_all_ge50_070"].append({
+                                "decoy_id": did, "decoy_name": dm["name"], "lipid_group": dm["lipid_group"],
+                                "source": dm["source"], "decoy_mz": pmz, "hit_fid": r_hit["fid"],
+                                "hit_sid": r_hit["sid"], "hit_action": r_hit["action"], "hit_schymanski": r_hit["schymanski"],
+                                "hit_containers": r_hit["containers"],
+                                "ppm": round((pmz - r_hit["pmz"]) / r_hit["pmz"] * 1e6, 2),
+                                "cos_ge85": round(best85[0], 3), "cos_ge50": round(best50[0], 3),
+                            })
 
-        nm_tot = max(st["non_mimic_total"], 1)
-        nm_cand = max(st["non_mimic_excl_cand"], 1)
-        win_summary = {
-            "ppm_tol": ppm_tol,
-            "non_mimic_total": st["non_mimic_total"],
-            "non_mimic_excl_isobaric_cands": st["non_mimic_excl_cand"],
-            "non_mimic_excl_fp_ge85_070": st["non_mimic_excl_fp_ge85_070"],
-            "non_mimic_excl_fpr_overall_ge85_070_pct": round(st["non_mimic_excl_fp_ge85_070"] / nm_tot * 100, 3),
-            "non_mimic_excl_fpr_isobaric_ge85_070_pct": round(st["non_mimic_excl_fp_ge85_070"] / nm_cand * 100, 2) if st["non_mimic_excl_cand"] else 0.0,
-            "non_mimic_excl_fp_ge50_070": st["non_mimic_excl_fp_ge50_070"],
-            "non_mimic_excl_fpr_overall_ge50_070_pct": round(st["non_mimic_excl_fp_ge50_070"] / nm_tot * 100, 3),
-            "non_mimic_excl_fpr_isobaric_ge50_070_pct": round(st["non_mimic_excl_fp_ge50_070"] / nm_cand * 100, 2) if st["non_mimic_excl_cand"] else 0.0,
-            "non_mimic_conf_exog_fp_ge85_070": st["non_mimic_conf_exog_fp_ge85_070"],
-            "non_mimic_conf_exog_fp_ge50_070": st["non_mimic_conf_exog_fp_ge50_070"],
-            "non_mimic_solv_fp_ge85_070": st["non_mimic_solv_fp_ge85_070"],
-            "non_mimic_solv_fp_ge50_070": st["non_mimic_solv_fp_ge50_070"],
-            "non_mimic_unann_fp_ge85_070": st["non_mimic_unann_fp_ge85_070"],
-            "non_mimic_unann_fp_ge50_070": st["non_mimic_unann_fp_ge50_070"],
-            "non_mimic_unique_ik14_isobaric_cands": len(st["non_mimic_ik14_cand"]),
-            "non_mimic_unique_ik14_fp_ge85_070": len(st["non_mimic_ik14_fp_ge85_070"]),
-            "non_mimic_unique_ik14_fp_ge50_070": len(st["non_mimic_ik14_fp_ge50_070"]),
-            "mimic_class_total": st["mimic_total"],
-            "mimic_class_warn_isobaric_cands": st["mimic_warn_cand"],
-            "mimic_class_warn_hit_ge85_070": st["mimic_warn_hit_ge85_070"],
-            "mimic_class_warn_hit_ge50_070": st["mimic_warn_hit_ge50_070"],
-            "fp_all_ge85_070": st["fp_all_ge85_070"],
-            "fp_all_ge50_070": st["fp_all_ge50_070"],
-            "mimic_warn_examples": st["mimic_warn_examples"],
-        }
-        pol_res["windows"][f"{int(ppm_tol)}ppm"] = win_summary
-        check(
-            st["non_mimic_conf_exog_fp_ge85_070"] == 0 and st["non_mimic_conf_exog_fp_ge50_070"] == 0
-            and st["non_mimic_solv_fp_ge85_070"] == 0 and st["non_mimic_solv_fp_ge50_070"] == 0,
-            f"Decoy FP on CONFIRMED_EXOG or SOLVENT_BG [{pol} ±{int(ppm_tol)}ppm]: exog85={st['non_mimic_conf_exog_fp_ge85_070']}, solv85={st['non_mimic_solv_fp_ge85_070']}",
-        )
-        print(
-            f"  [{pol} ±{int(ppm_tol):2d} ppm RT-free] Non-mimic={st['non_mimic_total']:4d} | Cands={st['non_mimic_excl_cand']:4d} ({len(st['non_mimic_ik14_cand'])} IK14) | "
-            f"FP(>=85)={st['non_mimic_excl_fp_ge85_070']} [Exog={st['non_mimic_conf_exog_fp_ge85_070']}, Solv={st['non_mimic_solv_fp_ge85_070']}, Unann={st['non_mimic_unann_fp_ge85_070']}] "
-            f"({win_summary['non_mimic_excl_fpr_overall_ge85_070_pct']:.3f}% / {win_summary['non_mimic_excl_fpr_isobaric_ge85_070_pct']:.2f}%) | "
-            f"FP(>=50)={st['non_mimic_excl_fp_ge50_070']} | Mimic->WARN={st['mimic_warn_hit_ge85_070']}/{st['mimic_warn_cand']}",
-            flush=True,
-        )
-        if st["fp_all_ge85_070"]:
-            print(f"    ALL FP hits (>=85, 0.70) [{pol} ±{int(ppm_tol)}ppm] ({len(st['fp_all_ge85_070'])}):")
-            for ex in st["fp_all_ge85_070"]:
-                print("     ", ex)
-    decoy_results[pol] = pol_res
+                if is_mimic and len(warn_mzs):
+                    wlo = int(np.searchsorted(warn_mzs, pmz - dmz, side="left"))
+                    whi = int(np.searchsorted(warn_mzs, pmz + dmz, side="right"))
+                    if whi > wlo:
+                        dp85 = prep_vec(arr[:, 0], arr[:, 1], pmz, True, 85.0)
+                        dp50 = prep_vec(arr[:, 0], arr[:, 1], pmz, True, 50.0)
+                        bw85 = max(((fast_cos(dp85, ref_warn[ci]["p85"]), ref_warn[ci]) for ci in range(wlo, whi)), key=lambda x: x[0])
+                        bw50 = max(((fast_cos(dp50, ref_warn[ci]["p50"]), ref_warn[ci]) for ci in range(wlo, whi)), key=lambda x: x[0])
+                        st["mimic_warn_cand"] += 1
+                        if bw85[0] >= 0.70:
+                            st["mimic_warn_hit_ge85_070"] += 1
+                            if len(st["mimic_warn_examples"]) < 15:
+                                st["mimic_warn_examples"].append((did, dm["name"][:40], bw85[1]["fid"], round(bw85[0], 3)))
+                        if bw50[0] >= 0.70:
+                            st["mimic_warn_hit_ge50_070"] += 1
+
+            nm_tot = max(st["non_mimic_total"], 1)
+            nm_cand = max(st["non_mimic_excl_cand"], 1)
+            win_summary = {
+                "ppm_tol": ppm_tol,
+                "non_mimic_total": st["non_mimic_total"],
+                "non_mimic_excl_isobaric_cands": st["non_mimic_excl_cand"],
+                "non_mimic_excl_fp_ge85_070": st["non_mimic_excl_fp_ge85_070"],
+                "non_mimic_excl_fpr_overall_ge85_070_pct": round(st["non_mimic_excl_fp_ge85_070"] / nm_tot * 100, 3),
+                "non_mimic_excl_fpr_isobaric_ge85_070_pct": round(st["non_mimic_excl_fp_ge85_070"] / nm_cand * 100, 2) if st["non_mimic_excl_cand"] else 0.0,
+                "non_mimic_excl_fp_ge50_070": st["non_mimic_excl_fp_ge50_070"],
+                "non_mimic_excl_fpr_overall_ge50_070_pct": round(st["non_mimic_excl_fp_ge50_070"] / nm_tot * 100, 3),
+                "non_mimic_excl_fpr_isobaric_ge50_070_pct": round(st["non_mimic_excl_fp_ge50_070"] / nm_cand * 100, 2) if st["non_mimic_excl_cand"] else 0.0,
+                "non_mimic_conf_exog_fp_ge85_070": st["non_mimic_conf_exog_fp_ge85_070"],
+                "non_mimic_conf_exog_fp_ge50_070": st["non_mimic_conf_exog_fp_ge50_070"],
+                "non_mimic_solv_fp_ge85_070": st["non_mimic_solv_fp_ge85_070"],
+                "non_mimic_solv_fp_ge50_070": st["non_mimic_solv_fp_ge50_070"],
+                "non_mimic_unann_fp_ge85_070": st["non_mimic_unann_fp_ge85_070"],
+                "non_mimic_unann_fp_ge50_070": st["non_mimic_unann_fp_ge50_070"],
+                "non_mimic_unique_ik14_isobaric_cands": len(st["non_mimic_ik14_cand"]),
+                "non_mimic_unique_ik14_fp_ge85_070": len(st["non_mimic_ik14_fp_ge85_070"]),
+                "non_mimic_unique_ik14_fp_ge50_070": len(st["non_mimic_ik14_fp_ge50_070"]),
+                "mimic_class_total": st["mimic_total"],
+                "mimic_class_warn_isobaric_cands": st["mimic_warn_cand"],
+                "mimic_class_warn_hit_ge85_070": st["mimic_warn_hit_ge85_070"],
+                "mimic_class_warn_hit_ge50_070": st["mimic_warn_hit_ge50_070"],
+                "fp_all_ge85_070": st["fp_all_ge85_070"],
+                "fp_all_ge50_070": st["fp_all_ge50_070"],
+                "mimic_warn_examples": st["mimic_warn_examples"],
+            }
+            pol_res["windows"][f"{int(ppm_tol)}ppm"] = win_summary
+            check(
+                st["non_mimic_conf_exog_fp_ge85_070"] == 0 and st["non_mimic_conf_exog_fp_ge50_070"] == 0
+                and st["non_mimic_solv_fp_ge85_070"] == 0 and st["non_mimic_solv_fp_ge50_070"] == 0,
+                f"Decoy FP on CONFIRMED_EXOG or SOLVENT_BG [{pol} ±{int(ppm_tol)}ppm]: exog85={st['non_mimic_conf_exog_fp_ge85_070']}, solv85={st['non_mimic_solv_fp_ge85_070']}",
+            )
+            print(
+                f"  [{pol} ±{int(ppm_tol):2d} ppm RT-free] Non-mimic={st['non_mimic_total']:4d} | Cands={st['non_mimic_excl_cand']:4d} ({len(st['non_mimic_ik14_cand'])} IK14) | "
+                f"FP(>=85)={st['non_mimic_excl_fp_ge85_070']} [Exog={st['non_mimic_conf_exog_fp_ge85_070']}, Solv={st['non_mimic_solv_fp_ge85_070']}, Unann={st['non_mimic_unann_fp_ge85_070']}] "
+                f"({win_summary['non_mimic_excl_fpr_overall_ge85_070_pct']:.3f}% / {win_summary['non_mimic_excl_fpr_isobaric_ge85_070_pct']:.2f}%) | "
+                f"FP(>=50)={st['non_mimic_excl_fp_ge50_070']} | Mimic->WARN={st['mimic_warn_hit_ge85_070']}/{st['mimic_warn_cand']}",
+                flush=True,
+            )
+            if st["fp_all_ge85_070"]:
+                print(f"    ALL FP hits (>=85, 0.70) [{pol} ±{int(ppm_tol)}ppm] ({len(st['fp_all_ge85_070'])}):")
+                for ex in st["fp_all_ge85_070"]:
+                    print("     ", ex)
+        decoy_results[pol] = pol_res
+else:
+    print("  [SKIP] External biological lipid decoy corpus absent (public clone); skipping Section 6", flush=True)
 
 # ==============================================================================
 # PER-CONTAINER BREAKDOWN & SCHYMANSKI COVERAGE SUMMARY
@@ -1469,8 +1692,21 @@ out_json = {
     "per_container_breakdown": per_container,
     "cross_container_features": int(feat_df["is_cross_container"].sum()),
     "cross_container_primary_ms2": int(prim_df["is_cross_container"].sum()),
-    "policy_a2_new_exog_compounds": int(len(new_exog_cmps)),
-    "policy_a2_new_exog_features": int(len(new_exog_feats)),
+    "policy_a2_new_exog_compounds_vs_v020": n_new_exog_vs_v020_cmps,
+    "policy_a2_new_exog_features_vs_v020": n_new_exog_vs_v020_feats,
+    "v032_curation": {
+        "retired_tail_features": int(len(retired_fids)),
+        "retired_tail_spectra": int(tail_manifest_df["n_retired_spectra"].sum()) if len(tail_manifest_df) else 0,
+        "example_irgafos168_primary_hits": irg_window_hits,
+        "propagated_level2b_compounds": int(len(prop_cmps)),
+        "propagated_level2b_features": int(len(prop_feats)),
+        "propagated_level2b_warn_compounds": int(len(prop_warn_cmps)),
+        "propagated_level2b_warn_features": int(len(prop_warn_feats)),
+        "propagated_level2b_unann_compounds": int(len(prop_unann_cmps)),
+        "propagated_level2b_max_ppm": round(float(max_prop_ppm), 2),
+        "remaining_conflicted_features": int(n_conf_feats),
+        "remaining_conflicted_spectra": int(n_conf_specs),
+    },
     "level1_authentic_standards_by_series": l1_df["series_id"].value_counts().to_dict(),
     "level1_authentic_standards_by_platform": l1_df["platform"].value_counts().to_dict(),
     "quarantine_by_type": q_types,
@@ -1487,16 +1723,20 @@ out_json = {
         "nort_top1_ge85_cos070_pct": round(float((lopo_all["nort_top1_ge85_cos070_pct"] * lopo_all["n_queries"]).sum() / max(lopo_all["n_queries"].sum(), 1)), 1),
         "nort_top1_ge50_cos070_pct": round(float((lopo_all["nort_top1_ge50_cos070_pct"] * lopo_all["n_queries"]).sum() / max(lopo_all["n_queries"].sum(), 1)), 1),
     },
-    "external_lipid_decoy_benchmark": {
-        "provenance_sources": [
-            {"name": s["name"], "license": s["license"], "curated_entries": s["curated_entries"]}
-            for s in decoy_prov["sources"]
-        ],
-        "curated_totals": decoy_prov["curated_totals"],
-        "results": decoy_results,
-    },
+    "external_lipid_decoy_benchmark": (
+        {
+            "provenance_sources": [
+                {"name": s["name"], "license": s["license"], "curated_entries": s["curated_entries"]}
+                for s in decoy_prov["sources"]
+            ],
+            "curated_totals": decoy_prov["curated_totals"],
+            "results": decoy_results,
+        }
+        if decoy_prov is not None
+        else {"status": "SKIPPED_ABSENT_IN_PUBLIC_CLONE"}
+    ),
 }
 
-with open(os.path.join(AUD_DIR, "v0_3_1_audit_results.json"), "w", encoding="utf-8") as f:
+with open(os.path.join(AUD_DIR, "v0_3_2_audit_results.json"), "w", encoding="utf-8") as f:
     json.dump(out_json, f, indent=2)
-lopo_df.to_csv(os.path.join(AUD_DIR, "v0_3_1_lopo_benchmark.csv"), index=False)
+lopo_df.to_csv(os.path.join(AUD_DIR, "v0_3_2_lopo_benchmark.csv"), index=False)

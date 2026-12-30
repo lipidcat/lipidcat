@@ -108,6 +108,7 @@ const SOURCES: [RegExp, string][] = [
   [/MassBank/, 'MassBank'],
   [/GNPS/, 'GNPS'],
   [/OpenSpectralLib/, 'Open spectral library'],
+  [/InternalMS2Propagation/, 'Library spectrum match'],
   [/^Paper/, PAPER],
   [/LMSD/, 'LIPID MAPS'],
   [/msbuddy/, 'msbuddy'],

@@ -1,0 +1,633 @@
+{
+  "version": "v0.3.2",
+  "baseline_version": "v0.3.1",
+  "counts": {
+    "compounds": 10817,
+    "features": 11954,
+    "features_pos": 11650,
+    "features_neg": 304,
+    "primary_ms2_features": 6555,
+    "ms1_candidate_pool": 5399,
+    "spectra": 11092,
+    "quarantine_artifacts": 16,
+    "feature_container_evidence": 13512,
+    "level1_authentic_standards": 414
+  },
+  "schymanski_compounds": {
+    "Level_5": 8747,
+    "Level_3": 1376,
+    "Level_4": 358,
+    "Level_2b": 204,
+    "Level_2a": 119,
+    "Level_1": 11,
+    "Unannotated_Paper_Discrepancy": 2
+  },
+  "schymanski_features": {
+    "Level_5": 9299,
+    "Level_3": 1619,
+    "Level_4": 435,
+    "Level_2a": 299,
+    "Level_2b": 287,
+    "Level_1": 13,
+    "Unannotated_Paper_Discrepancy": 2
+  },
+  "schymanski_primary_ms2": {
+    "Level_5": 4340,
+    "Level_3": 1356,
+    "Level_4": 390,
+    "Level_2b": 233,
+    "Level_2a": 221,
+    "Level_1": 13,
+    "Unannotated_Paper_Discrepancy": 2
+  },
+  "quality_grades_features": {
+    "A": 1373,
+    "B": 3238,
+    "C": 1944,
+    "D": 5399
+  },
+  "quality_grades_compounds": {
+    "A": 1307,
+    "B": 2950,
+    "C": 1797,
+    "D": 4763
+  },
+  "actions_compounds": {
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10610,
+    "WARN_QUANT_INTERFERENCE": 85,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 80,
+    "EXCLUDE_SOLVENT_BACKGROUND": 42
+  },
+  "actions_features": {
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 11547,
+    "WARN_QUANT_INTERFERENCE": 204,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 152,
+    "EXCLUDE_SOLVENT_BACKGROUND": 51
+  },
+  "actions_spectra": {
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10090,
+    "WARN_QUANT_INTERFERENCE": 561,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 399,
+    "EXCLUDE_SOLVENT_BACKGROUND": 42
+  },
+  "elution_profile_features": {
+    "chromatographic_peak": 10510,
+    "continuous_bleed": 1444
+  },
+  "elution_profile_primary_ms2": {
+    "chromatographic_peak": 5527,
+    "continuous_bleed": 1028
+  },
+  "sirius_canopus_annotated_features": 669,
+  "sirius_canopus_annotated_primary_ms2": 669,
+  "spectra_tiers": {
+    "A_High": 7644,
+    "B5_SinglePlat_Gt1000Da": 1617,
+    "C_LowSignal": 829,
+    "B3_UnverifiedPurity_2023CSV": 364,
+    "B2_LowFrag": 323,
+    "B1_Chimeric": 159,
+    "B4_OffRT": 156
+  },
+  "ms2_conflicts": {
+    "conflicted_features": 231,
+    "conflicted_spectra": 442,
+    "cleared_tier_a_features": 71,
+    "cleared_tier_b_features": 2,
+    "cleared_spectra_total": 80,
+    "retired_conflicted_features": 3,
+    "retired_conflicted_spectra": 5
+  },
+  "v032_curation_summary": {
+    "tail_consolidation": {
+      "retired_features_count": 23,
+      "retired_compounds_count": 23,
+      "retired_spectra_count": 33,
+      "retired_fce_count": 23,
+      "retired_feature_ids": [
+        "LCAT_MC_POS_0236",
+        "LCAT_MC_POS_0718",
+        "LCAT_MC_POS_0956",
+        "LCAT_MC_POS_1010",
+        "LCAT_MC_POS_1064",
+        "LCAT_MC_POS_1528",
+        "LCAT_MC_POS_1974",
+        "LCAT_MC_POS_1975",
+        "LCAT_MC_POS_2315",
+        "LCAT_MC_POS_2408",
+        "LCAT_MC_POS_2533",
+        "LCAT_MC_POS_2810",
+        "LCAT_MC_POS_2813",
+        "LCAT_MC_POS_2828",
+        "LCAT_MC_POS_3036",
+        "LCAT_MC_POS_3721",
+        "LCAT_MC_POS_3963",
+        "LCAT_MC_POS_3999",
+        "LCAT_MC_POS_4992",
+        "LCAT_MC_POS_5505",
+        "LCAT_MC_POS_5506",
+        "LCAT_MC_POS_5507",
+        "LCAT_MC_POS_5728"
+      ],
+      "irgafos168_tails_retired": [
+        "LCAT_MC_POS_0956",
+        "LCAT_MC_POS_2828"
+      ],
+      "ox_irgafos168_dimer_tails_retired": [
+        "LCAT_MC_POS_5505",
+        "LCAT_MC_POS_5506",
+        "LCAT_MC_POS_5507"
+      ],
+      "protected_butylparaben_isomer": "LCAT_MC_POS_0099"
+    },
+    "annotation_propagation": {
+      "direct_targets_count": 23,
+      "tier1_level1_2a_count": 15,
+      "tier2_level2b_count": 8,
+      "compounds_promoted_to_level2b": 23,
+      "coeluting_compound_siblings_synced": [
+        "LCAT_MC_POS_1512"
+      ],
+      "total_features_promoted_to_level2b": 24,
+      "warn_quant_interference_compounds": 13,
+      "warn_quant_interference_features": 14,
+      "exogenous_level2b_compounds": 10,
+      "policy_a2_new_exog_promotions": 0,
+      "propagated_details": [
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1292",
+          "compound_id": "LCAT_MC_CMP_1289",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 0.37,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1293",
+          "compound_id": "LCAT_MC_CMP_1290",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 0.52,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1294",
+          "compound_id": "LCAT_MC_CMP_1291",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 0.71,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1295",
+          "compound_id": "LCAT_MC_CMP_1292",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 0.78,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1296",
+          "compound_id": "LCAT_MC_CMP_1293",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 0.86,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1297",
+          "compound_id": "LCAT_MC_CMP_1294",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 0.86,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1299",
+          "compound_id": "LCAT_MC_CMP_1296",
+          "parent_feature_id": "LCAT_MC_POS_0183",
+          "formula": "C18H34O2",
+          "adduct": "[M-H2O+H]+",
+          "ppm_vs_theory": 1.2,
+          "short_name": "FA 18:1 (Oleic acid)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1391",
+          "compound_id": "LCAT_MC_CMP_1388",
+          "parent_feature_id": "LCAT_E_POS_0662",
+          "formula": "C20H39NO",
+          "adduct": "[M-NH3+H]+",
+          "ppm_vs_theory": 0.54,
+          "short_name": "NAH 20:1 (Eicosenamide)",
+          "category": "slip",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1442",
+          "compound_id": "LCAT_MC_CMP_1439",
+          "parent_feature_id": "LCAT_E_POS_0219",
+          "formula": "C22H43NO",
+          "adduct": "[M-NH3-H2O+H]+",
+          "ppm_vs_theory": -0.22,
+          "short_name": "NAH 22:1 (Erucamide)",
+          "category": "slip",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": [
+            "LCAT_MC_POS_1512"
+          ]
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1443",
+          "compound_id": "LCAT_MC_CMP_1440",
+          "parent_feature_id": "LCAT_E_POS_0219",
+          "formula": "C22H43NO",
+          "adduct": "[M-NH3-H2O+H]+",
+          "ppm_vs_theory": -0.03,
+          "short_name": "NAH 22:1 (Erucamide)",
+          "category": "slip",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1513",
+          "compound_id": "LCAT_MC_CMP_1510",
+          "parent_feature_id": "LCAT_MC_POS_1514",
+          "formula": "C22H43NO",
+          "adduct": "[M-NH3+H]+",
+          "ppm_vs_theory": 0.4,
+          "short_name": "NAH 22:1 (Erucamide)",
+          "category": "lipid",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1560",
+          "compound_id": "LCAT_MC_CMP_1557",
+          "parent_feature_id": "LCAT_E_POS_0422",
+          "formula": "C22H39NO",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": -0.39,
+          "short_name": "NAH 22:3 (Docosatrienamide)",
+          "category": "slip",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1561",
+          "compound_id": "LCAT_MC_CMP_1558",
+          "parent_feature_id": "LCAT_E_POS_0422",
+          "formula": "C22H39NO",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": 0.12,
+          "short_name": "NAH 22:3 (Docosatrienamide)",
+          "category": "slip",
+          "recommended_action": "WARN_QUANT_INTERFERENCE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_1720",
+          "compound_id": "LCAT_MC_CMP_1717",
+          "parent_feature_id": "LCAT_E_POS_0212",
+          "formula": "C25H54N+",
+          "adduct": "[M]+",
+          "ppm_vs_theory": -0.02,
+          "short_name": "BTAC-228 (behentrimonium)",
+          "category": "surfactant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier1_L1_L2a",
+          "feature_id": "LCAT_MC_POS_2694",
+          "compound_id": "LCAT_MC_CMP_2691",
+          "parent_feature_id": "LCAT_E_POS_0254",
+          "formula": "C42H63O4P",
+          "adduct": "[M-C4H8+H]+",
+          "ppm_vs_theory": 0.57,
+          "short_name": "Oxidized Irgafos 168",
+          "category": "antioxidant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_2159",
+          "compound_id": "LCAT_MC_CMP_2156",
+          "parent_feature_id": "LCAT_E_POS_0735",
+          "formula": "C28H43O4P",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": 0.25,
+          "short_name": "Bis(2,4-di-tert-butylphenyl) hydrogen phosphate",
+          "category": "antioxidant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_4207",
+          "compound_id": "LCAT_MC_CMP_4204",
+          "parent_feature_id": "LCAT_E_POS_0735",
+          "formula": "C28H43O4P",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": 1.38,
+          "short_name": "Bis(2,4-di-tert-butylphenyl) hydrogen phosphate",
+          "category": "antioxidant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_2812",
+          "compound_id": "LCAT_MC_CMP_2809",
+          "parent_feature_id": "LCAT_MC_POS_0954",
+          "formula": "C44H85NO",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": 0.94,
+          "short_name": "Erucyl erucamide",
+          "category": "slip",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_2859",
+          "compound_id": "LCAT_MC_CMP_2856",
+          "parent_feature_id": "LCAT_MC_POS_0971",
+          "formula": "C42H61O4P",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": 2.08,
+          "short_name": "Sumilizer GP",
+          "category": "antioxidant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_4011",
+          "compound_id": "LCAT_MC_CMP_4008",
+          "parent_feature_id": "LCAT_MC_POS_0971",
+          "formula": "C42H61O4P",
+          "adduct": "[M+H]+",
+          "ppm_vs_theory": 4.53,
+          "short_name": "Sumilizer GP",
+          "category": "antioxidant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_4455",
+          "compound_id": "LCAT_MC_CMP_4452",
+          "parent_feature_id": "LCAT_E_POS_0062",
+          "formula": "C52H106O18",
+          "adduct": "[M+NH4]+",
+          "ppm_vs_theory": 0.58,
+          "short_name": "Steareth-17",
+          "category": "surfactant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_4608",
+          "compound_id": "LCAT_MC_CMP_4605",
+          "parent_feature_id": "LCAT_E_POS_0053",
+          "formula": "C54H110O19",
+          "adduct": "[M+NH4]+",
+          "ppm_vs_theory": 1.36,
+          "short_name": "Steareth-18",
+          "category": "surfactant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        },
+        {
+          "tier": "Tier2_L2b",
+          "feature_id": "LCAT_MC_POS_4792",
+          "compound_id": "LCAT_MC_CMP_4789",
+          "parent_feature_id": "LCAT_E_POS_0048",
+          "formula": "C56H114O20",
+          "adduct": "[M+NH4]+",
+          "ppm_vs_theory": -0.15,
+          "short_name": "Steareth-19",
+          "category": "surfactant",
+          "recommended_action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+          "siblings": []
+        }
+      ]
+    },
+    "false_conflict_cleanup": {
+      "tier_a_cleared_features": 71,
+      "tier_b_cleared_features": [
+        "LCAT_MC_POS_0122",
+        "LCAT_MC_POS_0180"
+      ],
+      "cleared_spectra_count": 80,
+      "cleared_stale_cross_ce_xcos_lt03": 52,
+      "unflagged_core_xcos_lt03": 0,
+      "restored_to_grade_a_core": [
+        "LCAT_MC_POS_0122",
+        "LCAT_MC_POS_0180"
+      ],
+      "fce_grade_upgrades": [
+        {
+          "feature_id": "LCAT_E_POS_0395",
+          "container": "Axygen",
+          "old_grade": "B",
+          "new_grade": "A"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0803",
+          "container": "Axygen",
+          "old_grade": "C",
+          "new_grade": "B"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0090",
+          "container": "Axygen",
+          "old_grade": "B",
+          "new_grade": "A"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0091",
+          "container": "Axygen",
+          "old_grade": "B",
+          "new_grade": "A"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0121",
+          "container": "Axygen",
+          "old_grade": "C",
+          "new_grade": "B"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0122",
+          "container": "Fisher",
+          "old_grade": "B",
+          "new_grade": "A"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0122",
+          "container": "Axygen",
+          "old_grade": "B",
+          "new_grade": "A"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0180",
+          "container": "Fisher",
+          "old_grade": "C",
+          "new_grade": "A"
+        }
+      ],
+      "fce_stale_hygiene_synced": [
+        {
+          "feature_id": "LCAT_E_POS_0073",
+          "container": "Eppendorf",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 1,
+          "new_grade": "C"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0149",
+          "container": "Eppendorf",
+          "old_has_ms2": 1,
+          "old_grade": "A",
+          "new_has_ms2": 1,
+          "new_grade": "B"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0201",
+          "container": "Eppendorf",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 1,
+          "new_grade": "C"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0638",
+          "container": "Eppendorf",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 1,
+          "new_grade": "C"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0415",
+          "container": "Fisher",
+          "old_has_ms2": 1,
+          "old_grade": "A",
+          "new_has_ms2": 1,
+          "new_grade": "B"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_0801",
+          "container": "Fisher",
+          "old_has_ms2": 1,
+          "old_grade": "A",
+          "new_has_ms2": 1,
+          "new_grade": "B"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_2335",
+          "container": "Fisher",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 0,
+          "new_grade": "D"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_2629",
+          "container": "Fisher",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 0,
+          "new_grade": "D"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_3037",
+          "container": "Fisher",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 1,
+          "new_grade": "C"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_3867",
+          "container": "Axygen",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 0,
+          "new_grade": "D"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_3875",
+          "container": "Axygen",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 1,
+          "new_grade": "C"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_3935",
+          "container": "Axygen",
+          "old_has_ms2": 1,
+          "old_grade": "B",
+          "new_has_ms2": 0,
+          "new_grade": "D"
+        }
+      ]
+    }
+  },
+  "library_exports": {
+    "Pos_Core_AHigh": 7027,
+    "Pos_Extended": 9862,
+    "Neg_Core_AHigh": 213,
+    "Neg_Extended": 401,
+    "Quarantine_RingingArtifacts_MSP": 25,
+    "Level1_Authentic_Standards": 414
+  },
+  "removed_v031_artifacts": [],
+  "elapsed_sec": 18.94
+}

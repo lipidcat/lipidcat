@@ -186,6 +186,8 @@ def load_v020_data():
         d["peaks"] = pks
         all_specs.append(d)
         specs_by_f[d["feature_id"]].append(d)
+        # Keep non-C_LowSignal spectra (including conflicted spectra as fallback only);
+        # best_purity_spec() strictly ranks non-conflicted spectra ahead of conflicted ones.
         if d["quality_tier"] != "C_LowSignal":
             usable_specs_by_f[d["feature_id"]].append(d)
 
@@ -205,7 +207,13 @@ def load_v020_data():
 
 
 def best_purity_spec(spec_list):
-    """Select the highest-purity usable spectrum for formula elucidation."""
+    """Select the highest-purity usable spectrum for formula elucidation.
+
+    Strictly prefers non-conflicted spectra (ms2_conflict_flag == 0) ahead of
+    conflicted spectra, and uses is_primary_representative == 1 as a tiebreaker
+    so a conflicted high-purity low-CE scan cannot displace a clean primary
+    representative (e.g. during Policy A4 continuous_bleed cosine checks).
+    """
     if not spec_list:
         return None
     tier_rank = {
@@ -218,15 +226,17 @@ def best_purity_spec(spec_list):
         "C_LowSignal": 6,
     }
     def key(s):
+        is_conf = 1 if bool(s.get("ms2_conflict_flag")) else 0
         tr = tier_rank.get(s["quality_tier"], 9)
         is_orb = 0 if "Orbitrap" in (s["analyzer_type"] or "") else 1
         pur = float(s["precursor_purity"]) if s["precursor_purity"] is not None else 0.50
-        # Prefer high purity (>=0.75) A_High Orbitrap with rich non-prec fragments
+        # Prefer non-conflicted, high-purity (>=0.85 / >=0.70) A_High Orbitrap with rich non-prec fragments
         pur_bucket = 0 if pur >= 0.85 else (1 if pur >= 0.70 else 2)
+        is_not_prim = 0 if bool(s.get("is_primary_representative")) else 1
         ce = s["collision_energy"] or ""
         is_med_hi = 0 if ("40" in ce or "35" in ce) else 1
         np5 = int(s["n_non_prec_gt5pct"] or 0)
-        return (tr, is_orb, pur_bucket, -(1 if np5 >= 3 else 0), -round(pur, 2), is_med_hi, -np5, -(s["ms2_snr"] or 0.0))
+        return (is_conf, tr, is_orb, pur_bucket, -(1 if np5 >= 3 else 0), is_not_prim, -round(pur, 2), is_med_hi, -np5, -(s["ms2_snr"] or 0.0))
     return sorted(spec_list, key=key)[0]
 
 

@@ -2,7 +2,7 @@ import type { Library } from './library';
 import { cosine, entropySimilarity, prepare } from './similarity';
 import { ACTION, type QueryResult, type QuerySpectrum, type SearchOptions, type SpectrumHit } from './types';
 
-/** Benchmarked score limits (ref_db/audit/v0_3_1_audit_report.md). */
+/** Benchmarked score limits (ref_db/audit/v0_3_2_audit_report.md). */
 export const MATCH = 0.7;
 export const WEAK = 0.5;
 

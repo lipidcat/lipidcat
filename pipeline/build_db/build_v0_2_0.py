@@ -1311,6 +1311,7 @@ def main():
 
     # Index ONLY usable (EXTENDED_TIERS, non-C_LowSignal) Pos feature spectra for MS2 merge guard!
     # Store (peaks, is_core_ahigh, ce) so Core-vs-Core merge guard cannot be fooled by B1/B2/B3 or CE20!
+    CE20_SET = {"CID20", "sHCD15-20-25"}
     CE40_SET = {"CID40", "sHCD35-40-45", "sHCD30-40-50", "sHCD30-35-40-45-50"}
     feat_spec_peaks = {}  # fid -> list of (peaks, is_core, ce)
     for sr in spec_records:
@@ -1507,8 +1508,6 @@ def main():
                 else:
                     g = qe_groups[linked_map[q["ms1_fid"]]]
                     g["qspecs"].append(q)
-                    if q["ce"] == "sHCD35-40-45":
-                        g["pmz"], g["rt"] = q["pmz"], q["rt"]
             else:
                 placed = False
                 for g in qe_groups:
@@ -1518,6 +1517,22 @@ def main():
                         break
                 if not placed:
                     qe_groups.append({"pmz": q["pmz"], "rt": q["rt"], "ms1_fid": "", "is_unlinked": True, "fc": np.nan, "cov": "unlinked_ms1", "qspecs": [q]})
+
+        # Deterministically select canonical RT/m/z anchor per QE HF group:
+        # prefer sHCD35-40-45 over sHCD15-20-25, then highest max_ms2_bp (tie-broken by purity, snr, ms2_id)
+        # instead of blindly overwriting with the last spectrum in iteration order.
+        for g in qe_groups:
+            anchor = max(
+                g["qspecs"],
+                key=lambda q: (
+                    1 if q["ce"] == "sHCD35-40-45" else 0,
+                    float(q["bp"]),
+                    float(q["pur"]),
+                    float(q["snr"]),
+                    q["ms2_id"],
+                ),
+            )
+            g["pmz"], g["rt"] = anchor["pmz"], anchor["rt"]
 
         candidates = []
 
@@ -1948,17 +1963,33 @@ def main():
                 "best_ms2_grade_in_container": cand["target_grade"],
             }
 
-        # Attach sanitized spectra (avoid duplicating identical (fid, inst, ce, cont))
+        # Attach sanitized spectra (avoid duplicating identical (fid, inst, ce, cont)).
+        # Sort candidate spectra deterministically so the best spectrum per key wins:
+        # prefer within <=0.40 min of canon_rt, higher tier, non-conflicted, closest dionex_rt
+        # to canon_rt, then highest max_ms2_bp (prevents dropping the RT-anchor sHCD40 scan).
         f_tgt = feat_records[fid]
         canon_mz = float(f_tgt["canonical_mz"])
         canon_rt = float(f_tgt["canonical_rt_dionex_min"])
         existing_keys = {(s["feature_id"], s["instrument"], s["collision_energy"], s["containers_list"]) for s in spec_records if s["feature_id"] == fid}
 
-        for sp in cand["specs"]:
+        ordered_specs = sorted(
+            cand["specs"],
+            key=lambda sp: (
+                0 if abs(sp["dionex_rt"] - canon_rt) <= 0.40 else 1,
+                -TIER_RANK.get(sp["tier"], 0),
+                1 if bool(sp["conflict"]) else 0,
+                round(abs(sp["dionex_rt"] - canon_rt), 3),
+                -float(sp["bp"]),
+                -float(sp["pur"]),
+                -float(sp["snr"]),
+                sp["src_id"],
+            ),
+        )
+
+        for sp in ordered_specs:
             skey = (fid, sp["inst"], sp["ce"], cont)
             if skey in existing_keys:
                 continue
-            existing_keys.add(skey)
             # Enforce |dRT| <= 0.40m for Core_AHigh (demote to B4_OffRT if > 0.40m from merged canonical RT!)
             tier_s = sp["tier"]
             if tier_s == "A_High" and abs(sp["dionex_rt"] - canon_rt) > 0.40:
@@ -1967,6 +1998,7 @@ def main():
             pks = sanitize_v020(sp["peaks"], min(canon_mz, sp["obs_mz"]), instrument=sp["inst"])
             if not pks:
                 continue
+            existing_keys.add(skey)
             qc = spectrum_qc_metrics(pks, sp["obs_mz"])
             if tier_s == "A_High" and (qc["n_peaks"] < 2 or qc["n_np5"] < 2 or qc["fmd"] >= 3 or qc["is_59_dom"]):
                 tier_s = "B2_LowFrag" if qc["n_np5"] < 2 else "C_LowSignal"
@@ -2256,9 +2288,21 @@ def main():
     spec_df_out["ms2_conflict_flag"] = spec_df_out["ms2_conflict_flag"].astype(bool)
     spec_df_out["is_primary_representative"] = False
 
+    def ce_regime(ce_str):
+        """Map collision energy label to its comparable energy regime ('CE20', 'CE40', 'CE60', or 'OTHER')."""
+        if ce_str in CE20_SET:
+            return "CE20"
+        if ce_str in CE40_SET:
+            return "CE40"
+        if ce_str == "CID60":
+            return "CE60"
+        return "OTHER"
+
     def flag_connected_component_splits(idx_list, pks_cache, pmz):
         """Partition idx_list into connected components (edge if max(cos50, cos85) >= 0.30 across any pair).
-        Flag minority component(s) (or ALL on tie) as ms2_conflict_flag=True. Returns n_flagged."""
+        Flag minority component(s) (or ALL on tie) as ms2_conflict_flag=True only when the component
+        actually disagrees with another component sharing a compatible CE regime on a different
+        instrument (prevents false low-CE vs high-CE cross-platform conflicts). Returns n_flagged."""
         if len(idx_list) < 2:
             return 0
         inst_set = {spec_df_out.at[i, "instrument"] for i in idx_list}
@@ -2291,19 +2335,31 @@ def main():
             comps.append(cc)
         if len(comps) < 2:
             return 0
+
+        def has_comparable_cross_inst(cc_a, cc_b):
+            """True iff cc_a and cc_b contain spectra from different instruments in the same CE regime."""
+            for x in cc_a:
+                rx = ce_regime(spec_df_out.at[x, "collision_energy"])
+                ix = spec_df_out.at[x, "instrument"]
+                for y in cc_b:
+                    if spec_df_out.at[y, "instrument"] != ix and ce_regime(spec_df_out.at[y, "collision_energy"]) == rx:
+                        return True
+            return False
+
         # Rank components by (distinct instrument count, spectrum count)
         ranks = [(len({spec_df_out.at[x, "instrument"] for x in cc}), len(cc)) for cc in comps]
         max_r = max(ranks)
         n_max = sum(1 for r in ranks if r == max_r)
         n_flg = 0
         if n_max >= 2:
-            for cc in comps:
-                for x in cc:
-                    spec_df_out.at[x, "ms2_conflict_flag"] = True
-                    n_flg += 1
+            for ci, cc in enumerate(comps):
+                if any(has_comparable_cross_inst(cc, comps[cj]) for cj in range(len(comps)) if cj != ci):
+                    for x in cc:
+                        spec_df_out.at[x, "ms2_conflict_flag"] = True
+                        n_flg += 1
         else:
-            for cc, rk in zip(comps, ranks):
-                if rk < max_r:
+            for ci, (cc, rk) in enumerate(zip(comps, ranks)):
+                if rk < max_r and any(has_comparable_cross_inst(cc, comps[cj]) for cj in range(len(comps)) if cj != ci):
                     for x in cc:
                         spec_df_out.at[x, "ms2_conflict_flag"] = True
                         n_flg += 1
@@ -2324,25 +2380,50 @@ def main():
                 for i in ah.index:
                     spec_df_out.at[i, "ms2_conflict_flag"] = True
             # 2) Connected-component check across ALL remaining unflagged Core_AHigh spectra
+            #    (cross-CE splits without a compatible-regime peer are guarded inside flag_connected_component_splits)
             rem_idx = [i for i in ah.index if not bool(spec_df_out.at[i, "ms2_conflict_flag"])]
             n_cc_flagged += flag_connected_component_splits(rem_idx, pks_cache, pmz)
-            # 3) Update cross_plat_ms2_max_cos among remaining clean Core_AHigh spectra
+            # 3) Update cross_plat_ms2_max_cos among remaining clean Core_AHigh spectra.
+            #    Guard cross-CE comparisons: do NOT flag a low-CE (CE20_SET) or cross-CE spectrum
+            #    merely because its cosine against a different instrument's incompatible CE regime
+            #    is < 0.30 (and clear cross_plat_ms2_max_cos to NaN instead of storing an unflagged <0.30).
+            clean_ah40_insts = {
+                spec_df_out.at[i, "instrument"]
+                for i in ah40_idx
+                if not bool(spec_df_out.at[i, "ms2_conflict_flag"])
+            }
+            ce40_agreed = len(clean_ah40_insts) >= 2
             rem_idx = [i for i in ah.index if not bool(spec_df_out.at[i, "ms2_conflict_flag"])]
             for i in rem_idx:
                 inst_i = spec_df_out.at[i, "instrument"]
+                ce_i = spec_df_out.at[i, "collision_energy"]
+                reg_i = ce_regime(ce_i)
                 best_c = -1.0
+                has_same_reg_other = False
                 for j in rem_idx:
                     if spec_df_out.at[j, "instrument"] == inst_i:
                         continue
+                    if ce_regime(spec_df_out.at[j, "collision_energy"]) == reg_i:
+                        has_same_reg_other = True
                     c50, _, _, _ = cosine_noprec(pks_cache[i], pks_cache[j], pmz, min_mz=50.0)
                     c85, _, _, _ = cosine_noprec(pks_cache[i], pks_cache[j], pmz, min_mz=85.0)
                     for v in (c50, c85):
                         if pd.notna(v) and v > best_c:
                             best_c = float(v)
                 if best_c >= 0:
-                    spec_df_out.at[i, "cross_plat_ms2_max_cos"] = round(best_c, 4)
-                    if best_c < 0.30:
+                    if best_c >= 0.30:
+                        spec_df_out.at[i, "cross_plat_ms2_max_cos"] = round(best_c, 4)
+                    elif has_same_reg_other:
+                        spec_df_out.at[i, "cross_plat_ms2_max_cos"] = round(best_c, 4)
                         spec_df_out.at[i, "ms2_conflict_flag"] = True
+                    elif ce40_agreed and ce_i in CE20_SET:
+                        # CE40_SET spectra already agree across instruments; low-CE divergence
+                        # against another instrument's high-CE spectrum is not a conflict.
+                        spec_df_out.at[i, "cross_plat_ms2_max_cos"] = np.nan
+                    else:
+                        # Incompatible energy regimes only (e.g. 1-vs-1 low-CE vs high-CE): do not
+                        # trigger a false cross-platform conflict or leave an unflagged <0.30 score.
+                        spec_df_out.at[i, "cross_plat_ms2_max_cos"] = np.nan
 
         # Select primary representative strictly from non-conflicted A_High
         cand_clean = grp[(grp["quality_tier"] == "A_High") & (~spec_df_out.loc[grp.index, "ms2_conflict_flag"])]

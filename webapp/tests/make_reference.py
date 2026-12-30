@@ -1,6 +1,6 @@
 """Reference values for the engine tests, computed with the project's own Python code.
 
-`prep_vec` and `fast_cos` are taken from the source of ref_db/audit/audit_v0_3_1.py, so the
+`prep_vec` and `fast_cos` are taken from the source of ref_db/audit/audit_v0_3_2.py, so the
 TypeScript engine is compared with the code that produced the published benchmark.
 
 Output (tests/.local, not in Git):
@@ -20,7 +20,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(__file__).resolve().parent / ".local"
-AUDIT = ROOT / "ref_db/audit/audit_v0_3_1.py"
+AUDIT = ROOT / "ref_db/audit/audit_v0_3_2.py"
 PILOT = ROOT / "processed_data/exploration/03_pilot_feasibility"
 
 

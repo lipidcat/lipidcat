@@ -4,6 +4,33 @@ All notable changes to the LipidCAT Reference Database (`ref_db/`) are documente
 
 ---
 
+## [v0.3.2] — 2026-12-29
+Targeted **Chromatographic Tail Consolidation, High-Cosine In-DB `Level_2b` Annotation Propagation & False Low-CE/High-CE Conflict Cleanup** patch built deterministically atop `v0.3.1` via `pipeline/build_db/build_v0_3_2.py` and verified **`ALL_PASS` (`0` issues)** by independent `ref_db/audit/audit_v0_3_2.py` (bundled with `web_bundle_v0.3.2.json.gz`, `2.61 MB`).
+
+### Fixed & Curated
+- **Retired `23` Verified Monotonic Post-Peak Chromatographic Tails (`ref_db/audit/v0_3_2_tail_consolidation.csv`):**
+  - Applied strict dual-evidence tail retirement (`bp_ratio <= 0.35`, `ms1_height_ratio <= 0.35`, `0.30 < dRT <= 3.50 min`, `max_cos50 >= 0.90`, `chromatographic_peak`, all `LCAT_MC_*`, `0` paper / `0` Corning / `0` `WARN` rows), removing `23` singleton tail compounds, `23` features, `33` spectra, and `23` container-evidence rows.
+  - Eliminated `Irgafos 168` post-peak tails (`LCAT_MC_POS_0956`, `LCAT_MC_POS_2828` -> `LCAT_E_POS_0001`), `Ox-Irgafos 168 [2M+H]+` tails (`LCAT_MC_POS_5505/5506/5507` -> `LCAT_E_POS_0284`), `Erucyl erucamide` tails (`2810/2813` -> `0954`), `Des-pivaloyl Irgaclear XT 386` tail (`0236` -> `0235`), and `15` additional overloaded Fisher/Axygen tails while preserving `LCAT_MC_POS_0099` (Butylparaben isomer). `Example: Irgafos 168` (`647.4596 ±10 ppm`) now returns strictly a single clean hit (`LCAT_E_POS_0001`).
+- **In-DB High-Cosine `Level_2b` Annotation Propagation (`InternalMS2Propagation`):**
+  - Propagated `23` surviving `Level_5` targets (`15` Tier 1 from `Level_1/2a` + `8` Tier 2 from `Level_2b`; `|dppm| <= 3.0 ppm`, `cos >= 0.90`, `>=1` high-CE spectrum) to `Level_2b` with empty SMILES/InChIKey and exact-mass-verified adducts (`<= 4.53 ppm` vs theory), plus synced co-eluting `C22H43NO` `[M-H2O+H]+` sibling `LCAT_MC_POS_1512` (`+0.38 ppm`) in `LCAT_MC_CMP_1439` (`23` compounds / `24` features total).
+  - Protected **`13` newly propagated endogenous lipid / fatty-amide mimic compounds (`14` features)** under `WARN_QUANT_INTERFERENCE` (`85` compounds / `204` features total) and retained all **`10` exogenous `Level_2b` compounds** in `EXCLUDE_UNANNOTATED_LEACHABLE` (**`0` Policy A2 violations**).
+- **Cleared `73` False Low-CE vs High-CE MS2 Conflicts (`80` Spectra) & Synced FCE Grades:**
+  - Cleared `71` Tier A (`77` low-CE minority spectra) + `2` Tier B (`LCAT_MC_POS_0122`, `LCAT_MC_POS_0180`, `3` spectra) false cross-CE `ms2_conflict_flag` flags, restoring **`LCAT_MC_POS_0180` (`C -> A`, Core)** and **`LCAT_MC_POS_0122` (`B -> A`, Core)** (`231` conflicted features / `442` spectra remain; `0` conflicted primary representatives).
+  - Cleared stale `< 0.30` cross-CE `cross_plat_ms2_max_cos` values on `52` unflagged low-CE spectra to `NaN` (`n_unflagged_lt03_core == 0`) and recomputed `feature_container_evidence` (`has_ms2`, `best_ms2_grade_in_container`) across all `13,512` rows (`8` Tier A/B upgrades + `12` stale inherited `v0.3.0` rows synced).
+- **Upstream Pipeline Bug Fixes (`pipeline/build_db/build_v0_2_0.py`, `pipeline/annotations/run_tier3_formula_suspects_and_sirius_prep.py`):**
+  - Hardened QE HF anchor selection & `(fid, inst, ce, cont)` deduplication, added CE-regime guarding (`CE20_SET`/`CE40_SET`) in Stage 4 connected-component conflict checks to prevent cross-CE false conflicts, and ranked non-conflicted primary representatives ahead of conflicted spectra in `best_purity_spec()`.
+
+### Release Metrics (`v0.3.1` -> `v0.3.2`)
+- `compounds`: `10,840` -> **`10,817`** (`A=1,307 / B=2,950 / C=1,797 / D=4,763`; `131` SMILES, `1,995` formulas; `105` homologue chains)
+- `features`: `11,977` -> **`11,954`** (`11,650 Pos + 304 Neg`; `1,395` cross-container; `100%` `LCAT_E_*` [`1,572`], paper [`309`], and Corning [`55`] preserved)
+- `primary_ms2_features`: `6,578` -> **`6,555`** (`4,611 Core [A=1,373 + B=3,238] + 1,944 Ext [C=1,944]`; **`2,213` `Level 1–4` [`33.8%`]**; `711` cross-container [`93.3%` `L1–4`]; **Corning `20/20 = 100.0%` `L1–4`**)
+- `ms1_candidate_pool`: **`5,399`** (`Grade D`: `5,278 MS1_Only + 121 C_LowSignal_Only`)
+- `spectra`: `11,125` -> **`11,092`** (`Pos_Core=7,027 [+57]`, `Neg_Core=213`, `Pos_Ext=9,862 [-33]`, `Neg_Ext=401`, `Level1_AuthStd=414`, `Quarantine=25`; `17,942` exported total, `0` 3-way parser defects)
+- `actions`: `WARN=85 (+13) cmps / 204 (+14) feats`, `EXOG=80 (0) cmps / 152 (0) feats` (`0` Policy A2 violations), `SOLV=42`, `UNANN=10,610`
+- Un-leaked LOPO (`2,879` queries: `80.9%` Top-1 any, `65.5%` `>=50 Da`, `59.4%` `>=85 Da`) & `13,124`-spectrum biological lipid decoy benchmark (`0 / 12,227 = 0.000%` FPR on `EXOG`/`SOLV`; Pos `4` [`>=85`] / `3` [`>=50`], Neg `0/0` on `UNANN`) verified with `0` regressions.
+
+---
+
 ## [v0.4.0] — 2026-12-29
 Public Web App MVP release (`webapp/`, React + TypeScript + Vite + Web Worker) paired with the public-sanitized `v0.3.1` Reference Database and static columnar bundle (`ref_db/web_bundle_v0.3.1.json.gz`, `2.74 MB`).
 
@@ -33,7 +60,7 @@ Targeted **Option 1 Corning Glass Curation Patch** built deterministically over 
 - **Curated Newly Elucidated Corning Chemical Families (Strict Policy A2 -> `EXCLUDE_UNANNOTATED_LEACHABLE`, `<4.2 ppm`)**:
   - **`C31/C33/C35` Dialkyl Ketone Triad (`KMD_C2H4_POS_220`, strictly RT-monotonic `19.04 -> 19.88 -> 20.59m`; `105` total chains, `358` compounds):** `C31H62O` Palmitone (`LCAT_MC_CMP_0004_CORN`, `Level_3`), `C33H66O` Di-n-hexadecyl ketone (`LCAT_MC_CMP_0003`, `Level_2b`, clean `B3` `-NH3 -> 479.5180` on `G0015`), and `C35H70O` Stearone (`LCAT_MC_CMP_0009`, `Level_3`).
   - **Glycol Dibenzoate Plasticizers (`Level_3`, `UNANN`):** `C18H18O5` DEGDB (`LCAT_MC_CMP_0012`: `G0033`/`G0025`, `+4.12/+3.72 ppm`) and `C20H22O5` DPGDB (`LCAT_MC_CMP_0014` `G0030` `[M+ACN+NH4]+` `+3.24 ppm`; `LCAT_E_CMP_0282` `G0004`/`G0005` `[M+H]+`/`[M+Na]+` `+0.52/-3.65 ppm`).
-  - **Published Paper Transparency (`G0013` / `LCAT_MC_POS_0007`):** Retained at `Level_5 UNANN` with explicit `annotation_rationale` documenting Canez & Li (2024) `Table S12` `+10 mDa` digit typo (`317.1262` vs `MSMS_Plan.xlsx` `317.1162` = `DBP [M+K]+ +3.9 ppm`), alongside previously quarantined published DBP ringing ghosts `G0044`/`G0046`.
+  - **Published Paper Transparency (`G0013` / `LCAT_MC_POS_0007`):** Retained at `Level_5 UNANN` with explicit `annotation_rationale` documenting Canez & Li (2024) `Table S12` `+10 mDa` digit typo (`317.1262` vs the MS/MS target list `317.1162` = `DBP [M+K]+ +3.9 ppm`), alongside previously quarantined published DBP ringing ghosts `G0044`/`G0046`.
 - **Orbitrap Mass Re-Anchoring (`6` shared features):** Re-anchored `LCAT_MC_POS_0001/0008/0010/0011/0018/0020` `canonical_mz` (`-3.77..+1.63 ppm`) onto Fisher/Axygen Orbitrap with `spectra.precursor_mz`, `prec_offset_ppm`, and `compounds.rep_mz` synced.
 
 ### Release Metrics (`v0.3.0` -> `v0.3.1`)

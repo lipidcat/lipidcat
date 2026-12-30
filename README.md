@@ -2,7 +2,7 @@
 
 **Lipid CAT** (**Lipid**omics **C**ontaminant **A**tlas & **T**oolkit) is an open, cross-platform reference database and zero-upload browser web app for identifying and filtering laboratory container leachables in LC-HRMS/MS lipidomics.
 
-- **Current Release:** `v0.4.0` (Web App MVP + sanitized `v0.3.1` Multi-Container Reference Database)
+- **Current Release:** `v0.4.0` Web App + **`v0.3.2`** Multi-Container Reference Database
 - **Web App:** https://lipidcat.github.io · https://lipidcat.lipidplus.org *(runs 100% locally in your browser — no login, no server upload)*
 - **License:** [Apache License 2.0](LICENSE)
 
@@ -12,18 +12,19 @@
 
 Plastic and glass sample-handling consumables leach stabilizers, plasticizers, surfactants, polymers, and slip agents during lipid extraction, causing false-positive lipid annotations and quantitative interference. Lipid CAT provides:
 
-1. **Multi-Platform, Multi-Container Reference Database (`ref_db/`, `v0.3.1`):**
+1. **Multi-Platform, Multi-Container Reference Database (`ref_db/`, `v0.3.2`):**
    - **4 Containers:** Eppendorf (4 platforms, Pos + Neg), Fisherbrand (2 Orbitraps, Pos-only), Axygen (2 Orbitraps, Pos-only), and Corning Glass (Legacy 2023 Bruker single-platform CSV reference, `Grade C/D` only, `0` in `Core_AHigh`).
    - **4 LC-HRMS/MS Platforms:** Bruker maXis II Q-TOF, Agilent 6546 Q-TOF, Thermo Q Exactive HF, and Thermo Orbitrap Exploris 240. Child spectra are stored per `(instrument, acq_mode, collision_energy)` without cross-instrument merging.
    - **8-Table Normalized Schema + Standard Spectral Libraries:**
-     - **Primary MS2 Library (`primary_ms2_features`):** **`6,578`** features (`4,627` Core `A/B` + `1,951` Extended `C`; `6,077` compounds; `711` cross-container).
-     - **MS1 Candidate Pool (`ms1_candidate_pool`):** `5,399` `Grade D` secondary reference features (`11,977` total features / `10,840` compounds / `11,125` spectra).
+     - **Primary MS2 Library (`primary_ms2_features`):** **`6,555`** features (`4,611` Core `A/B` + `1,944` Extended `C`; `6,054` compounds; `711` cross-container).
+     - **MS1 Candidate Pool (`ms1_candidate_pool`):** `5,399` `Grade D` secondary reference features (`11,954` total features / `10,817` compounds / `11,092` spectra).
      - **Level 1 Authentic Standards (`level1_authentic_standards`):** `414` multi-CE (`CID 20/40/60 eV`) PPG, PDMS, and Triton standard spectra, strictly separated from empty-container leachables.
      - **Quarantined Artifacts (`quarantine_artifacts`):** `16` isolated Q-TOF ringing ghosts (`13`) and deuterated SPLASH standards (`3`), excluded from the main libraries (`0` leaks).
-   - **Chemical Annotation & Biological Safety (`Schymanski Level 1–5` + 4-Tier Action Labels):**
-     - `93.3%` (`663/711`) of cross-container Primary MS2 features annotated to `Level 1–4`; `100%` of spectra empirically acquired in-house (`0` commercial/NIST spectra redistributed).
-     - **4 Action Tiers:** `WARN_QUANT_INTERFERENCE` (`72` confirmed endogenous lipid/steroid mimics — never auto-delete), `EXCLUDE_CONFIRMED_EXOGENOUS` (`80`, strictly gated to `Level 1/2a`), `EXCLUDE_SOLVENT_BACKGROUND` (`42`), and `EXCLUDE_UNANNOTATED_LEACHABLE` (`10,646`).
-     - **Independent Audit (`ALL_PASS`, `0` issues):** `0 / 12,227` (`0.000%` FPR) on confirmed exogenous & solvent tiers across `13,124` open-license experimental biological lipid decoys (RT-free worst case); `0.055%` (`4/7,326`) Pos / `0.000%` Neg on unannotated leachables.
+   - **Chemical Annotation, Tail Consolidation & Biological Safety (`Schymanski Level 1–5` + 4-Tier Action Labels):**
+     - `93.3%` (`663/711`) of cross-container Primary MS2 features and `33.8%` (`2,213/6,555`) of all Primary MS2 features annotated to `Level 1–4`; `100%` of spectra empirically acquired in-house (`0` commercial/NIST spectra redistributed).
+     - `v0.3.2` retires `23` verified monotonic post-peak chromatographic tails (tracked in `ref_db/audit/v0_3_2_tail_consolidation.csv`), propagates `23` high-cosine in-DB `Level_2b` compounds (`24` features), and clears `73` false low-CE vs high-CE MS2 conflict flags (`80` spectra; `LCAT_MC_POS_0180` & `0122` restored to `Grade A Core`).
+     - **4 Action Tiers:** `WARN_QUANT_INTERFERENCE` (`85` confirmed endogenous lipid/steroid mimics — never auto-delete), `EXCLUDE_CONFIRMED_EXOGENOUS` (`80`, strictly gated to `Level 1/2a`), `EXCLUDE_SOLVENT_BACKGROUND` (`42`), and `EXCLUDE_UNANNOTATED_LEACHABLE` (`10,610`).
+     - **Independent Audit (`ALL_PASS`, `0` issues):** `0 / 12,227` (`0.000%` FPR) on confirmed exogenous & solvent tiers across `13,124` open-license experimental biological lipid decoys (RT-free worst case); `0.055%` (`4/7,326` @ `>=85 Da`) / `0.041%` (`3/7,326` @ `>=50 Da`) Pos and `0.000%` Neg on unannotated leachables.
 
 2. **Client-Side Static Web App (`webapp/`, `v0.4.0`):**
    - **Database Explorer:** Filter by container, platform, polarity, quality grade (`A`–`D`), Schymanski level (`1`–`5`), elution profile, action tier, or homologue series, with cross-platform & Level 1 standard spectrum overlays and 2D structures.
@@ -39,15 +40,15 @@ Plastic and glass sample-handling consumables leach stabilizers, plasticizers, s
 .
 ├── LICENSE                  # Apache License 2.0
 ├── README.md                # Project overview
-├── ref_db/                  # Released reference database (v0.3.1, public sanitized)
+├── ref_db/                  # Released reference database (v0.3.2, public sanitized)
 │   ├── README.md            # Detailed schema, policies, and benchmark summary
-│   ├── CHANGELOG.md         # SemVer release history (v0.1.0 – v0.4.0)
-│   ├── lipid_cat_v0.3.1.sqlite
-│   ├── web_bundle_v0.3.1.json.gz
-│   ├── build_summary_v0.3.1.json
+│   ├── CHANGELOG.md         # SemVer release history (v0.1.0 – v0.4.0 / v0.3.2)
+│   ├── lipid_cat_v0.3.2.sqlite
+│   ├── web_bundle_v0.3.2.json.gz
+│   ├── build_summary_v0.3.2.json
 │   ├── tables/              # 8 normalized tables (Parquet + CSV)
 │   ├── libraries/           # Core_AHigh, Extended, Level1_Authentic_Standards, Quarantine (MSP/MGF)
-│   └── audit/               # Independent audit script, report, JSON metrics & LOPO benchmark
+│   └── audit/               # Independent audit script, report, JSON metrics, LOPO & tail manifest
 ├── webapp/                  # React + TypeScript + Vite + Web Worker static web app (v0.4.0)
 │   ├── README.md            # Local development, testing, and deployment guide
 │   ├── src/                 # UI, worker engine, format parsers, screening & similarity logic
