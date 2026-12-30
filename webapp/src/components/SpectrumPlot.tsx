@@ -380,7 +380,7 @@ export function SpectrumPlot({
                   <>
                     {s.paths.explained && <path className="stick is-explained" d={s.paths.explained} />}
                     {s.colored.map((d, slot) =>
-                      d ? <path key={slot} className="stick is-colored" stroke={FRAGMENT_COLORS[slot]} d={d} /> : null,
+                      d ? <path key={slot} className="stick is-colored" style={{ stroke: FRAGMENT_COLORS[slot] }} d={d} /> : null,
                     )}
                   </>
                 ) : (
