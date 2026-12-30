@@ -1,10 +1,10 @@
 {
   "version": "v0.3.2",
   "status": "ALL_PASS",
-  "sqlite_size_mb": 30.19,
+  "sqlite_size_mb": 30.23,
   "n_issues": 0,
   "issues": [],
-  "elapsed_sec": 63.18,
+  "elapsed_sec": 34.39,
   "table_counts": {
     "compounds": 10817,
     "features": 11954,

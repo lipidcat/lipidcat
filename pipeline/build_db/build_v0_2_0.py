@@ -726,6 +726,95 @@ def main():
 
     quar_records = [r.to_dict() for _, r in quar_df.iterrows()]
 
+    # Optional lookup of measured same-day blank fold-changes for Eppendorf features
+    # (QE-HF same-day blank preferred, then Bruker Pos / Agilent Neg same-day blank, >= 2x)
+    def _load_epp_blank_fc_lookup():
+        ep_root = REPO_ROOT / "processed_data" / "exploration"
+        paths = {
+            "np": ep_root / "02_multi_inst_eppendorf/audit/newly_discovered_pos_ge3_platforms.csv",
+            "nn": ep_root / "02_multi_inst_eppendorf/audit/newly_discovered_neg_ge3_platforms.csv",
+            "qep": ep_root / "02_multi_inst_eppendorf/qehf/stageB_full/qehf_pos_aligned_ms1.parquet",
+            "qen": ep_root / "02_multi_inst_eppendorf/qehf/stageB_full/qehf_neg_aligned_ms1.parquet",
+            "br": ep_root / "01_bruker_eppendorf/step2_ms1/aligned_ms1_features.parquet",
+            "agn": ep_root / "02_multi_inst_eppendorf/agilent/step2_ms1/agilent_neg_aligned_ms1.parquet",
+        }
+        if not all(p.exists() for p in paths.values()):
+            return None
+
+        def _prep(df, mz_c, rt_c, fc_cs):
+            s = df[[mz_c, rt_c] + fc_cs].copy()
+            s["_fc"] = s[fc_cs].max(axis=1, skipna=True)
+            s = s[s["_fc"].notna() & (s["_fc"] > 0)].sort_values(mz_c).reset_index(drop=True)
+            return s[mz_c].values, s[rt_c].values, s["_fc"].values
+
+        def _prep_new(df, rt_c, c1, c2):
+            s = df[["mz", rt_c, c1, c2]].copy().sort_values("mz").reset_index(drop=True)
+            return s["mz"].values, s[rt_c].values, s[c1].values, s[c2].values
+
+        return {
+            "np": _prep_new(pd.read_csv(paths["np"]), "bruker_rt", "qehf_max_fc", "bruker_fc_e27"),
+            "nn": _prep_new(pd.read_csv(paths["nn"]), "qehf_rt", "qehf_max_fc", "agilent_fc_e27"),
+            "qep": _prep(pd.read_parquet(paths["qep"]), "mz", "rt_min", ["max_fc_vs_blk"]),
+            "qen": _prep(pd.read_parquet(paths["qen"]), "mz", "rt_min", ["max_fc_vs_blk"]),
+            "br": _prep(pd.read_parquet(paths["br"]), "mz", "rt_min", ["FC_E27_4uL_vs_Blk", "FC_E30_4uL_vs_Blk", "FC_E27n30_vs_Blk"]),
+            "agn": _prep(pd.read_parquet(paths["agn"]), "mz", "rt_min", ["FC_E27_vs_SameDayMar12Blk", "FC_E30_vs_SameDayMar12Blk"]),
+        }
+
+    def _lookup_epp_fc(epp_idx, f):
+        if epp_idx is None:
+            return np.nan
+        pol = clean_str(f["polarity"])
+        mz = float(f["canonical_mz"])
+        crt = float(f["canonical_rt_dionex_min"])
+        rt_qe = float(f["rt_qehf_min"]) if pd.notna(f.get("rt_qehf_min")) else crt
+        rt_br = float(f["rt_bruker_min"]) if pd.notna(f.get("rt_bruker_min")) else crt
+        rt_ag = float(f["rt_agilent_min"]) if pd.notna(f.get("rt_agilent_min")) else np.nan
+        is_paper = bool(clean_str(f.get("paper_id")))
+
+        def _scan_new(idx, rt, ppm=18.0, rt_tol=0.50):
+            mzs, rts, fc1, fc2 = idx
+            tol = mz * ppm * 1e-6
+            lo, hi = np.searchsorted(mzs, mz - tol, "left"), np.searchsorted(mzs, mz + tol, "right")
+            best = (1e9, np.nan, np.nan)
+            for k in range(lo, hi):
+                drt = abs(rts[k] - rt)
+                if drt <= rt_tol:
+                    sc = drt * 20.0 + abs(mzs[k] - mz) / mz * 1e6
+                    if sc < best[0]:
+                        best = (sc, fc1[k], fc2[k])
+            return best[1], best[2]
+
+        def _scan_ms1(idx, rt, ppm=15.0, rt_tol=0.50):
+            if pd.isna(rt):
+                return np.nan
+            mzs, rts, fcs = idx
+            tol = mz * ppm * 1e-6
+            lo, hi = np.searchsorted(mzs, mz - tol, "left"), np.searchsorted(mzs, mz + tol, "right")
+            best_sc, best_fc = 1e9, np.nan
+            for k in range(lo, hi):
+                drt = abs(rts[k] - rt)
+                if drt <= rt_tol:
+                    sc = drt * 20.0 + abs(mzs[k] - mz) / mz * 1e6
+                    if sc < best_sc:
+                        best_sc, best_fc = sc, fcs[k]
+            return best_fc
+
+        fc_qe_a, fc_alt_a = (np.nan, np.nan)
+        if not is_paper:
+            fc_qe_a, fc_alt_a = _scan_new(epp_idx["np"] if pol == "Pos" else epp_idx["nn"], rt_br if pol == "Pos" else rt_qe)
+        fc_qe_m = _scan_ms1(epp_idx["qep"] if pol == "Pos" else epp_idx["qen"], rt_qe)
+        fc_br_m = _scan_ms1(epp_idx["br"], rt_br) if pol == "Pos" else np.nan
+        fc_ag_m = _scan_ms1(epp_idx["agn"], rt_ag, 15.0, 0.60) if pol == "Neg" else np.nan
+
+        fc_qe = fc_qe_a if pd.notna(fc_qe_a) else fc_qe_m
+        fc_alt = fc_alt_a if pd.notna(fc_alt_a) else (fc_br_m if pol == "Pos" else fc_ag_m)
+        for cand in (fc_qe, fc_alt, fc_qe_m, fc_br_m if pol == "Pos" else fc_ag_m):
+            if pd.notna(cand) and float(cand) >= 2.0:
+                return round(float(cand), 2)
+        return np.nan
+
+    epp_fc_idx = _load_epp_blank_fc_lookup()
+
     # Track per-container evidence rows: keyed by (feature_id, container)
     fce_map = {}
     for fid, f in feat_records.items():
@@ -738,7 +827,7 @@ def main():
             "container_paper_id": clean_str(f["paper_id"]),
             "n_platforms_in_container": int(f["n_platforms_detected"]),
             "platforms_in_container": clean_str(f["platforms_list"]),
-            "blank_fc": np.nan,
+            "blank_fc": _lookup_epp_fc(epp_fc_idx, f),
             "n_replicates": int(f["n_platforms_detected"]),
             "blank_coverage": clean_str(f["blank_evidence_tier"]),
             "has_ms2": has_ms2,
