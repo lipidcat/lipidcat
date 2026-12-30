@@ -8,36 +8,23 @@ import {
 } from '../components/ui';
 import { ResultTabs } from '../components/Verdict';
 import { call, CancelledError, type Progress } from '../engine/client';
-import { checkAnchors, MIN_ANCHORS, MIN_AUTO, oddAnchors, swappedAnchors } from '../engine/rt';
 import { counts, evidenceText } from '../engine/screen';
 import { parseNumber } from '../engine/table';
-import {
-  VERDICTS, type AnchorPick, type ColumnMap, type Db, type Pol, type RtMode, type RtUnit, type ScreenOptions, type ScreenResult, type TableInfo,
-} from '../engine/types';
+import { VERDICTS, type ColumnMap, type Pol, type ScreenOptions, type ScreenResult, type TableInfo } from '../engine/types';
 import { useDb } from '../lib/db';
 import { exampleTable } from '../lib/example';
 import { openFeature } from '../lib/features';
 import { baseName, saveFile } from '../lib/files';
 import { cosineText, fixed, int, nameOf, percent, plural, signed } from '../lib/format';
-import { CONTAINERS, PAPER_SOURCE, REASON_TEXT, VERDICT } from '../lib/labels';
+import { CONTAINERS, REASON_TEXT, VERDICT } from '../lib/labels';
 import { screeningReport } from '../lib/report';
 
 interface Config {
   columns: ColumnMap;
-  rtUnit: RtUnit;
   pol: Pol;
   ppm: string;
-  rtMode: RtMode;
-  /** the user chose the RT mode; it is not changed any more */
-  rtChosen: boolean;
-  rtTol: string;
-  /** RT per standard (index into db.rtAnchors) as found in the table, min */
-  found: Record<number, string>;
-  /** RT per standard as typed by the user, instead of the one found */
-  typed: Record<number, string>;
   /** bit mask, 0 = all */
   containers: number;
-  strict: boolean;
 }
 
 interface Done {
@@ -47,21 +34,6 @@ interface Done {
   options: ScreenOptions;
   table: TableInfo;
 }
-
-/** The standards of the chosen polarity in the order of their RT, with the RT in the user's table */
-const standards = (db: Db, c: Config) =>
-  db.rtAnchors
-    .map((a, i) => ({ a, i, text: c.typed[i] ?? c.found[i] ?? '' }))
-    .filter((x) => x.a.pol === c.pol)
-    .sort((x, y) => x.a.rt - y.a.rt);
-
-const picksOf = (db: Db, c: Config): AnchorPick[] =>
-  standards(db, c).map((x) => ({ anchor: x.i, rt: parseNumber(x.text) })).filter((p) => p.rt > 0);
-
-const isWrong = (text: string) => text.trim() !== '' && !(parseNumber(text) > 0);
-
-/** RT is used if the standards were found, unless the user decides. */
-const autoMode = (found: Config['found']): RtMode => (Object.keys(found).length ? 'calibrate' : 'ignore');
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -79,32 +51,11 @@ export function ScreenPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [editing, setEditing] = useState(true);
-  /** the standards are being looked for */
-  const [seeking, setSeeking] = useState(false);
   const abort = useRef<AbortController>(null);
   const results = useRef<HTMLDivElement>(null);
-  const searches = useRef(0);
   const runs = useRef(0);
 
   const set = (change: Partial<Config>) => setConfig((o) => o && { ...o, ...change });
-
-  /** RT of the standards in the table */
-  const detect = async (t: TableInfo, c: Config): Promise<Config['found']> => {
-    if (c.columns.mz < 0 || c.columns.rt < 0) return {};
-    const picks = await call('anchors', { table: t.id, columns: c.columns, rtUnit: c.rtUnit, pol: c.pol, ppm: 10 });
-    return Object.fromEntries(picks.map((p) => [p.anchor, p.rt.toFixed(3)]));
-  };
-
-  /** Look for the standards again. Only the newest search counts. */
-  const seek = async (t: TableInfo, c: Config) => {
-    const turn = ++searches.current;
-    setSeeking(true);
-    const found = await detect(t, c).catch((): Config['found'] => ({}));
-    if (turn !== searches.current) return;
-    setSeeking(false);
-    // the RT mode may have been chosen in the meantime
-    setConfig((o) => o && { ...o, found, rtMode: o.rtChosen ? o.rtMode : autoMode(found) });
-  };
 
   const open = async (source: File | string, name: string) => {
     setBusy('reading');
@@ -112,13 +63,8 @@ export function ScreenPage() {
     try {
       if (/\.(mzml|mzxml|raw|d|wiff)$/i.test(name)) throw new Error('Raw data cannot be opened. Export a feature table as CSV first.');
       const t = await call('open-table', { name, source });
-      const c: Config = {
-        columns: t.guess, rtUnit: t.rtUnit, pol: t.pol ?? 0, ppm: '10', rtMode: 'ignore', rtChosen: false, rtTol: '0.3', found: {}, typed: {},
-        containers: 0, strict: false,
-      };
-      const found = await detect(t, c);
       setTable(t);
-      setConfig({ ...c, found, rtMode: autoMode(found) });
+      setConfig({ columns: t.guess, pol: t.pol ?? 0, ppm: '10', containers: 0 });
       setMsms(null);
       setDone(null);
       setEditing(true);
@@ -129,18 +75,12 @@ export function ScreenPage() {
     }
   };
 
-  /** A changed column, unit or polarity needs a new search for the standards. */
+  /** Relink attached MGF spectra if ID or m/z column changes. */
   const change = async (c: Partial<Config>) => {
     if (!config || !table) return;
     const next = { ...config, ...c };
     const changed = (key: keyof ColumnMap) => next.columns[key] !== config.columns[key];
-    // another RT column has its own unit, and the typed RTs do not belong to it
-    if (changed('rt')) Object.assign(next, { rtUnit: table.units[next.columns.rt] ?? 'min', typed: {} });
-    // without an RT column, Ignore is not the user's choice
-    if (next.columns.rt < 0 && next.rtMode !== 'ignore') next.rtChosen = false;
     setConfig(next);
-    if (!c.columns || changed('mz') || changed('rt')) void seek(table, next);
-    // MS/MS spectra are linked by ID and m/z
     if (msms && (changed('id') || changed('mz'))) {
       const { linked } = await call('link-msms', { table: table.id, source: 'same', columns: next.columns });
       setMsms((o) => o && { ...o, linked });
@@ -164,8 +104,6 @@ export function ScreenPage() {
   };
 
   const reset = () => {
-    searches.current++;
-    setSeeking(false);
     setTable(null);
     setConfig(null);
     setDone(null);
@@ -176,8 +114,7 @@ export function ScreenPage() {
 
   const run = async (t: TableInfo, c: Config) => {
     const options: ScreenOptions = {
-      columns: c.columns, rtUnit: c.rtUnit, pol: c.pol, ppm: parseNumber(c.ppm), rtMode: c.rtMode, rtTol: parseNumber(c.rtTol),
-      anchors: c.rtMode === 'calibrate' ? picksOf(db, c) : [], containers: c.containers, strict: c.strict,
+      columns: c.columns, pol: c.pol, ppm: parseNumber(c.ppm), containers: c.containers,
     };
     abort.current = new AbortController();
     setError(null);
@@ -202,7 +139,7 @@ export function ScreenPage() {
 
   return (
     <>
-      <PageHeader icon="table" title="Table Screening" />
+      <PageHeader icon="table" title="Table Screening" aside={<span className="muted">RT-free · m/z + MS/MS</span>} />
 
       {!table || !config ? (
         <>
@@ -214,7 +151,7 @@ export function ScreenPage() {
           {error && <Alert tone="amber" icon="warn">{error}</Alert>}
           <div className="under-drop">
             <Button disabled={busy !== null} onClick={() => open(exampleTable(db), 'Example table.txt')}>Try an example table</Button>
-            <span className="muted">Your data stays on this computer.</span>
+            <span className="muted">Matches by m/z and MS/MS across any LC method. Your data stays on this computer.</span>
           </div>
         </>
       ) : editing || !done ? (
@@ -223,7 +160,6 @@ export function ScreenPage() {
           config={config}
           msms={msms}
           busy={busy}
-          seeking={seeking}
           error={error}
           set={set}
           change={change}
@@ -239,13 +175,10 @@ export function ScreenPage() {
             <span>{plural(table.rows, 'row')}</span>
             <span>{done.options.pol ? 'Negative' : 'Positive'}</span>
             <span>± {done.options.ppm} ppm</span>
-            <span>
-              {done.options.rtMode === 'ignore' ? 'RT not used' : `RT ± ${done.options.rtTol} min${done.options.rtMode === 'calibrate' ? ', calibrated' : ''}`}
-            </span>
+            <span>RT-free (m/z + MS/MS)</span>
             {done.options.containers > 0 && (
               <span>{db.vocab.containers.filter((_, k) => done.options.containers & (1 << k)).map((c) => CONTAINERS[c].label).join(', ')}</span>
             )}
-            {done.options.strict && <span>{STRICT}</span>}
           </span>
           <Button onClick={() => setEditing(true)}>Edit</Button>
           <Button onClick={reset}>New table</Button>
@@ -263,14 +196,11 @@ export function ScreenPage() {
 
 /* ----------------------------------------------------------------- setup */
 
-const STRICT = 'Remove only with MS/MS proof';
-
 interface SetupProps {
   table: TableInfo;
   config: Config;
   msms: { name: string; linked: number } | null;
   busy: 'reading' | 'msms' | Progress | null;
-  seeking: boolean;
   error: string | null;
   set: (c: Partial<Config>) => void;
   change: (c: Partial<Config>) => void;
@@ -280,24 +210,13 @@ interface SetupProps {
   onCancel: () => void;
 }
 
-function Setup({ table, config, msms, busy, seeking, error, set, change, onLink, onRemove, onRun, onCancel }: SetupProps) {
+function Setup({ table, config, msms, busy, error, set, change, onLink, onRemove, onRun, onCancel }: SetupProps) {
   const db = useDb();
   const running = busy !== null && typeof busy === 'object';
-  const picks = config.rtMode === 'calibrate' ? picksOf(db, config) : [];
-  const issue = config.rtMode === 'calibrate' ? checkAnchors(db, picks) : null;
-  const odd = issue ? [] : oddAnchors(db, picks);
   const neutral = table.columns.some((c) => /^mass$/i.test(c));
-  const noRt = config.columns.rt < 0;
   const problems = {
     mz: config.columns.mz < 0 ? `Choose the m/z column${neutral ? '. "Mass" is usually the neutral mass' : ''}` : null,
     ppm: range(config.ppm, 1, 50),
-    rtTol: config.rtMode === 'ignore' ? null : range(config.rtTol, 0.05, 5),
-    anchors:
-      config.rtMode === 'calibrate' && standards(db, config).some((x) => isWrong(x.text))
-        ? 'Enter numbers'
-        : issue === 'too-few'
-          ? `Enter the RT of at least ${MIN_ANCHORS} standards`
-          : issue && 'The RTs must rise from first to last',
   };
   const invalid = Object.values(problems).some(Boolean);
   const all = (1 << db.vocab.containers.length) - 1;
@@ -308,7 +227,7 @@ function Setup({ table, config, msms, busy, seeking, error, set, change, onLink,
       className={cx('panel', 'form', running && 'is-running')}
       onSubmit={(e) => {
         e.preventDefault();
-        if (!busy && !seeking && !invalid) onRun();
+        if (!busy && !invalid) onRun();
       }}
     >
       {running && <span className="run-bar" />}
@@ -333,38 +252,7 @@ function Setup({ table, config, msms, busy, seeking, error, set, change, onLink,
         <Field label="m/z tolerance" error={problems.ppm}>
           <TextInput inputMode="decimal" unit="ppm" value={config.ppm} invalid={!!problems.ppm} onChange={(e) => set({ ppm: e.target.value })} />
         </Field>
-        <Field
-          label="RT"
-          group
-          className="span-2"
-          hint={noRt ? 'No RT column chosen' : config.columns.mz >= 0 && !config.rtChosen && config.rtMode === 'ignore' && !seeking && `Fewer than ${MIN_AUTO} standards found`}
-          help={`Calibrate: converts your RT with SPLASH standards. Reference method: only if you use the LC method of ${PAPER_SOURCE}. Ignore: m/z and MS/MS only.`}
-        >
-          <Segmented
-            block
-            value={config.rtMode}
-            onChange={(rtMode) => set({ rtMode, rtChosen: true })}
-            options={[
-              { value: 'calibrate', label: 'Calibrate', disabled: noRt },
-              { value: 'same', label: 'Reference method', disabled: noRt },
-              { value: 'ignore', label: 'Ignore' },
-            ]}
-          />
-        </Field>
-        <Field label="RT tolerance" error={problems.rtTol}>
-          <TextInput inputMode="decimal" unit="min" value={config.rtTol} disabled={config.rtMode === 'ignore'} invalid={!!problems.rtTol} onChange={(e) => set({ rtTol: e.target.value })} />
-        </Field>
       </div>
-
-      {config.rtMode === 'calibrate' && (
-        <Standards
-          config={config}
-          odd={odd}
-          marked={issue === 'order' ? swappedAnchors(db, picks)! : odd}
-          error={problems.anchors}
-          onChange={(typed) => set({ typed })}
-        />
-      )}
 
       <div className="field-row">
         <Field label="Containers you used" group>
@@ -403,8 +291,9 @@ function Setup({ table, config, msms, busy, seeking, error, set, change, onLink,
         )}
       </div>
 
-      <Checkbox checked={config.strict} onChange={(strict) => set({ strict })}>{STRICT}</Checkbox>
-
+      {config.columns.ms2 < 0 && !msms && (
+        <Alert>Matching is RT-free (m/z + MS/MS). Without MS/MS, m/z-only hits are marked Review and never removed automatically.</Alert>
+      )}
       {table.mixed && (
         <Alert tone="amber" icon="warn">This table has positive and negative ions. Only the {config.pol ? 'negative' : 'positive'} rows are screened.</Alert>
       )}
@@ -420,17 +309,17 @@ function Setup({ table, config, msms, busy, seeking, error, set, change, onLink,
             <CancelButton onCancel={onCancel} />
           </>
         ) : (
-          <Button type="submit" variant="primary" icon="play" disabled={invalid || seeking || busy !== null}>Screen {plural(table.rows, 'row')}</Button>
+          <Button type="submit" variant="primary" icon="play" disabled={invalid || busy !== null}>Screen {plural(table.rows, 'row')}</Button>
         )}
       </div>
     </form>
   );
 }
 
-const COLUMNS: [keyof ColumnMap, string][] = [['mz', 'm/z'], ['rt', 'RT'], ['id', 'ID'], ['name', 'Name'], ['ms2', 'MS/MS']];
+const COLUMNS: [keyof ColumnMap, string][] = [['mz', 'm/z'], ['id', 'ID'], ['name', 'Name'], ['ms2', 'MS/MS']];
 
 function ColumnFields({ table, config, error, onChange }: { table: TableInfo; config: Config; error: string | null; onChange: (c: Partial<Config>) => void }) {
-  const [open, setOpen] = useState(config.columns.mz < 0 || config.columns.rt < 0);
+  const [open, setOpen] = useState(config.columns.mz < 0);
   if (!open) {
     return (
       <div className="soft-line">
@@ -438,7 +327,7 @@ function ColumnFields({ table, config, error, onChange }: { table: TableInfo; co
           {COLUMNS.filter(([key]) => config.columns[key] >= 0).map(([key, label]) => (
             <div key={key}>
               <dt>{label}</dt>
-              <dd>{table.columns[config.columns[key]]}{key === 'rt' && config.rtUnit === 's' && ' (s)'}</dd>
+              <dd>{table.columns[config.columns[key]]}</dd>
             </div>
           ))}
         </dl>
@@ -458,69 +347,9 @@ function ColumnFields({ table, config, error, onChange }: { table: TableInfo; co
   return (
     <div className="field-grid is-soft">
       {column('mz', 'm/z column', 'Choose', error)}
-      {column('rt', 'RT column', 'None')}
-      <Field label="RT unit" group>
-        <Segmented block value={config.rtUnit} onChange={(rtUnit) => onChange({ rtUnit })} options={[{ value: 'min', label: 'min' }, { value: 's', label: 's' }]} />
-      </Field>
       {column('id', 'ID column', 'Row number')}
       {column('name', 'Name column', 'None')}
       {column('ms2', 'MS/MS column', 'None')}
-    </div>
-  );
-}
-
-function Standards({ config, odd, marked, error, onChange }: {
-  config: Config;
-  /** one of these standards does not fit the others */
-  odd: number[];
-  /** standards to look at */
-  marked: number[];
-  error: string | null;
-  onChange: (typed: Record<number, string>) => void;
-}) {
-  const db = useDb();
-  const [open, setOpen] = useState(false);
-  const rows = standards(db, config);
-  const found = Object.keys(config.found).length;
-  const typed = rows.some((x) => config.typed[x.i] !== undefined);
-  if (found > 0 && !typed && !open && !odd.length) {
-    return (
-      <div className="soft-line">
-        <p className="found"><Icon name="check" size={16} /> {found} SPLASH standards found, RT will be calibrated</p>
-        <Button variant="ghost" onClick={() => setOpen(true)}>Show standards</Button>
-      </div>
-    );
-  }
-  return (
-    <div className="standards">
-      <div className="section-head">
-        <h3>SPLASH standards</h3>
-        {error && <span className="field-error" role="alert">{error}</span>}
-        {odd.length > 0 && (
-          <span className="caution" role="alert">
-            <Icon name="warn" size={14} /> One RT does not fit. Check {odd.length > 2 ? 'the marked ones' : odd.map((i) => db.rtAnchors[i].name).join(' or ')}
-          </span>
-        )}
-      </div>
-      <div className="standards-grid">
-        {rows.map(({ a, i, text }) => (
-          <label key={i}>
-            <span>
-              {a.name}
-              <small className="muted num">m/z {a.mz.toFixed(4)} · reference {a.rt.toFixed(2)}</small>
-            </span>
-            <TextInput
-              className={cx(marked.includes(i) && 'is-odd')}
-              inputMode="decimal"
-              unit="min"
-              placeholder="–"
-              value={text}
-              invalid={isWrong(text)}
-              onChange={(e) => onChange({ ...config.typed, [i]: e.target.value })}
-            />
-          </label>
-        ))}
-      </div>
     </div>
   );
 }
@@ -550,11 +379,9 @@ function Results({ done }: { done: Done }) {
   const save = async (keepOnly: boolean) =>
     saveFile(`${base}_LipidCAT_${keepOnly ? 'cleaned' : 'annotated'}.${ext}`, await call('export-table', { table: table.id, keepOnly }));
 
-  const withRt = o.rtMode !== 'ignore';
   const columns: Column<number>[] = [
     { key: 'id', label: 'ID', value: (i) => r.label[i], cell: (i) => <span className="name is-short">{r.label[i]}</span> },
     { key: 'mz', label: 'm/z', num: true, value: (i) => r.mz[i], cell: (i) => fixed(r.mz[i], 4) },
-    { key: 'rt', label: 'RT', num: true, drop: tab === 'keep' ? undefined : 2, value: (i) => r.rt[i], cell: (i) => fixed(r.rt[i], 2) },
   ];
   if (o.columns.name >= 0) {
     columns.push({ key: 'name', label: 'Your name', drop: tab === 'keep' ? undefined : tab === 'review' ? 2 : 1, value: (i) => r.name[i], cell: (i) => <span className="name">{r.name[i] || <span className="muted">–</span>}</span> });
@@ -564,11 +391,10 @@ function Results({ done }: { done: Done }) {
     if (rows.some((i) => r.reason[i])) columns.push(reason);
   } else {
     columns.push(
-      { key: 'match', label: 'Match', width: '24%', value: (i) => nameOf(db, r.feat[i]), cell: (i) => <span className="name"><FeatureName feat={r.feat[i]} /></span> },
+      { key: 'match', label: 'Match', width: '26%', value: (i) => nameOf(db, r.feat[i]), cell: (i) => <span className="name"><FeatureName feat={r.feat[i]} /></span> },
       { key: 'evidence', label: 'Evidence', drop: tab === 'review' ? 1 : undefined, value: (i) => r.evidence[i], cell: (i) => evidenceText(r, i) },
       { key: 'ppm', label: 'Δ ppm', num: true, drop: 1, value: (i) => r.ppm[i], cell: (i) => signed(r.ppm[i], 1) },
     );
-    if (withRt) columns.push({ key: 'dRt', label: 'Δ RT', num: true, drop: 1, value: (i) => r.dRt[i], cell: (i) => signed(r.dRt[i], 2) });
     if (r.withMs2) columns.push({ key: 'cosine', label: 'Cosine', num: true, drop: 1, value: (i) => r.cosine[i], cell: (i) => cosineText(r.cosine[i]) });
     // in the other lists it would repeat the evidence
     if (tab === 'review') columns.push(reason);
@@ -586,10 +412,9 @@ function Results({ done }: { done: Done }) {
       )}
       {r.unproven > 0 && (
         <Alert tone={doubtful ? 'amber' : 'plain'} icon={doubtful ? 'warn' : 'info'}>
-          {!withRt && 'RT was not used, so m/z alone removes nothing. '}
-          About <strong className="num">{int(Math.round(r.chance))}</strong> of <span className="num">{int(r.unproven)}</span>{' '}
-          {withRt ? 'm/z + RT' : 'm/z'} matches may be chance.{withRt && !r.withMs2 && ' Add MS/MS for proof.'}{' '}
-          <Help>Estimated by repeating the search with shifted {withRt ? 'RT' : 'm/z'}.</Help>
+          Matching is RT-free, so m/z alone removes nothing. About <strong className="num">{int(Math.round(r.chance))}</strong> of{' '}
+          <span className="num">{int(r.unproven)}</span> m/z-only matches may be chance.{!r.withMs2 && ' Add MS/MS for proof.'}{' '}
+          <Help>Estimated by repeating the search with shifted m/z.</Help>
         </Alert>
       )}
 

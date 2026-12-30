@@ -83,9 +83,8 @@ export const TIERS: Record<string, string> = {
 
 export const ELUTION = ['Peak', 'Continuous bleed'];
 
-/** The first list of contaminants, and the LC method that the reference RT belongs to */
+/** The first list of contaminants */
 export const PAPER = 'Canez & Li 2024';
-export const PAPER_SOURCE = 'Canez & Li, Anal. Chem. 2024, 96, 3544';
 /** P0072 -> No. 72 (Table S7, plastic), G0001 -> No. 753 (Table S12, glass: starts with 753), S22_FA16_0 -> Table S22 */
 export const paperNumber = (code: string) =>
   /^S\d/.test(code)
@@ -160,14 +159,12 @@ export const VERDICT: Record<Verdict, { label: string; icon: IconName; tone: Ton
 export const REASON_TEXT = [
   '',
   'MS/MS matches',
-  'm/z and RT match',
   'Also a natural lipid',
   'Only m/z matches',
   'Entry has no usable MS/MS',
   'Already named in your table',
   'MS/MS does not match',
-  'MS/MS matches, RT differs',
-  'No MS/MS proof',
+  'Weak MS/MS match',
   'No valid m/z',
   'Other polarity',
 ];

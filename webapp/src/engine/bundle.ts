@@ -309,8 +309,8 @@ export function decodeBundle(raw: any): Db {
     compFeat,
     frag: decodeFrag(raw.frag, lengths.length),
     quarantine: raw.quarantine,
-    rtAnchors: raw.rtAnchors,
-    rtMaps: raw.rtMaps,
+    rtAnchors: raw.rtAnchors ?? [],
+    rtMaps: raw.rtMaps ?? {},
   };
 }
 

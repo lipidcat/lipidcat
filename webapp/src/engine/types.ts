@@ -361,8 +361,6 @@ export interface SearchOptions {
   /** lowest fragment m/z used: 50 = same platform, 85 = cross-platform */
   minMz: 50 | 85;
   scope: 'core' | 'extended';
-  /** RT window (min), or null = ignore RT */
-  rtTol: number | null;
   /** polarity for spectra that do not state one */
   pol: Pol;
 }
@@ -374,7 +372,6 @@ export interface SpectrumHit {
   /** feature index, -1 for standards */
   feat: number;
   ppm: number;
-  dRt: number | null;
   cosine: number;
   entropy: number;
   matched: number;
@@ -398,14 +395,11 @@ export interface QueryResult {
 
 export interface ColumnMap {
   mz: number;
-  rt: number;
   ms2: number;
   name: number;
   adduct: number;
   id: number;
 }
-
-export type RtUnit = 'min' | 's';
 
 export interface TableInfo {
   id: number;
@@ -415,54 +409,33 @@ export interface TableInfo {
   rows: number;
   columns: string[];
   guess: ColumnMap;
-  /** unit of the guessed RT column */
-  rtUnit: RtUnit;
-  /** the unit each column would have as RT */
-  units: RtUnit[];
   pol: Pol | null;
   mixed: boolean;
 }
 
-export type RtMode = 'ignore' | 'same' | 'calibrate';
-
-export interface AnchorPick {
-  /** index into db.rtAnchors */
-  anchor: number;
-  /** RT in the user's table (min) */
-  rt: number;
-}
-
 export interface ScreenOptions {
   columns: ColumnMap;
-  rtUnit: RtUnit;
   pol: Pol;
   ppm: number;
-  rtMode: RtMode;
-  rtTol: number;
-  anchors: AnchorPick[];
   /** bit mask over vocab.containers; 0 = all */
   containers: number;
-  /** true: only MS/MS matches may be removed */
-  strict: boolean;
 }
 
 /** Strength of the best match. */
-export const EVIDENCE = { none: 0, mz: 1, mzRt: 2, msms: 3 } as const;
+export const EVIDENCE = { none: 0, mz: 1, msms: 2 } as const;
 
 /** Why a row got its verdict. Order matches REASON_TEXT in lib/labels.ts */
 export const REASON = {
   none: 0,
   msms: 1,
-  mzRt: 2,
-  lipid: 3,
-  mzOnly: 4,
-  noEntryMsms: 5,
-  named: 6,
-  msmsDisagrees: 7,
-  rtDiffers: 8,
-  strict: 9,
-  noMz: 10,
-  otherPol: 11,
+  lipid: 2,
+  mzOnly: 3,
+  noEntryMsms: 4,
+  named: 5,
+  msmsDisagrees: 6,
+  weakMsms: 7,
+  noMz: 8,
+  otherPol: 9,
 } as const;
 
 export interface ScreenResult {
@@ -473,12 +446,7 @@ export interface ScreenResult {
   /** best feature index, -1 = none */
   feat: Int32Array;
   mz: Float64Array;
-  /** RT as given, min */
-  rt: Float64Array;
-  /** RT on the reference scale, min */
-  rtRef: Float64Array;
   ppm: Float32Array;
-  dRt: Float32Array;
   cosine: Float32Array;
   candidates: Uint16Array;
   label: string[];
@@ -487,7 +455,7 @@ export interface ScreenResult {
   withMs2: number;
   /** ions of the other polarity, not compared */
   otherPol: number;
-  /** m/z + RT matches (without MS/MS proof), and how many are expected by chance */
+  /** m/z-only matches (without MS/MS proof), and how many are expected by chance */
   unproven: number;
   chance: number;
   ms: number;

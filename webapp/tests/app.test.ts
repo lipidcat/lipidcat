@@ -1,9 +1,8 @@
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { findAnchors } from '../src/engine/rt';
 import { counts, exportTable, readColumns, screen } from '../src/engine/screen';
 import { parseTable } from '../src/engine/table';
-import { ACTION, GRADE_D, REASON, VERDICTS, type ScreenOptions } from '../src/engine/types';
+import { ACTION, EVIDENCE, GRADE_D, REASON, VERDICTS, type ScreenOptions } from '../src/engine/types';
 import { exampleTable } from '../src/lib/example';
 import { cosineText } from '../src/lib/format';
 import { PAPER, paperNumber, REASON_TEXT, sourceLabel, unitLabel } from '../src/lib/labels';
@@ -168,26 +167,24 @@ describe('database page', () => {
 describe('example table', () => {
   const text = exampleTable(db);
   const t = parseTable(text);
-  const cols = readColumns(t, { columns: t.guess, rtUnit: t.rtUnit });
-  const anchors = findAnchors(db, 0, cols.mz, cols.rt, 10);
-  const options: ScreenOptions = {
-    columns: t.guess, rtUnit: t.rtUnit, pol: 0, ppm: 10, rtMode: 'calibrate', rtTol: 0.3, anchors, containers: 0, strict: false,
-  };
+  const cols = readColumns(t, { columns: t.guess });
+  const options: ScreenOptions = { columns: t.guess, pol: 0, ppm: 10, containers: 0 };
 
   it('is always the same and is read without help', () => {
     expect(exampleTable(db)).toBe(text);
     expect(t.format).toBe('MS-DIAL');
     expect(Object.values(t.guess).every((c) => c >= 0)).toBe(true);
-    expect(t.rtUnit).toBe('min');
     expect(t.pol).toBe(0);
-    expect(anchors.length).toBe(db.rtAnchors.filter((a) => a.pol === 0 && a.default).length);
   });
 
-  it('screening finds what was put in', async () => {
+  it('RT-free screening removes/flags MS/MS matches and never removes MS1-only rows', async () => {
     const r = await screen(lib, cols, options);
     const c = counts(r);
     expect(c.keep + c.review + c.flag + c.remove).toBe(t.records.length);
-    const known = db.rtAnchors.filter((a) => a.pol === 0 && a.default).map((a) => a.name);
+    expect(c.remove).toBeGreaterThan(0);
+    expect(c.flag).toBeGreaterThan(0);
+    expect(c.review).toBeGreaterThan(0);
+    expect(c.keep).toBeGreaterThan(0);
     let added = 0;
     let caught = 0;
     for (let i = 0; i < r.rows; i++) {
@@ -196,24 +193,31 @@ describe('example table', () => {
         added++;
         if (verdict !== 'keep') caught++;
       } else {
-        // named lipids and standards are never removed
+        // named lipids are never removed
         expect(verdict).not.toBe('remove');
       }
-      if (known.includes(r.name[i])) expect(verdict).toBe('keep');
-      if (verdict === 'remove') expect(db.feat.action[r.feat[i]]).not.toBe(ACTION.lipid);
+      if (verdict === 'remove') {
+        expect(r.evidence[i]).toBe(EVIDENCE.msms);
+        expect(db.feat.action[r.feat[i]]).not.toBe(ACTION.lipid);
+      }
+      if (r.evidence[i] !== EVIDENCE.msms) expect(verdict).not.toBe('remove');
     }
     expect(added).toBe(100);
     expect(caught).toBe(added);
   });
 
-  it('report and cleaned table agree with the result', async () => {
+  it('report and cleaned table agree with the result and stay RT-free', async () => {
     const r = await screen(lib, cols, options);
     const c = counts(r);
     const html = screeningReport(db, '<img src=x>.csv', options, r, new Date(2026, 11, 22, 23, 30));
     expect(html).not.toContain('<img');
+    expect(html).not.toContain('Δ RT');
+    expect(html).toContain('RT-free');
     expect(html).toContain('2026-12-22');
     expect((html.match(/<tr>/g) ?? []).length).toBe(c.remove + c.flag + c.review + [c.remove, c.flag, c.review].filter(Boolean).length);
-    const cleaned = parseTable(exportTable(lib, t, r, true));
+    const exported = exportTable(lib, t, r, true);
+    expect(exported).not.toContain('LipidCAT_dRT_min');
+    const cleaned = parseTable(exported);
     expect(cleaned.records.length).toBe(t.records.length - c.remove);
     expect(cleaned.columns.slice(0, t.columns.length)).toEqual(t.columns);
     expect(r.reason.some((x) => x === REASON.noMz)).toBe(false);

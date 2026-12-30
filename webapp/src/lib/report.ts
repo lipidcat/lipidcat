@@ -27,8 +27,8 @@ th,td{padding:5px 8px;border-bottom:1px solid #e4e9f1;vertical-align:top}
 `;
 
 const HEAD: [string, 'n' | ''][] = [
-  ['ID', ''], ['m/z', 'n'], ['RT', 'n'], ['Match', ''], ['Formula', ''], ['Type', ''], ['Level', ''], ['Evidence', ''],
-  ['Δ ppm', 'n'], ['Δ RT', 'n'], ['Cosine', 'n'], ['Reason', ''], ['Entry', ''],
+  ['ID', ''], ['m/z', 'n'], ['Match', ''], ['Formula', ''], ['Type', ''], ['Level', ''], ['Evidence', ''],
+  ['Δ ppm', 'n'], ['Cosine', 'n'], ['Reason', ''], ['Entry', ''],
 ];
 
 /** Local date, not UTC */
@@ -38,20 +38,14 @@ const day = (d: Date) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((x
 export function screeningReport(db: Db, file: string, o: ScreenOptions, r: ScreenResult, date: Date): string {
   const c = counts(r);
   const containers = db.vocab.containers.filter((_, k) => !o.containers || o.containers & (1 << k)).map((x) => CONTAINERS[x].label);
-  const rt = {
-    ignore: 'Not used',
-    same: `± ${o.rtTol} min, reference LC method`,
-    calibrate: `± ${o.rtTol} min, calibrated with ${o.anchors.length} standards`,
-  }[o.rtMode];
   const settings: [string, string][] = [
     ['File', file],
     ['Date', day(date)],
     ['Database', `LipidCAT ${db.version}`],
     ['Polarity', o.pol ? 'Negative' : 'Positive'],
+    ['Matching', 'RT-free (m/z + MS/MS)'],
     ['m/z tolerance', `± ${o.ppm} ppm`],
-    ['RT', rt],
     ['Containers', containers.join(', ')],
-    ['Remove needs MS/MS', o.strict ? 'Yes' : 'No'],
     ['Rows with usable MS/MS', int(r.withMs2)],
   ];
   if (r.otherPol) settings.push(['Not screened', plural(r.otherPol, o.pol ? 'positive row' : 'negative row')]);
@@ -65,14 +59,12 @@ export function screeningReport(db: Db, file: string, o: ScreenOptions, r: Scree
       const cells: [string, string][] = [
         [esc(r.label[i]), ''],
         [fixed(r.mz[i], 4), 'n'],
-        [fixed(r.rt[i], 2), 'n'],
         [esc(nameOf(db, f) || 'Unknown'), ''],
         [esc(formulaOf(db, f)), ''],
         [TYPES[db.feat.action[f]].label, ''],
         [LEVELS[db.feat.level[f]].label, ''],
         [evidenceText(r, i), ''],
         [signed(r.ppm[i], 1), 'n'],
-        [signed(r.dRt[i], 2), 'n'],
         [cosineText(r.cosine[i]), 'n'],
         [REASON_TEXT[r.reason[i]], ''],
         [db.feat.id[f], 'm'],
@@ -88,7 +80,7 @@ export function screeningReport(db: Db, file: string, o: ScreenOptions, r: Scree
   const kpi = (verdict: Verdict) =>
     `<div><b>${int(c[verdict])}</b><span>${esc(VERDICT[verdict].label)} · ${esc(percent(c[verdict], r.rows))}</span></div>`;
   const chance = r.unproven
-    ? `<p>${o.rtMode === 'ignore' ? 'm/z' : 'm/z + RT'} matches without MS/MS proof: ${int(r.unproven)}. About ${int(Math.round(r.chance))} of them may be chance.</p>`
+    ? `<p>m/z-only matches without MS/MS proof: ${int(r.unproven)}. About ${int(Math.round(r.chance))} of them may be chance.</p>`
     : '';
 
   return `<!doctype html>

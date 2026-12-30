@@ -17,8 +17,8 @@ import { VERDICTS, type Db, type Pol, type QueryResult, type QuerySpectrum, type
 import { useDb } from '../lib/db';
 import { compare, openFeature, peaksFor, peakText, precursorOf, spectrumId, spectrumLabel } from '../lib/features';
 import { baseName, saveFile } from '../lib/files';
-import { cosineText, fixed, int, nameOf, plural, signed } from '../lib/format';
-import { PAPER_SOURCE, TYPES, VERDICT } from '../lib/labels';
+import { cosineText, int, nameOf, plural, signed } from '../lib/format';
+import { TYPES, VERDICT } from '../lib/labels';
 import { glideTo } from '../lib/scroll';
 
 interface Results {
@@ -34,16 +34,15 @@ interface Form {
   text: string;
   mz: string;
   pol: Pol;
-  rt: string;
   minMz: 50 | 85;
   scope: 'core' | 'extended';
   ppm: string;
   tol: string;
-  rtTol: string;
 }
 
 const CORE = 'Best quality only';
-const START: Form = { text: '', mz: '', pol: 0, rt: '', minMz: 50, scope: 'extended', ppm: '10', tol: '0.02', rtTol: '0.3' };
+const START: Form = { text: '', mz: '', pol: 0, minMz: 50, scope: 'extended', ppm: '10', tol: '0.02' };
+const RT_COL = /retention|\brt\b|\br\.t\.|\brtmed\b/i;
 
 const inRange = (s: string, lo: number, hi: number) => {
   const v = parseNumber(s);
@@ -54,7 +53,7 @@ const inRange = (s: string, lo: number, hi: number) => {
 function isFeatureTable(text: string): boolean {
   try {
     const { columns, guess } = parseTable(text);
-    return guess.mz >= 0 && (guess.rt >= 0 || ((guess.id >= 0 || guess.name >= 0) && intensityColumn(columns) < 0));
+    return guess.mz >= 0 && (columns.some((c) => RT_COL.test(c)) || ((guess.id >= 0 || guess.name >= 0) && intensityColumn(columns) < 0));
   } catch {
     return false;
   }
@@ -104,8 +103,7 @@ export function SpectrumPage() {
       const { spectra, skipped } = readSpectra(text);
       if (spectra.length === 1) {
         const s = spectra[0];
-        // its RT is left out, as for files: it belongs to another LC method
-        set({ text: peakText(s.peaks), mz: s.mz.toFixed(4), pol: s.pol ?? form.pol, rt: '' });
+        set({ text: peakText(s.peaks), mz: s.mz.toFixed(4), pol: s.pol ?? form.pol });
       } else if (spectra.length) addFile('Pasted spectra', { spectra, skipped });
       else set({ text });
     } catch {
@@ -139,10 +137,8 @@ export function SpectrumPage() {
   const problems = {
     peaks: file || peaks.mz.length ? null : form.text.trim() ? 'No peaks found. Use one "m/z intensity" pair per line.' : 'Paste a spectrum',
     mz: file || parseNumber(form.mz) > 0 ? null : 'Enter the precursor m/z',
-    rt: file || !form.rt.trim() || parseNumber(form.rt) > 0 ? null : 'Enter a number',
     ppm: inRange(form.ppm, 1, 50),
     tol: inRange(form.tol, 0.001, 0.5),
-    rtTol: file || !form.rt.trim() ? null : inRange(form.rtTol, 0.05, 10),
   };
   const invalid = Object.values(problems).some(Boolean);
 
@@ -150,11 +146,10 @@ export function SpectrumPage() {
     const f = { ...form, ...over };
     const options: SearchOptions = {
       ppm: parseNumber(f.ppm), tol: parseNumber(f.tol), minMz: f.minMz, scope: f.scope, pol: f.pol,
-      rtTol: !file && f.rt.trim() ? parseNumber(f.rtTol) : null,
     };
     const queries: QuerySpectrum[] = file && !over.text
       ? file.spectra
-      : [{ title: 'Your spectrum', mz: parseNumber(f.mz), pol: f.pol, rt: f.rt.trim() ? parseNumber(f.rt) : null, peaks: readPeakList(f.text) }];
+      : [{ title: 'Your spectrum', mz: parseNumber(f.mz), pol: f.pol, rt: null, peaks: readPeakList(f.text) }];
     abort.current = new AbortController();
     setError(null);
     setBusy({ done: 0, total: queries.length });
@@ -188,7 +183,7 @@ export function SpectrumPage() {
 
   return (
     <>
-      <PageHeader icon="spectrum" title="Spectrum Search" />
+      <PageHeader icon="spectrum" title="Spectrum Search" aside={<span className="muted">RT-free · m/z + MS/MS</span>} />
 
       {editing || !out ? (
         <form
@@ -198,7 +193,7 @@ export function SpectrumPage() {
             e.preventDefault();
             setTouched(true);
             // a wrong value must not stay hidden
-            if (problems.ppm || problems.tol || problems.rt || problems.rtTol) setMore(true);
+            if (problems.ppm || problems.tol) setMore(true);
             if (!invalid && !busy) void run();
           }}
         >
@@ -249,16 +244,6 @@ export function SpectrumPage() {
               <Field label="Fragment tolerance" error={problems.tol}>
                 <TextInput inputMode="decimal" unit="Da" value={form.tol} invalid={!!problems.tol} onChange={(e) => set({ tol: e.target.value })} />
               </Field>
-              {!file && (
-                <>
-                  <Field label="RT" help={`Only useful with the LC method of ${PAPER_SOURCE}.`} error={problems.rt}>
-                    <TextInput inputMode="decimal" unit="min" placeholder="Not used" value={form.rt} invalid={!!problems.rt} onChange={(e) => set({ rt: e.target.value })} />
-                  </Field>
-                  <Field label="RT tolerance" error={problems.rtTol}>
-                    <TextInput inputMode="decimal" unit="min" value={form.rtTol} disabled={!form.rt.trim()} invalid={!!problems.rtTol} onChange={(e) => set({ rtTol: e.target.value })} />
-                  </Field>
-                </>
-              )}
             </div>
           )}
 
@@ -305,7 +290,6 @@ export function SpectrumPage() {
             <span>{out.queries.length > 1 ? plural(out.queries.length, 'spectrum', 'spectra') : plural(out.queries[0].peaks.mz.length, 'peak')}</span>
             <span>{polarities(out)}</span>
             <span>± {out.options.ppm} ppm</span>
-            {out.options.rtTol !== null && <span>RT {out.queries[0].rt?.toFixed(2)} ± {out.options.rtTol} min</span>}
             <span>Fragments m/z ≥ {out.options.minMz}{out.options.tol === Number(START.tol) ? '' : `, ± ${out.options.tol} Da`}</span>
             {out.options.scope === 'core' && <span>{CORE}</span>}
           </span>
@@ -358,10 +342,10 @@ const hitName = (db: Db, h: SpectrumHit) => (h.kind === 'db' ? nameOf(db, h.feat
 const hitFormula = (db: Db, h: SpectrumHit) => db.strings[h.kind === 'db' ? db.comp.formula[db.feat.comp[h.feat]] : db.std.formula[h.index]];
 const hitAdduct = (db: Db, h: SpectrumHit) => db.vocab.adducts[h.kind === 'db' ? db.feat.adduct[h.feat] : db.std.adduct[h.index]];
 
-function sentence(db: Db, r: QueryResult, o: SearchOptions): string {
+function sentence(db: Db, r: QueryResult): string {
   if (r.verdict === 'keep') {
     if (!r.usable) return 'No usable fragments after filtering.';
-    return r.candidates ? `${plural(r.candidates, 'entry', 'entries')} with this m/z, but no MS/MS match.` : `No reference MS/MS with this precursor m/z${o.rtTol === null ? '' : ' and RT'}.`;
+    return r.candidates ? `${plural(r.candidates, 'entry', 'entries')} with this m/z, but no MS/MS match.` : 'No reference MS/MS with this precursor m/z.';
   }
   const h = r.hits[r.decisive];
   const what = hitName(db, h) || 'an unknown contaminant';
@@ -404,7 +388,6 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
     { key: 'ent', label: 'Entropy', num: true, drop: 1, cell: (h) => h.entropy.toFixed(2) },
     { key: 'match', label: 'Matched peaks', num: true, drop: 1, cell: (h) => h.matched },
     { key: 'ppm', label: 'Δ ppm', num: true, cell: (h) => signed(h.ppm, 1) },
-    ...(query.rt !== null ? [{ key: 'rt', label: 'Δ RT', num: true, drop: 1 as const, cell: (h: SpectrumHit) => (h.dRt === null ? '–' : signed(h.dRt, 2)) }] : []),
     { key: 'adduct', label: 'Adduct', drop: 2, cell: (h) => hitAdduct(db, h) },
     { key: 'formula', label: 'Formula', drop: 1, cell: (h) => <Formula>{hitFormula(db, h)}</Formula> },
     { key: 'type', label: 'Type', drop: 2, cell: (h) => (h.kind === 'db' ? TYPES[db.feat.action[h.feat]].label : 'Standard') },
@@ -431,7 +414,7 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
 
   return (
     <>
-      <VerdictPanel verdict={result.verdict}>{sentence(db, result, options)}</VerdictPanel>
+      <VerdictPanel verdict={result.verdict}>{sentence(db, result)}</VerdictPanel>
 
       {hit && peaks && cmp && ref ? (
         <>
@@ -510,13 +493,12 @@ function Batch({ out }: { out: Results }) {
 
   const best = (i: number) => out.results[i].hits[out.results[i].decisive];
   const columns: Column<number>[] = [
-    { key: 'title', label: 'Spectrum', width: tab === 'keep' ? '60%' : '34%', value: (i) => out.queries[i].title, cell: (i) => <span className="name is-title">{out.queries[i].title}</span> },
+    { key: 'title', label: 'Spectrum', width: tab === 'keep' ? '60%' : '36%', value: (i) => out.queries[i].title, cell: (i) => <span className="name is-title">{out.queries[i].title}</span> },
     { key: 'mz', label: 'm/z', num: true, value: (i) => out.queries[i].mz, cell: (i) => out.queries[i].mz.toFixed(4) },
-    { key: 'rt', label: 'RT', num: true, drop: 1, value: (i) => out.queries[i].rt ?? NaN, cell: (i) => fixed(out.queries[i].rt ?? NaN, 2) },
   ];
   if (tab !== 'keep') {
     columns.push(
-      { key: 'hit', label: 'Match', width: '34%', value: (i) => hitName(db, best(i)), cell: (i) => <span className="name"><Name>{hitName(db, best(i))}</Name></span> },
+      { key: 'hit', label: 'Match', width: '36%', value: (i) => hitName(db, best(i)), cell: (i) => <span className="name"><Name>{hitName(db, best(i))}</Name></span> },
       { key: 'cos', label: 'Cosine', num: true, value: (i) => best(i).cosine, cell: (i) => cosineText(best(i).cosine) },
       {
         key: 'open',
@@ -581,7 +563,7 @@ function Batch({ out }: { out: Results }) {
           <div className="list-head">
             <p className="list-count" aria-live="polite">
               <strong>{query.title}</strong>{' '}
-              <span className="muted num">m/z {query.mz.toFixed(4)}{query.rt !== null && ` · RT ${query.rt.toFixed(2)} min`}</span>
+              <span className="muted num">m/z {query.mz.toFixed(4)}</span>
             </p>
             <span className="spacer" />
             <Button icon="up" onClick={back}>Back to list</Button>

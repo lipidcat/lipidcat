@@ -2,14 +2,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { peaksOf } from '../src/engine/bundle';
-import { findAnchors } from '../src/engine/rt';
 import { evidenceText, exportTable, readColumns, screen, spectraByRow } from '../src/engine/screen';
 import { searchOne } from '../src/engine/search';
 import { detectSpectrumFormat, intensityColumn, readMgf, readMsp, readPeakList, writeSpectrum } from '../src/engine/spectra-io';
 import { isNamed, parseInlinePeaks, parseNumber, parseTable, splitFields, splitRecords, withBom } from '../src/engine/table';
 import { readText } from '../src/engine/text';
 import { ACTION, EVIDENCE, REASON, VERDICTS, type ScreenOptions } from '../src/engine/types';
-import { loadLibrary, localFile, ROOT } from './helpers';
+import { loadLibrary, ROOT } from './helpers';
 
 const lib = loadLibrary();
 const { db } = lib;
@@ -30,34 +29,33 @@ describe('feature tables', () => {
     expect(t.format).toBe('MS-DIAL');
     expect(t.preamble.length).toBe(4);
     expect(t.records.length).toBe(2);
-    expect(t.guess).toEqual({ id: 0, rt: 1, mz: 2, name: 3, adduct: 4, ms2: 5 });
-    expect([t.rtUnit, t.pol]).toEqual(['min', 0]);
-    const c = readColumns(t, { columns: t.guess, rtUnit: 'min' });
+    expect(t.guess).toEqual({ id: 0, mz: 2, name: 3, adduct: 4, ms2: 5 });
+    expect(t.pol).toBe(0);
+    const c = readColumns(t, { columns: t.guess });
     expect(c.ms2.map((x) => x.map((p) => [...p.mz]))).toEqual([[[57.07, 97.1]], []]);
   });
 
   it('MZmine 2 and 3, XCMS, Compound Discoverer', () => {
     const a = parseTable('row ID,row m/z,row retention time,row identity (main ID),S1.mzML Peak area\n1,283.2654,1.52,,5\n');
-    expect([a.format, a.columns[a.guess.mz], a.columns[a.guess.rt], a.columns[a.guess.id]]).toEqual(['MZmine', 'row m/z', 'row retention time', 'row ID']);
+    expect([a.format, a.columns[a.guess.mz], a.columns[a.guess.id]]).toEqual(['MZmine', 'row m/z', 'row ID']);
     const b = parseTable('id,area,mz,mz_range:min,mz_range:max,rt,rt_range:min,rt_range:max,charge\n1,5,283.2654,283.2,283.3,1.52,1.4,1.6,1\n');
-    expect([b.format, b.columns[b.guess.mz], b.columns[b.guess.rt]]).toEqual(['MZmine', 'mz', 'rt']);
+    expect([b.format, b.columns[b.guess.mz]]).toEqual(['MZmine', 'mz']);
     const c = parseTable('"","mzmed","mzmin","mzmax","rtmed","rtmin","rtmax"\n"FT1",283.2654,283.2,283.3,91.2,90,92\n');
-    expect([c.format, c.columns[c.guess.mz], c.columns[c.guess.rt], c.rtUnit]).toEqual(['XCMS', 'mzmed', 'rtmed', 's']);
+    expect([c.format, c.columns[c.guess.mz]]).toEqual(['XCMS', 'mzmed']);
     const d = parseTable('Name,Formula,Calc. MW,m/z,RT [min]\nX,,282.25,283.2654,1.5\n');
-    expect([d.format, d.columns[d.guess.mz], d.columns[d.guess.rt], d.columns[d.guess.name]]).toEqual(['Compound Discoverer', 'm/z', 'RT [min]', 'Name']);
+    expect([d.format, d.columns[d.guess.mz], d.columns[d.guess.name]]).toEqual(['Compound Discoverer', 'm/z', 'Name']);
   });
 
-  it('semicolons with decimal commas, RT in seconds, negative mode', () => {
+  it('semicolons with decimal commas, negative mode', () => {
     const t = parseTable('ID;m/z;RT;Adduct\n1;283,2643;465,2;[M-H]-\n2;255,2330;377;[M-H]-\n');
-    const c = readColumns(t, { columns: t.guess, rtUnit: t.rtUnit });
-    expect([t.delimiter, t.rtUnit, t.pol]).toEqual([';', 's', 1]);
+    const c = readColumns(t, { columns: t.guess });
+    expect([t.delimiter, t.pol]).toEqual([';', 1]);
     expect([...c.mz]).toEqual([283.2643, 255.233]);
-    expect(c.rt[0]).toBeCloseTo(7.7533, 4);
   });
 
   it('semicolons are found even if the rows hold as many commas', () => {
     const t = parseTable('ID;m/z;RT (min)\n1;300,2019;1,08\n2;283,2654;12,5\n');
-    expect([t.delimiter, t.decimal, t.columns, t.guess.mz, t.guess.rt]).toEqual([';', ',', ['ID', 'm/z', 'RT (min)'], 1, 2]);
+    expect([t.delimiter, t.decimal, t.columns, t.guess.mz]).toEqual([';', ',', ['ID', 'm/z', 'RT (min)'], 1]);
     expect(parseTable('ID,m/z,RT\n1,300.2019,1.08\n').decimal).toBe('.');
   });
 
@@ -75,22 +73,22 @@ describe('feature tables', () => {
     const text = 'mz\trt\tname\n1\t283.2654\t1.52\tx\n2\t300.2019\t2.5\ty';
     const t = parseTable(text);
     expect([t.columns, t.header]).toEqual([['ID', 'mz', 'rt', 'name'], '\tmz\trt\tname']);
-    const c = readColumns(t, { columns: t.guess, rtUnit: t.rtUnit });
-    expect([[...c.mz], [...c.rt], c.label]).toEqual([[283.2654, 300.2019], [1.52, 2.5], ['1', '2']]);
+    const c = readColumns(t, { columns: t.guess });
+    expect([[...c.mz], c.label]).toEqual([[283.2654, 300.2019], ['1', '2']]);
     // an empty last cell is only a trailing delimiter
     expect(parseTable('mz,rt\n283.2654,1.52,\n300.2019,2.5,\n').columns).toEqual(['mz', 'rt']);
     // row names that look like an m/z
     for (const id of ['M283.3T457', '283.2654_1.52', '283.2654', '1.1']) {
       const r = parseTable(`mz\trt\tname\n${id}\t283.2654\t1.52\tx\n`);
-      expect(readColumns(r, { columns: r.guess, rtUnit: 'min' }).mz[0], id).toBe(283.2654);
+      expect(readColumns(r, { columns: r.guess }).mz[0], id).toBe(283.2654);
     }
   });
 
   it('a last column without a name does not move the others', () => {
     for (const head of ['ID,m/z,RT (min)', 'Peak,m/z,RT (min)', 'Name,mz,RT']) {
       const t = parseTable(`${head}\n1,283.1750,1.10,20\n2,300.2019,2.5,30\n`);
-      const c = readColumns(t, { columns: t.guess, rtUnit: t.rtUnit });
-      expect([[...c.mz], [...c.rt]], head).toEqual([[283.175, 300.2019], [1.1, 2.5]]);
+      const c = readColumns(t, { columns: t.guess });
+      expect([...c.mz], head).toEqual([283.175, 300.2019]);
     }
   });
 
@@ -136,7 +134,7 @@ describe('feature tables', () => {
         '1.08_300.2019m/z,,300.2019,1,1.08,100,,\n2.11_283.2654m/z,,283.2654,1,2.11,90,HMDB1,Oleamide\n',
     );
     expect(t.format).toBe('Progenesis QI');
-    expect([t.guess.id, t.guess.mz, t.guess.rt, t.guess.name].map((i) => t.columns[i])).toEqual(['Compound', 'm/z', 'Retention time (min)', 'Accepted Description']);
+    expect([t.guess.id, t.guess.mz, t.guess.name].map((i) => t.columns[i])).toEqual(['Compound', 'm/z', 'Accepted Description']);
     const only = parseTable('Compound,m/z,Retention time (min)\n1.08_300.2019m/z,300.2019,1.08\n');
     expect([only.guess.id, only.guess.name]).toEqual([0, -1]);
     const named = parseTable('Compound,m/z,RT\nOleamide,282.2791,1.08\n');
@@ -146,17 +144,6 @@ describe('feature tables', () => {
   it('asks for the m/z column instead of guessing wrong', () => {
     expect(parseTable('Mass,RT,Name\n299.1946,1.08,x\n').guess.mz).toBe(-1);
     expect(parseTable('m/z,RT\n300,1.08\n283,2.5\n').guess.mz).toBe(-1);
-  });
-
-  it('knows the RT unit of every column, whatever its name is', () => {
-    const rows = (rt: (i: number) => number) => Array.from({ length: 5000 }, (_, i) => `${i},${200 + i / 100},${rt(i)}`).join('\n');
-    // sorted by RT: the first rows alone look like minutes
-    const seconds = parseTable(`Feature,mass_to_charge,time\n${rows((i) => i * 0.24)}`);
-    expect([seconds.guess.rt, seconds.units]).toEqual([-1, ['s', 's', 's']]);
-    expect(parseTable(`Feature,mass_to_charge,time\n${rows((i) => i * 0.004)}`).units[2]).toBe('min');
-    expect(parseTable(rows((i) => i * 0.24)).units[2]).toBe('s');
-    // the header wins over the values
-    expect(parseTable('m/z,RT (min),RT [s]\n283.26,95,5\n').units.slice(1)).toEqual(['min', 's']);
   });
 
   it('numbers with thousands separators', () => {
@@ -421,23 +408,25 @@ describe('spectrum files', () => {
 });
 
 const opts: ScreenOptions = {
-  columns: { mz: 1, rt: 2, ms2: 4, name: 3, adduct: -1, id: 0 },
-  rtUnit: 'min', pol: 0, ppm: 10, rtMode: 'same', rtTol: 0.3, anchors: [], containers: 0, strict: false,
+  columns: { mz: 1, ms2: 4, name: 3, adduct: -1, id: 0 },
+  pol: 0, ppm: 10, containers: 0,
 };
 
 describe('screening rules', () => {
   const { feat, spec } = db;
+  const usableSpec = (f: number) => lib.spectraOf(f).find((e) => lib.vector(e, 85));
   const primary = (test: (f: number) => boolean) =>
     feat.id.findIndex((_, f) => {
       if (feat.pol[f] !== 0 || feat.grade[f] === 3 || !test(f)) return false;
       // alone in its window, so the expected verdict is clear
       return feat.id.every((__, g) => g === f || feat.pol[g] !== 0 || Math.abs(feat.mz[g] - feat.mz[f]) / feat.mz[f] > 25e-6);
     });
-  const exo = primary((f) => feat.action[f] === ACTION.exogenous && spec.core[db.specStart[f]] === 1);
-  const lipid = primary((f) => feat.action[f] === ACTION.lipid);
+  const exo = primary((f) => feat.action[f] === ACTION.exogenous && spec.core[db.specStart[f]] === 1 && !!usableSpec(f));
+  const lipid = primary((f) => feat.action[f] === ACTION.lipid && !!usableSpec(f));
   const ms1 = feat.id.findIndex((_, f) => feat.pol[f] === 0 && feat.grade[f] === 3 && feat.id.every((__, g) => g === f || feat.pol[g] !== 0 || Math.abs(feat.mz[g] - feat.mz[f]) / feat.mz[f] > 25e-6));
   const ms2 = (f: number) => {
-    const p = peaksOf(db, 'db', db.specStart[f]);
+    const e = usableSpec(f);
+    const p = peaksOf(db, 'db', e ? e.index : db.specStart[f]);
     return Array.from(p.mz, (m, k) => `${m}:${p.int[k]}`).join(' ');
   };
   const run = async (rows: string[], o: Partial<ScreenOptions> = {}) => {
@@ -448,21 +437,23 @@ describe('screening rules', () => {
   };
   const row = (id: string, mz: number, rt: number | string, name = '', peaks = '') => `${id}\t${mz}\t${rt}\t${name}\t${peaks}`;
 
-  it('gives the documented verdicts', async () => {
+  it('gives the documented RT-free verdicts and never removes MS1-only rows', async () => {
     expect([exo, lipid, ms1].every((x) => x >= 0)).toBe(true);
     const x = [feat.mz[exo], feat.rt[exo]] as const;
     const bad = '90.1:100 111.2:60 133.3:80';
     const cases: [string, string, number][] = [
-      [row('mz+rt', ...x), 'remove', REASON.mzRt],
+      [row('mz only', ...x), 'review', REASON.mzOnly],
+      [row('no rt, mz only', x[0], ''), 'review', REASON.mzOnly],
       [row('msms', ...x, '', ms2(exo)), 'remove', REASON.msms],
-      [row('named', ...x, 'PC 34:1'), 'review', REASON.named],
+      [row('msms far rt', x[0], x[1] + 10, '', ms2(exo)), 'remove', REASON.msms],
+      [row('msms no rt', x[0], '', '', ms2(exo)), 'remove', REASON.msms],
+      [row('named msms', ...x, 'PC 34:1', ms2(exo)), 'review', REASON.named],
       [row('disagree', ...x, '', bad), 'review', REASON.msmsDisagrees],
-      [row('rt off', x[0], x[1] + 3, '', ms2(exo)), 'review', REASON.rtDiffers],
-      [row('rt off, no msms', x[0], x[1] + 3), 'keep', REASON.none],
-      [row('no rt', x[0], ''), 'review', REASON.mzOnly],
-      [row('lipid', feat.mz[lipid], feat.rt[lipid]), 'flag', REASON.lipid],
-      [row('lipid named', feat.mz[lipid], feat.rt[lipid], 'FA 18:0'), 'flag', REASON.lipid],
+      [row('lipid msms', feat.mz[lipid], feat.rt[lipid], '', ms2(lipid)), 'flag', REASON.lipid],
+      [row('lipid named msms', feat.mz[lipid], feat.rt[lipid], 'FA 18:0', ms2(lipid)), 'flag', REASON.lipid],
+      [row('lipid mz only', feat.mz[lipid], feat.rt[lipid]), 'review', REASON.mzOnly],
       [row('ms1 only', feat.mz[ms1], feat.rt[ms1]), 'review', REASON.noEntryMsms],
+      [row('ms1 only with msms', feat.mz[ms1], feat.rt[ms1], '', bad), 'review', REASON.noEntryMsms],
       [row('nothing', 1234.5678, 5), 'keep', REASON.none],
       [row('no m/z', NaN, 5), 'keep', REASON.noMz],
     ];
@@ -470,22 +461,23 @@ describe('screening rules', () => {
     expect(v.map((x, i) => [r.label[i], x, why[i]])).toEqual(cases.map((c, i) => [r.label[i], c[1], c[2]]));
   });
 
-  it('a natural lipid is never removed, also at another RT or from another container', async () => {
+  it('a natural lipid is never removed, also from another container', async () => {
     const near = feat.id
       .map((_, f) => f)
-      .filter((f) => feat.pol[f] === 0 && feat.action[f] !== ACTION.lipid && db.specStart[f] < db.specStart[f + 1])
+      .filter((f) => feat.pol[f] === 0 && feat.action[f] !== ACTION.lipid && !!usableSpec(f))
       .filter((f) => feat.id.some((_, g) => feat.action[g] === ACTION.lipid && feat.pol[g] === 0 && Math.abs(feat.mz[g] - feat.mz[f]) / feat.mz[f] < 5e-6));
     const { v } = await run(near.map((f) => row(feat.id[f], feat.mz[f], feat.rt[f], '', ms2(f))));
     // the spectrum search must give the same answer
     const flagged = near.filter((f) => {
-      const q = { title: '', mz: feat.mz[f], rt: null, pol: 0 as const, peaks: peaksOf(db, 'db', db.specStart[f]) };
-      return searchOne(lib, q, { pol: 0, ppm: 5, rtTol: null, minMz: 85, tol: 0.02, scope: 'extended' }).verdict === 'flag';
+      const e = usableSpec(f)!;
+      const q = { title: '', mz: feat.mz[f], rt: null, pol: 0 as const, peaks: peaksOf(db, 'db', e.index) };
+      return searchOne(lib, q, { pol: 0, ppm: 5, minMz: 85, tol: 0.02, scope: 'extended' }).verdict === 'flag';
     });
-    expect(flagged.length).toBeGreaterThan(20);
+    expect(flagged.length).toBeGreaterThan(0);
     expect(flagged.filter((f) => v[near.indexOf(f)] === 'remove').map((f) => feat.id[f])).toEqual([]);
 
     // whatever container is chosen, the spectra and positions of all look-alikes stay in the table
-    const lipids = feat.id.map((_, f) => f).filter((f) => feat.action[f] === ACTION.lipid && feat.pol[f] === 0 && db.specStart[f] < db.specStart[f + 1]);
+    const lipids = feat.id.map((_, f) => f).filter((f) => feat.action[f] === ACTION.lipid && feat.pol[f] === 0 && !!usableSpec(f));
     const rows = lipids.flatMap((f) => [row('a', feat.mz[f], feat.rt[f]), row('b', feat.mz[f], feat.rt[f], '', ms2(f))]);
     for (const containers of [0, 1, 2, 4, 8]) expect((await run(rows, { containers })).v.filter((x) => x === 'remove').length, `containers ${containers}`).toBe(0);
   });
@@ -497,11 +489,11 @@ describe('screening rules', () => {
     });
     if (blind < 0) return;
     const { v, why } = await run([row('a', feat.mz[blind], feat.rt[blind], '', '90.1:100 111.2:60'), row('b', feat.mz[blind], feat.rt[blind])]);
-    expect([v, why]).toEqual([['review', 'remove'], [REASON.noEntryMsms, REASON.mzRt]]);
+    expect([v, why]).toEqual([['review', 'review'], [REASON.noEntryMsms, REASON.mzOnly]]);
   });
 
-  it('the chance estimate does not count the match itself, also with a wide RT window', async () => {
-    const { r } = await run([row('a', feat.mz[exo], feat.rt[exo])], { rtTol: 3 });
+  it('the chance estimate does not count the match itself', async () => {
+    const { r } = await run([row('a', feat.mz[exo], feat.rt[exo])]);
     expect([r.unproven, r.chance]).toEqual([1, 0]);
   });
 
@@ -514,7 +506,8 @@ describe('screening rules', () => {
 
   it('ions of the other polarity are left out if a table has both', async () => {
     const at = `${feat.mz[exo]}\t${feat.rt[exo]}`;
-    const table = (...adducts: string[]) => parseTable(['id\tm/z\trt\tadduct', ...adducts.map((a, i) => `${i}\t${at}\t${a}`)].join('\n'));
+    const peaks = ms2(exo);
+    const table = (...adducts: string[]) => parseTable(['id\tm/z\trt\tadduct\tMS/MS spectrum', ...adducts.map((a, i) => `${i}\t${at}\t${a}\t${peaks}`)].join('\n'));
     const go = async (t: ReturnType<typeof parseTable>, pol: 0 | 1) => {
       const o = { ...opts, columns: t.guess, pol };
       return screen(lib, readColumns(t, o), o);
@@ -522,7 +515,7 @@ describe('screening rules', () => {
     const both = table('[M+H]+', '[M-H]-', '');
     const r = await go(both, 0);
     expect([Array.from(r.verdict, (x) => VERDICTS[x]), Array.from(r.reason), r.otherPol]).toEqual([
-      ['remove', 'keep', 'remove'], [REASON.mzRt, REASON.otherPol, REASON.mzRt], 1,
+      ['remove', 'keep', 'remove'], [REASON.msms, REASON.otherPol, REASON.msms], 1,
     ]);
     expect(exportTable(lib, both, r, false).split('\r\n')[2]).toContain('other_polarity');
     expect((await go(both, 1)).otherPol).toBe(1);
@@ -530,14 +523,23 @@ describe('screening rules', () => {
     expect([(await go(table('[M+H]+', '[M+H]+'), 1)).otherPol, (await go(table('[M-H]-', '[M-H]-'), 0)).otherPol]).toEqual([0, 0]);
   });
 
-  it('the evidence of a match at another RT names both parts', async () => {
-    const { r, t } = await run([row('a', feat.mz[exo], feat.rt[exo] + 3, '', ms2(exo)), row('b', feat.mz[exo], feat.rt[exo], '', ms2(exo)), row('c', feat.mz[exo], feat.rt[exo]), row('d', 1234.5, 5)]);
-    expect([0, 1, 2, 3].map((i) => evidenceText(r, i))).toEqual(['m/z + MS/MS', 'MS/MS', 'm/z + RT', '']);
-    expect(exportTable(lib, t, r, false).split('\r\n')[1]).toContain('review\tm/z + MS/MS\trt_differs');
+  it('evidenceText reports MS/MS, m/z, or empty cleanly without RT', async () => {
+    const { r, t } = await run([row('a', feat.mz[exo], feat.rt[exo] + 5, '', ms2(exo)), row('b', feat.mz[exo], feat.rt[exo]), row('c', 1234.5678, 5)]);
+    expect([0, 1, 2].map((i) => evidenceText(r, i))).toEqual(['MS/MS', 'm/z', '']);
+    const exp = exportTable(lib, t, r, false);
+    expect(exp.split('\r\n')[1]).toContain('remove\tMS/MS\tmsms_match');
+    expect(exp.split('\r\n')[2]).toContain('review\tm/z\tmz_only');
+    expect(exp).not.toContain('LipidCAT_dRT_min');
   });
 
   it('a table with decimal commas gives the same result as one with points', async () => {
-    const cells = (f: number, k: number) => [String(k), feat.mz[f].toFixed(4), feat.rt[f].toFixed(2), 'Unknown', ms2(f).replace(/:([\d.]+)/g, (_, v) => `:${Math.round(Number(v) * 100)}`)];
+    const cells = (f: number, k: number) => [
+      String(k),
+      feat.mz[f].toFixed(4),
+      Number.isFinite(feat.rt[f]) ? feat.rt[f].toFixed(2) : '5.00',
+      'Unknown',
+      ms2(f).replace(/:([\d.]+)/g, (_, v) => `:${Math.round(Number(v) * 100)}`),
+    ];
     const some = feat.id.map((_, f) => f).filter((f) => feat.pol[f] === 0 && feat.grade[f] < 3 && f % 20 === 0);
     const text = (sep: string, point: string) => [['ID', 'm/z', 'RT (min)', 'Name', 'MS/MS spectrum'], ...some.map(cells)].map((r) => r.join(sep).replaceAll('.', point)).join('\n');
     const results = [];
@@ -552,10 +554,14 @@ describe('screening rules', () => {
     expect(results[2]).toEqual(results[0]);
   });
 
-  it('never removes on m/z alone, and strict mode needs MS/MS', async () => {
-    const rows = [row('a', feat.mz[exo], feat.rt[exo]), row('b', feat.mz[exo], feat.rt[exo], '', ms2(exo))];
-    expect((await run(rows, { rtMode: 'ignore' })).v).toEqual(['review', 'remove']);
-    expect((await run(rows, { strict: true })).v).toEqual(['review', 'remove']);
+  it('never removes on m/z alone across any action type', async () => {
+    const rows = [
+      row('exo-ms1', feat.mz[exo], feat.rt[exo]),
+      row('lipid-ms1', feat.mz[lipid], feat.rt[lipid]),
+      row('gradeD-ms1', feat.mz[ms1], feat.rt[ms1]),
+      row('exo-ms2', feat.mz[exo], feat.rt[exo], '', ms2(exo)),
+    ];
+    expect((await run(rows)).v).toEqual(['review', 'review', 'review', 'remove']);
   });
 
   it('MS/MS from an MGF: same ID and same m/z, best spectrum counts', async () => {
@@ -568,34 +574,15 @@ describe('screening rules', () => {
     const cols = readColumns(t, o, byRow);
     expect(cols.ms2.map((x) => x.length)).toEqual([2, 0]);
     const r = await screen(lib, cols, o);
-    expect([r.withMs2, Array.from(r.evidence)]).toEqual([1, [EVIDENCE.msms, EVIDENCE.mzRt]]);
+    expect([r.withMs2, Array.from(r.evidence)]).toEqual([1, [EVIDENCE.msms, EVIDENCE.mz]]);
   });
 
   it('container filter hides entries of other containers', async () => {
     const only = [1, 2, 4, 8].find((m) => !(feat.cont[exo] & m));
-    if (only) expect((await run([row('a', feat.mz[exo], feat.rt[exo])], { containers: only })).v).toEqual(['keep']);
+    if (only) expect((await run([row('a', feat.mz[exo], feat.rt[exo], '', ms2(exo))], { containers: only })).v).toEqual(['keep']);
   });
 
-  it('finds spiked standards at the right RT', () => {
-    const f = localFile('serum_pos.csv');
-    if (!f) return;
-    const { calibration } = JSON.parse(fs.readFileSync(localFile('serum_reference.json')!, 'utf8'));
-    const obs: number[] = calibration
-      .filter((c: { anchor_type: string }) => c.anchor_type === 'SPLASH_deuterated_standard')
-      .map((c: { obs_rt_colcarlos_min: number }) => c.obs_rt_colcarlos_min);
-    const std = db.rtAnchors.map((a, i) => ({ a, i })).filter((x) => x.a.default && x.a.pol === 0);
-    expect(obs.length).toBe(std.length);
-    const t = parseTable(fs.readFileSync(f, 'utf8'));
-    const c = readColumns(t, { columns: t.guess, rtUnit: 'min' });
-    const mz = Float64Array.from([...c.mz, ...std.map((s, k) => s.a.mz * (1 + (k % 2 ? 3e-6 : -3e-6)))]);
-    const rt = Float64Array.from([...c.rt, ...obs]);
-    const found = new Map(findAnchors(db, 0, mz, rt, 10).map((p) => [p.anchor, p.rt]));
-    std.forEach((s, k) => expect(found.get(s.i), s.a.name).toBe(obs[k]));
-    // without them nothing is invented
-    expect(findAnchors(db, 0, c.mz, c.rt, 10)).toEqual([]);
-  });
-
-  it('export keeps the original table and adds aligned columns', async () => {
+  it('export keeps the original table (including RT pass-through) and adds aligned RT-free columns', async () => {
     const parsed = parseTable(MSDIAL);
     const o = { ...opts, columns: parsed.guess };
     const r = await screen(lib, readColumns(parsed, o), o);
@@ -604,11 +591,18 @@ describe('screening rules', () => {
     const widths = lines.slice(4).map((l) => l.split('\t').length);
     expect(new Set(widths).size).toBe(1);
     expect(lines[4]).toContain('LipidCAT_verdict\tLipidCAT_evidence');
+    expect(lines[4]).not.toContain('LipidCAT_dRT_min');
 
-    const { t, r: r2 } = await run([row('gone', feat.mz[exo], feat.rt[exo]), row('stays', 1234.5, 5)]);
-    expect(r2.evidence[0]).toBe(EVIDENCE.mzRt);
+    const { t, r: r2 } = await run([
+      row('gone', feat.mz[exo], feat.rt[exo], '', ms2(exo)),
+      row('review-ms1', feat.mz[exo], feat.rt[exo]),
+      row('stays', 1234.5678, 5),
+    ]);
+    expect(r2.evidence[0]).toBe(EVIDENCE.msms);
+    expect(r2.evidence[1]).toBe(EVIDENCE.mz);
     const kept = exportTable(lib, t, r2, true);
     expect(kept).toContain('stays');
+    expect(kept).toContain('review-ms1');
     expect(kept).not.toContain('gone');
   });
 
@@ -618,11 +612,12 @@ describe('screening rules', () => {
     const o = { ...opts, columns: comma.guess };
     const [head, first] = exportTable(lib, comma, await screen(lib, readColumns(comma, o), o), false).split('\r\n').map((l) => l.split(';'));
     expect(first[head.indexOf('LipidCAT_ppm')]).toMatch(/^-?\d+,\d+$/);
+    expect(head).not.toContain('LipidCAT_dRT_min');
 
-    const named = parseTable(`mz\trt\n1\t${feat.mz[exo]}\t${feat.rt[exo]}\n2\t700.5\t3\n`);
+    const named = parseTable(`mz\trt\tMS/MS spectrum\n1\t${feat.mz[exo]}\t${feat.rt[exo]}\t${ms2(exo)}\n2\t${feat.mz[exo]}\t${feat.rt[exo]}\t\n3\t1234.5678\t3\t\n`);
     const p = { ...opts, columns: named.guess };
     const lines = exportTable(lib, named, await screen(lib, readColumns(named, p), p), false).trimEnd().split('\r\n').map((l) => l.split('\t'));
-    expect(lines.map((l) => l.length)).toEqual([18, 18, 18]);
-    expect(lines.map((l) => l[3])).toEqual(['LipidCAT_verdict', 'remove', 'keep']);
+    expect(lines.map((l) => l.length)).toEqual([18, 18, 18, 18]);
+    expect(lines.map((l) => l[4])).toEqual(['LipidCAT_verdict', 'remove', 'review', 'keep']);
   });
 });

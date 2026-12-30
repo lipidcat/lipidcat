@@ -59,18 +59,20 @@ In the public repository, `ref_db/` is already sanitized with anonymized run cod
 
 ## Rules
 
+All matching in Spectrum Search and Table Screening is **RT-free (`m/z` + MS/MS)** so it transfers cleanly across any LC-HRMS/MS column, gradient, or platform.
+
 Spectra: cosine as in the published benchmark (`ref_db/audit`), fragment tolerance 0.02 Da, precursor region left out. A match needs a cosine of 0.70 or more.
 
 Tables:
 
 | Evidence | Result |
 |---|---|
-| MS/MS, or m/z + RT | Remove |
-| The same, but the entry is also a natural lipid | Keep & flag |
-| m/z only, entry without usable MS/MS, MS/MS disagrees, or you already named the row | Review |
+| MS/MS match (cosine ≥ 0.70) to a container/solvent contaminant | Remove |
+| MS/MS match (cosine ≥ 0.70) to a lipid look-alike | Keep & flag |
+| m/z only (no MS/MS), entry without usable MS/MS, weak/disagreeing MS/MS, or you already named the row | Review |
 | No match | Keep |
 
-RT is converted to the reference method (Canez & Li, Anal. Chem. 2024, 96, 3544) with SPLASH standards. The result page states how many matches may be chance.
+Retention time is never used for matching or filtering (any RT column in an uploaded table is preserved untouched in the exported CSV). The result page estimates how many m/z-only matches may occur by chance using shifted-m/z lookups.
 
 One polarity per run. If a table has ions of both polarities, the rows of the other one are left out and counted.
 

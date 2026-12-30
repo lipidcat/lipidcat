@@ -1,0 +1,29 @@
+retired_feature_id,retired_compound_id,surviving_feature_id,surviving_compound_id,structural_name,polarity,adduct,retired_rt_min,surviving_rt_min,max_ms2_cos,merge_reason,n_moved_spectra
+LCAT_E_NEG_0049,LCAT_E_CMP_0157,LCAT_E_NEG_0018,LCAT_E_CMP_0141,"Irganox 1010 TP1 [Pentaerythritol tris(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",Neg,[M-H]-,10.978,8.217,1.0,same_ik14_ms2_consistent,3
+LCAT_E_NEG_0073,LCAT_E_CMP_0693,LCAT_E_NEG_0026,LCAT_E_CMP_0144,"Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",Neg,[M-H]-,7.064,5.127,0.9949,same_ik14_ms2_consistent,4
+LCAT_E_NEG_0055,LCAT_E_CMP_0160,LCAT_E_NEG_0026,LCAT_E_CMP_0144,"Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",Neg,[M-H]-,9.546,5.127,0.995,same_ik14_ms2_consistent,7
+LCAT_MC_POS_0977,LCAT_MC_CMP_0974,LCAT_E_POS_0004,LCAT_E_CMP_0002,"Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",Pos,[M+H]+,14.276,13.746,0.9979,same_ik14_ms2_consistent,3
+LCAT_MC_POS_2870,LCAT_MC_CMP_2867,LCAT_E_POS_0004,LCAT_E_CMP_0002,"Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",Pos,[M+H]+,17.989,13.746,0.9984,same_ik14_ms2_consistent,1
+LCAT_MC_POS_0979,LCAT_MC_CMP_0976,LCAT_E_POS_0004,LCAT_E_CMP_0002,"Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",Pos,[M+H]+,20.018,13.746,0.9931,same_ik14_ms2_consistent,3
+LCAT_MC_POS_5954,LCAT_MC_CMP_2867,LCAT_E_POS_0008,LCAT_E_CMP_0002,"Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",Pos,[M+Na]+,17.972,13.79,,same_ik14_grade_d_sibling_adduct,0
+LCAT_MC_POS_1587,LCAT_MC_CMP_1511,LCAT_E_POS_0010,LCAT_E_CMP_0003,NAH 22:1 (Erucamide),Pos,[M+H]+,19.652,8.34,0.9971,same_ik14_ms2_consistent,1
+LCAT_MC_POS_1683,LCAT_E_CMP_0023,LCAT_E_POS_0046,LCAT_E_CMP_0023,NAH 22:0 (Behenamide / Docosanamide),Pos,[M+Na]+,9.897,9.914,0.6086,same_ik14_same_peak_rt,1
+LCAT_MC_POS_1514,LCAT_MC_CMP_1511,LCAT_E_POS_0198,LCAT_E_CMP_0003,NAH 22:1 (Erucamide),Pos,[M-NH3+H]+,19.639,8.339,0.9684,same_ik14_ms2_consistent,1
+LCAT_E_POS_0491,LCAT_E_CMP_0678,LCAT_E_POS_0290,LCAT_E_CMP_0534,NAH 18:1 (Oleamide),Pos,[M+H]+,6.886,5.712,0.9499,same_ik14_ms2_consistent,3
+LCAT_E_POS_0376,LCAT_E_CMP_0646,LCAT_E_POS_0351,LCAT_E_CMP_0665,NAH 18:0 (Stearamide / Octadecanamide),Pos,[M+H]+,6.538,6.776,0.0832,same_ik14_same_peak_rt,2
+LCAT_MC_POS_2756,LCAT_MC_CMP_2753,LCAT_E_POS_0463,LCAT_E_CMP_0931,Methyl-capped PDMS MD6M [Trimethylsiloxy-terminated PDMS 6-mer],Pos,[M+NH4]+,14.961,14.857,0.4108,same_ik14_same_peak_rt,1
+LCAT_MC_POS_2755,LCAT_MC_CMP_2752,LCAT_E_POS_0463,LCAT_E_CMP_0931,Methyl-capped PDMS MD6M [Trimethylsiloxy-terminated PDMS 6-mer],Pos,[M+NH4]+,15.155,14.857,0.3514,same_ik14_same_peak_rt_chained,1
+LCAT_MC_POS_3569,LCAT_E_CMP_0170,LCAT_E_POS_0641,LCAT_E_CMP_0170,Hexaethylene glycol (PEG 6),Pos,[M+H]+,1.116,1.058,0.3832,same_ik14_same_peak_rt,1
+LCAT_MC_POS_1048,LCAT_E_CMP_0170,LCAT_E_POS_0664,LCAT_E_CMP_0170,Hexaethylene glycol (PEG 6),Pos,[M+Na]+,1.17,1.047,0.0069,same_ik14_same_peak_rt,2
+LCAT_MC_POS_1105,LCAT_MC_CMP_1102,LCAT_E_POS_0692,LCAT_E_CMP_0169,Octaethylene glycol (PEG 8),Pos,[M+NH4]+,1.171,1.049,0.2412,same_ik14_same_peak_rt,2
+LCAT_E_POS_1243,LCAT_E_CMP_0568,LCAT_E_POS_0811,LCAT_E_CMP_0630,"Linear PDMS L8 [alpha,omega-Dihydroxypolydimethylsiloxane 8-mer]",Pos,[M+ACN+NH4]+,6.103,6.347,,same_ik14_grade_d_same_peak,0
+LCAT_MC_POS_0100,LCAT_MC_CMP_0097,LCAT_MC_POS_0099,LCAT_MC_CMP_0096,Butylparaben,Pos,[M+H]+,2.683,2.246,0.9995,same_ik14_ms2_consistent,3
+LCAT_MC_POS_1033,LCAT_MC_CMP_1030,LCAT_MC_POS_0149,LCAT_MC_CMP_0146,"3,5-Di-tert-butyl-4-hydroxybenzaldehyde (BHT-CHO)",Pos,[M+H]+,8.145,2.953,0.9926,same_ik14_ms2_consistent,2
+LCAT_MC_POS_3521,LCAT_MC_CMP_3518,LCAT_MC_POS_0149,LCAT_MC_CMP_0146,"3,5-Di-tert-butyl-4-hydroxybenzaldehyde (BHT-CHO)",Pos,[M+H]+,8.672,2.953,0.9727,same_ik14_ms2_consistent,1
+LCAT_MC_POS_0166,LCAT_MC_CMP_0163,LCAT_MC_POS_0167,LCAT_MC_CMP_0164,Diphenyl phosphate (in-source fragment of EHDPP),Pos,[M+H]+,13.824,9.187,0.9987,same_ik14_ms2_consistent,3
+LCAT_MC_POS_1308,LCAT_MC_CMP_1305,LCAT_MC_POS_0185,LCAT_MC_CMP_0182,Stearic acid (FA 18:0; in-source [M-H2O+H]+),Pos,[M-H2O+H]+,7.53,6.293,0.7939,same_ik14_ms2_consistent,2
+LCAT_MC_POS_1305,LCAT_MC_CMP_1302,LCAT_MC_POS_0185,LCAT_MC_CMP_0182,Stearic acid (FA 18:0; in-source [M-H2O+H]+),Pos,[M-H2O+H]+,8.228,6.293,0.8806,same_ik14_ms2_consistent,1
+LCAT_MC_POS_0187,LCAT_MC_CMP_0184,LCAT_MC_POS_0185,LCAT_MC_CMP_0182,Stearic acid (FA 18:0; in-source [M-H2O+H]+),Pos,[M-H2O+H]+,9.027,6.293,0.9309,same_ik14_ms2_consistent,3
+LCAT_MC_POS_1356,LCAT_MC_CMP_1353,LCAT_MC_POS_0224,LCAT_MC_CMP_0221,FA 18:1 (Oleic acid / Octadecenoic acid isomer),Pos,[M+H]+,5.662,4.71,0.9941,same_ik14_ms2_consistent,2
+LCAT_MC_POS_0423,LCAT_MC_CMP_0420,LCAT_MC_POS_0424,LCAT_MC_CMP_0421,2-Ethylhexyl diphenyl phosphate (EHDPP),Pos,[M+H]+,13.854,9.167,0.9997,same_ik14_ms2_consistent,3
+LCAT_MC_POS_0785,LCAT_MC_CMP_0782,LCAT_MC_POS_0786,LCAT_MC_CMP_0783,"N,N-Didodecyl-1-dodecanamine (Tridodecylamine)",Pos,[M+H]+,16.639,16.058,0.9613,same_ik14_ms2_consistent,2

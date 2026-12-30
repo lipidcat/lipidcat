@@ -15,8 +15,6 @@ export function searchOne(lib: Library, q: QuerySpectrum, o: SearchOptions): Que
 
   for (const e of lib.near(pol, q.mz, o.ppm)) {
     if (o.scope === 'core' && !e.core) continue;
-    const dRt = q.rt === null ? null : q.rt - e.rt;
-    if (o.rtTol !== null && dRt !== null && !(Math.abs(dRt) <= o.rtTol)) continue;
     const vr = lib.vector(e, o.minMz);
     const m = cosine(vq, vr, o.tol);
     const hit: SpectrumHit = {
@@ -24,7 +22,6 @@ export function searchOne(lib: Library, q: QuerySpectrum, o: SearchOptions): Que
       index: e.index,
       feat: e.feat,
       ppm: ((q.mz - e.mz) / e.mz) * 1e6,
-      dRt,
       cosine: m.score,
       entropy: entropySimilarity(vq, vr, m.pairs),
       matched: m.pairs.length,

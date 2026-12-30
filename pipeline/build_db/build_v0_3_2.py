@@ -58,6 +58,10 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from rdkit import Chem, RDLogger
+from rdkit.Chem import inchi
+
+RDLogger.DisableLog("rdApp.*")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_public_files import INTERNAL  # noqa: E402
@@ -76,13 +80,55 @@ VERSION = "v0.3.2"
 BASELINE_VERSION = "v0.3.1"
 SQLITE_PATH = REF_DB_ROOT / f"lipid_cat_{VERSION}.sqlite"
 TAIL_MANIFEST_CSV = AUDIT_DIR / "v0_3_2_tail_consolidation.csv"
+ION_MERGE_MANIFEST_CSV = AUDIT_DIR / "v0_3_2_rt_free_ion_merge_manifest.csv"
 
 ANNO_DIR = REPO_ROOT / "processed_data" / "exploration" / "05_v030_annotation"
 V031_CACHE_DIR = ANNO_DIR / "v031_frozen_snapshot"
 
 CONTAINER_ORDER = ["Eppendorf", "Fisher", "Axygen", "Corning"]
+PLATFORM_ORDER = ["Bruker_maXisII", "Thermo_QExactive_HF", "Agilent_6546_QTOF", "Thermo_Exploris240"]
 GRADE_RANK = {"A": 4, "B": 3, "C": 2, "D": 1}
 ROLE_RANK = {"PRIMARY_MS2_CORE": 3, "PRIMARY_MS2_EXTENDED": 2, "CANDIDATE_MS1_POOL": 1}
+SCHYMANSKI_RANK = {
+    "Level_1": 7,
+    "Level_2a": 6,
+    "Level_2b": 5,
+    "Level_3": 4,
+    "Level_4": 3,
+    "Level_5": 2,
+    "Unannotated_Paper_Discrepancy": 1,
+}
+BLANK_COVERAGE_PRECEDENCE = {
+    "Strong_MultiPlat_SameDayBlk": 10,
+    "SinglePlat_SameDayBlk": 9,
+    "in_blank_range_250_1000": 8,
+    "out_of_blank_range_lt250": 7,
+    "out_of_blank_range_gt1000": 6,
+    "exploris_gt1000_singleplat_rescue": 5,
+    "Paper_UBQ_Curated": 4,
+    "Corning_2023_UBQ_3of3_paper": 3,
+    "Corning_2023_Raw_Rescued": 2,
+    "unlinked_ms1": 1,
+}
+BLANK_TIER_PRECEDENCE = {
+    "Strong_MultiPlat_SameDayBlk": 12,
+    "SinglePlat_SameDayBlk": 11,
+    "2026_BlankEnriched_in_blank_range_250_1000": 10,
+    "2026_BlankEnriched_out_of_blank_range_lt250": 9,
+    "2026_BlankEnriched_exploris_gt1000_singleplat_rescue": 8,
+    "2026_BlankEnriched_unlinked_ms1": 7,
+    "2026_MS1_2Plat_in_blank_range_250_1000": 6,
+    "2026_MS1_2Plat_out_of_blank_range_lt250": 5,
+    "2026_MS1_2Plat_out_of_blank_range_gt1000": 4,
+    "Paper_UBQ_Curated": 3,
+    "Corning_2023_UBQ_3of3_paper": 2,
+    "Corning_2023_Raw_Rescued": 1,
+}
+CONFIDENCE_TIER_PRECEDENCE = {
+    "T1_Gold_MultiPlat": 3,
+    "T2_Verified_UBQ_or_MultiPlat": 2,
+    "T3_SinglePlat_HighQual": 1,
+}
 ACTION_PRECEDENCE = {
     "WARN_QUANT_INTERFERENCE": 4,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 3,
@@ -769,6 +815,601 @@ def recompute_feature_spectral_stats(feat_records, spec_df):
             f["candidate_substatus"] = "C_LowSignal_Only" if n_tot > 0 else "MS1_Only"
 
 
+def _prep_ms2_vec(peaks_arr, pmz, no_prec=True, min_mz=50.0):
+    if len(peaks_arr) == 0:
+        return None
+    mzs, ints = peaks_arr[:, 0], peaks_arr[:, 1]
+    m = mzs >= min_mz
+    if no_prec:
+        d = mzs - pmz
+        m = m & ((d < -0.5) | (d > 2.5))
+    sm, si = mzs[m], ints[m]
+    if len(si) == 0 or si.max() <= 0:
+        return None
+    si = si / si.max()
+    nrm = float(np.linalg.norm(si))
+    if nrm <= 0:
+        return None
+    order = np.argsort(sm)
+    return sm[order], si[order] / nrm
+
+
+def _fast_ms2_cos(va, vb, tol=0.01):
+    if va is None or vb is None:
+        return 0.0
+    ma, ia = va
+    mb, ib = vb
+    na, nb = len(ma), len(mb)
+    pairs = []
+    j0 = 0
+    for a in range(na):
+        x = ma[a]
+        while j0 < nb and mb[j0] < x - tol:
+            j0 += 1
+        j = j0
+        while j < nb and mb[j] <= x + tol:
+            pairs.append((float(ia[a] * ib[j]), a, j))
+            j += 1
+    if not pairs:
+        return 0.0
+    pairs.sort(reverse=True)
+    ua, ub, dot = set(), set(), 0.0
+    for pr, a, b in pairs:
+        if a not in ua and b not in ub:
+            ua.add(a)
+            ub.add(b)
+            dot += pr
+    return min(1.0, dot)
+
+
+def _join_ordered_unique(values, order=None):
+    seen = set()
+    items = []
+    for raw in values:
+        for tok in clean_str(raw).split(";"):
+            t = tok.strip()
+            if t and t not in seen:
+                seen.add(t)
+                items.append(t)
+    if order is not None:
+        order_idx = {v: i for i, v in enumerate(order)}
+        items.sort(key=lambda x: (order_idx.get(x, 999), x))
+    else:
+        items.sort()
+    return ";".join(items)
+
+
+def _recompute_fce_ms2_for_features(fids, feat_records, spec_df, fce_map):
+    specs_by_fid_df = {fid: grp for fid, grp in spec_df[spec_df["feature_id"].isin(fids)].groupby("feature_id")}
+    for fid in sorted(fids):
+        grp = specs_by_fid_df.get(fid)
+        for cname in [c.strip() for c in clean_str(feat_records[fid]["containers_list"]).split(";") if c.strip()]:
+            fce = fce_map[(fid, cname)]
+            if grp is not None:
+                c_grp = grp[grp["containers_list"].astype(str).str.contains(cname, na=False)]
+                c_core = c_grp[(c_grp["quality_tier"] == "A_High") & (~c_grp["ms2_conflict_flag"].astype(bool))]
+                c_ext = c_grp[c_grp["quality_tier"].isin(EXTENDED_TIERS)]
+                fce["has_ms2"] = 1 if len(c_ext) > 0 else 0
+                if len(c_core) > 0 and c_core["instrument"].nunique() >= 2:
+                    fce["best_ms2_grade_in_container"] = "A"
+                elif len(c_core) > 0:
+                    fce["best_ms2_grade_in_container"] = "B"
+                elif len(c_ext) > 0:
+                    fce["best_ms2_grade_in_container"] = "C"
+                else:
+                    fce["best_ms2_grade_in_container"] = "D"
+            else:
+                fce["has_ms2"] = 0
+                fce["best_ms2_grade_in_container"] = "D"
+
+
+def consolidate_rt_free_same_ions(
+    comp_records,
+    feat_records,
+    spec_df,
+    fce_map,
+    manifest_csv=ION_MERGE_MANIFEST_CSV,
+    cos_threshold=0.70,
+    same_peak_drt_min=0.25,
+    mz_tol_da=0.01,
+):
+    """Merge multi-RT duplicate features representing the same exact ion structure.
+
+    Scope & safety gate:
+      - Exact-structure compounds only (non-empty SMILES -> canonical RDKit InChIKey-14;
+        excludes generic family names and empty-SMILES entries).
+      - Grouped by (rdkit_inchikey14, polarity, adduct).
+      - MS/MS-bearing pairs (both grade != 'D') connect iff:
+          max_cos(tol=0.01 Da, min_mz=50, no_prec=True) >= 0.70  OR  |dRT| <= 0.25 min.
+      - Grade D pairs connect iff |dRT| <= 0.25 min OR their compound is already merged
+        into the partner's compound via an MS/MS-confirmed ion.
+      - All child spectra, FCE rows, paper IDs, and sibling adduct features are cleanly
+        re-pointed and deduplicated; empty orphaned compounds are retired.
+      - Writes public manifest `v0_3_2_rt_free_ion_merge_manifest.csv` with 0 internal leaks.
+    """
+    # Compute family-name guard (same definition as build_web_bundle.py) & canonical RDKit InChIKey-14
+    name_counts = defaultdict(int)
+    for c in comp_records.values():
+        nm = clean_str(c.get("structural_name", ""))
+        if nm:
+            name_counts[nm] += 1
+
+    cid_ik14 = {}
+    for cid, c in comp_records.items():
+        smi = clean_str(c.get("smiles", ""))
+        nm = clean_str(c.get("structural_name", ""))
+        is_fam = bool(nm and name_counts[nm] >= 3 and clean_str(c.get("schymanski_level", "")) == "Level_3")
+        if not smi or is_fam:
+            cid_ik14[cid] = ""
+            continue
+        mol = Chem.MolFromSmiles(smi)
+        assert mol is not None, f"Invalid RDKit SMILES on {cid}: {smi}"
+        cid_ik14[cid] = inchi.MolToInchiKey(mol)[:14]
+
+    # Pre-parse usable (non-C_LowSignal) spectra vectors per feature for 0.01 Da cosine gate
+    ext_vecs_by_fid = defaultdict(list)
+    for _, s in spec_df.iterrows():
+        if clean_str(s["quality_tier"]) == "C_LowSignal":
+            continue
+        fid = s["feature_id"]
+        if fid not in feat_records:
+            continue
+        pks = json.loads(s["peaks_json"])
+        if not pks:
+            continue
+        arr = np.array(pks, dtype=np.float64)
+        v = _prep_ms2_vec(arr, float(feat_records[fid]["canonical_mz"]), no_prec=True, min_mz=50.0)
+        if v is not None:
+            ext_vecs_by_fid[fid].append(v)
+
+    def pair_max_cos(f1, f2):
+        v1s = ext_vecs_by_fid.get(f1, [])
+        v2s = ext_vecs_by_fid.get(f2, [])
+        if not v1s or not v2s:
+            return None
+        best = 0.0
+        for va in v1s:
+            for vb in v2s:
+                c = _fast_ms2_cos(va, vb, tol=mz_tol_da)
+                if c > best:
+                    best = c
+        return best
+
+    # Group all features on exact-structure compounds by (rdkit_ik14, polarity, adduct)
+    groups = defaultdict(list)
+    feats_by_cid_pre = defaultdict(list)
+    for fid, f in feat_records.items():
+        feats_by_cid_pre[f["compound_id"]].append(fid)
+        ik14 = cid_ik14.get(f["compound_id"], "")
+        if ik14:
+            groups[(ik14, f["polarity"], clean_str(f["adduct"]))].append(fid)
+
+    def pick_survivor(comp_fids):
+        rts = [float(feat_records[fid]["canonical_rt_dionex_min"]) for fid in comp_fids]
+        span = max(rts) - min(rts)
+
+        def key(fid):
+            f = feat_records[fid]
+            return (
+                0 if fid.startswith("LCAT_E_") else 1,
+                0 if bool(f["in_original_paper"]) else 1,
+                -GRADE_RANK.get(clean_str(f["quality_grade"]), 0),
+                float(f["canonical_rt_dionex_min"]) if span > 0.30 else 0.0,
+                -int(f["n_spectra_total"]),
+                -len(feats_by_cid_pre[f["compound_id"]]),
+                float(f["canonical_rt_dionex_min"]),
+                fid,
+            )
+
+        return sorted(comp_fids, key=key)[0]
+
+    # Pass 1: Build connected components for MS/MS-bearing features + same-peak Grade D pairs
+    planned_merges = []  # list of (ik14, pol, add, survivor_fid, retired_fids, edge_info)
+    excluded_groups = []
+    compound_merge_links = {}  # retired_cid -> surviving_cid from Pass 1
+
+    # First evaluate all groups where at least two MS/MS-bearing features or same-peak Grade D exist
+    deferred_grade_d_groups = []
+    for (ik14, pol, add), fids in sorted(groups.items()):
+        if len(fids) < 2:
+            continue
+        fids = sorted(fids)
+        adj = {fid: {} for fid in fids}  # fid -> {other: (cos_or_none, drt, reason)}
+        has_grade_d_far = False
+        for i in range(len(fids)):
+            for j in range(i + 1, len(fids)):
+                u, v = fids[i], fids[j]
+                fu, fv = feat_records[u], feat_records[v]
+                drt = abs(float(fu["canonical_rt_dionex_min"]) - float(fv["canonical_rt_dionex_min"]))
+                gu, gv = clean_str(fu["quality_grade"]), clean_str(fv["quality_grade"])
+                if gu != "D" and gv != "D":
+                    cos_val = pair_max_cos(u, v)
+                    if cos_val is not None and cos_val >= cos_threshold:
+                        adj[u][v] = (cos_val, drt, "same_ik14_ms2_consistent")
+                        adj[v][u] = (cos_val, drt, "same_ik14_ms2_consistent")
+                    elif drt <= same_peak_drt_min:
+                        adj[u][v] = (cos_val, drt, "same_ik14_same_peak_rt")
+                        adj[v][u] = (cos_val, drt, "same_ik14_same_peak_rt")
+                else:
+                    if drt <= same_peak_drt_min:
+                        adj[u][v] = (None, drt, "same_ik14_grade_d_same_peak")
+                        adj[v][u] = (None, drt, "same_ik14_grade_d_same_peak")
+                    else:
+                        has_grade_d_far = True
+
+        # Extract connected components
+        visited = set()
+        group_merged_any = False
+        for fid in fids:
+            if fid in visited:
+                continue
+            comp = []
+            stack = [fid]
+            visited.add(fid)
+            while stack:
+                cur = stack.pop()
+                comp.append(cur)
+                for nxt in adj[cur]:
+                    if nxt not in visited:
+                        visited.add(nxt)
+                        stack.append(nxt)
+            if len(comp) >= 2:
+                group_merged_any = True
+                surv = pick_survivor(comp)
+                rets = sorted([x for x in comp if x != surv], key=lambda x: (float(feat_records[x]["canonical_rt_dionex_min"]), x))
+                scid = feat_records[surv]["compound_id"]
+                for rf in rets:
+                    rcid = feat_records[rf]["compound_id"]
+                    if rcid != scid:
+                        compound_merge_links[rcid] = scid
+                planned_merges.append((ik14, pol, add, surv, rets, adj))
+
+        if has_grade_d_far:
+            deferred_grade_d_groups.append((ik14, pol, add, fids))
+        elif not group_merged_any:
+            # Record excluded multi-RT group that failed the safety gate (e.g. PDMS MD7M)
+            pair_notes = []
+            for i in range(len(fids)):
+                for j in range(i + 1, len(fids)):
+                    u, v = fids[i], fids[j]
+                    cval = pair_max_cos(u, v)
+                    drt = abs(float(feat_records[u]["canonical_rt_dionex_min"]) - float(feat_records[v]["canonical_rt_dionex_min"]))
+                    pair_notes.append({"f1": u, "f2": v, "cos": None if cval is None else round(cval, 4), "drt": round(drt, 3)})
+            excluded_groups.append({
+                "ik14": ik14,
+                "polarity": pol,
+                "adduct": add,
+                "structural_name": clean_str(comp_records[feat_records[fids[0]]["compound_id"]]["structural_name"]),
+                "feature_ids": fids,
+                "pairs": pair_notes,
+            })
+
+    # Pass 2: Handle Grade D sibling adduct collisions whose compound is already being merged into partner's compound
+    already_retired = {rf for _, _, _, _, rets, _ in planned_merges for rf in rets}
+    for ik14, pol, add, fids in deferred_grade_d_groups:
+        rem = [f for f in fids if f not in already_retired]
+        if len(rem) < 2:
+            continue
+        by_target_cid = defaultdict(list)
+        for fid in rem:
+            cid = feat_records[fid]["compound_id"]
+            tgt = compound_merge_links.get(cid, cid)
+            by_target_cid[tgt].append(fid)
+        for tgt_cid, cfids in by_target_cid.items():
+            if len(cfids) < 2:
+                continue
+            surv = pick_survivor(cfids)
+            rets = sorted([x for x in cfids if x != surv], key=lambda x: (float(feat_records[x]["canonical_rt_dionex_min"]), x))
+            adj = {surv: {}}
+            for rf in rets:
+                drt = abs(float(feat_records[surv]["canonical_rt_dionex_min"]) - float(feat_records[rf]["canonical_rt_dionex_min"]))
+                adj[surv][rf] = (None, drt, "same_ik14_grade_d_sibling_adduct")
+                adj[rf] = {surv: (None, drt, "same_ik14_grade_d_sibling_adduct")}
+                already_retired.add(rf)
+            planned_merges.append((ik14, pol, add, surv, rets, adj))
+
+    # Execute planned feature merges cleanly
+    manifest_rows = []
+    retired_to_surv_feat = {}
+    retired_to_surv_cmp = {}
+    surv_to_retired_feats = defaultdict(list)
+    surv_cmp_notes = defaultdict(list)
+    touched_fids = set()
+    touched_cids = set()
+    n_moved_spectra_total = 0
+
+    for ik14, pol, add, surv_fid, ret_fids, adj in planned_merges:
+        sf = feat_records[surv_fid]
+        scid = sf["compound_id"]
+        sc = comp_records[scid]
+        surv_rt = float(sf["canonical_rt_dionex_min"])
+        surv_mz = float(sf["canonical_mz"])
+        touched_fids.add(surv_fid)
+        touched_cids.add(scid)
+
+        # Accumulate metadata across survivor + retired features
+        all_group_feats = [sf] + [feat_records[rf] for rf in ret_fids]
+        sf["paper_id"] = _join_ordered_unique([x.get("paper_id", "") for x in all_group_feats])
+        sf["in_original_paper"] = 1 if any(bool(x.get("in_original_paper", 0)) for x in all_group_feats) else 0
+        sf["paper_containers"] = _join_ordered_unique([x.get("paper_containers", "") for x in all_group_feats], CONTAINER_ORDER)
+        sf["solvent_overlap_flag"] = 1 if any(bool(x.get("solvent_overlap_flag", 0)) for x in all_group_feats) else 0
+        sf["solvent_overlap_source"] = _join_ordered_unique([x.get("solvent_overlap_source", "") for x in all_group_feats])
+        sf["blank_evidence_tier"] = max(
+            (clean_str(x.get("blank_evidence_tier", "")) for x in all_group_feats),
+            key=lambda t: BLANK_TIER_PRECEDENCE.get(t, 0),
+        )
+        sf["confidence_tier"] = max(
+            (clean_str(x.get("confidence_tier", "")) for x in all_group_feats),
+            key=lambda t: CONFIDENCE_TIER_PRECEDENCE.get(t, 0),
+        )
+        sf["elution_profile"] = (
+            "continuous_bleed"
+            if any(clean_str(x.get("elution_profile", "")) == "continuous_bleed" for x in all_group_feats)
+            else "chromatographic_peak"
+        )
+
+        # Merge FCE rows per (surv_fid, container)
+        ret_desc_parts = []
+        for rf_id in ret_fids:
+            rf = feat_records[rf_id]
+            rcid = rf["compound_id"]
+            ret_rt = float(rf["canonical_rt_dionex_min"])
+            retired_to_surv_feat[rf_id] = surv_fid
+            surv_to_retired_feats[surv_fid].append(rf_id)
+            if rcid != scid:
+                retired_to_surv_cmp[rcid] = scid
+
+            # Compute direct cosine vs survivor (and determine clean merge_reason)
+            direct_cos = pair_max_cos(surv_fid, rf_id)
+            if rf_id in adj.get(surv_fid, {}):
+                _, _, m_reason = adj[surv_fid][rf_id]
+            else:
+                # Linked via chained <=0.25 min intermediate (e.g. PDMS MD6M 0463-2756-2755)
+                m_reason = "same_ik14_same_peak_rt_chained"
+
+            # Re-point child spectra
+            sp_mask = spec_df["feature_id"] == rf_id
+            n_moved = int(sp_mask.sum())
+            if n_moved > 0:
+                spec_df.loc[sp_mask, "feature_id"] = surv_fid
+                spec_df.loc[sp_mask, "precursor_mz"] = surv_mz
+                obs_mzs = spec_df.loc[sp_mask, "obs_prec_mz"].astype(float)
+                spec_df.loc[sp_mask, "prec_offset_ppm"] = ((obs_mzs - surv_mz) / surv_mz * 1e6).round(2)
+            n_moved_spectra_total += n_moved
+
+            # Merge FCE rows for this retired feature into surv_fid
+            rf_fce_keys = [k for k in list(fce_map.keys()) if k[0] == rf_id]
+            for k in rf_fce_keys:
+                _, cname = k
+                r_fce = fce_map.pop(k)
+                s_key = (surv_fid, cname)
+                if s_key not in fce_map:
+                    r_fce["feature_id"] = surv_fid
+                    fce_map[s_key] = r_fce
+                else:
+                    s_fce = fce_map[s_key]
+                    s_fce["in_container_paper"] = max(int(bool(s_fce["in_container_paper"])), int(bool(r_fce["in_container_paper"])))
+                    s_fce["container_paper_id"] = _join_ordered_unique([s_fce.get("container_paper_id", ""), r_fce.get("container_paper_id", "")])
+                    merged_plats = _join_ordered_unique([s_fce.get("platforms_in_container", ""), r_fce.get("platforms_in_container", "")], PLATFORM_ORDER)
+                    s_fce["platforms_in_container"] = merged_plats
+                    s_fce["n_platforms_in_container"] = len([p for p in merged_plats.split(";") if p])
+                    fcs = [float(v) for v in (s_fce.get("blank_fc"), r_fce.get("blank_fc")) if pd.notna(v)]
+                    s_fce["blank_fc"] = max(fcs) if fcs else np.nan
+                    reps = [int(v) for v in (s_fce.get("n_replicates"), r_fce.get("n_replicates")) if pd.notna(v)]
+                    s_fce["n_replicates"] = max(reps) if reps else 0
+                    s_fce["blank_coverage"] = max(
+                        (clean_str(s_fce.get("blank_coverage", "")), clean_str(r_fce.get("blank_coverage", ""))),
+                        key=lambda t: BLANK_COVERAGE_PRECEDENCE.get(t, 0),
+                    )
+                    s_fce["has_ms2"] = max(int(bool(s_fce["has_ms2"])), int(bool(r_fce["has_ms2"])))
+                    s_fce["best_ms2_grade_in_container"] = max(
+                        (clean_str(s_fce["best_ms2_grade_in_container"]), clean_str(r_fce["best_ms2_grade_in_container"])),
+                        key=lambda g: GRADE_RANK.get(g, 0),
+                    )
+
+            # Remove retired feature record
+            del feat_records[rf_id]
+
+            # Build provenance snippet
+            if direct_cos is not None:
+                ret_desc_parts.append(f"{rf_id} ({ret_rt:.2f} min, cos={direct_cos:.3f})")
+            else:
+                ret_desc_parts.append(f"{rf_id} ({ret_rt:.2f} min, Grade D)")
+
+            manifest_rows.append({
+                "retired_feature_id": rf_id,
+                "retired_compound_id": rcid,
+                "surviving_feature_id": surv_fid,
+                "surviving_compound_id": scid,
+                "structural_name": clean_str(sc["structural_name"]),
+                "polarity": pol,
+                "adduct": add,
+                "retired_rt_min": round(ret_rt, 3),
+                "surviving_rt_min": round(surv_rt, 3),
+                "max_ms2_cos": round(direct_cos, 4) if direct_cos is not None else np.nan,
+                "merge_reason": m_reason,
+                "n_moved_spectra": n_moved,
+            })
+
+        # Update surviving feature containers_list, platforms_list, and annotation_rationale
+        surv_containers = _join_ordered_unique([c for (fid_k, c) in fce_map.keys() if fid_k == surv_fid], CONTAINER_ORDER)
+        sf["containers_list"] = surv_containers
+        sf["n_containers"] = len([c for c in surv_containers.split(";") if c])
+        sf["is_cross_container"] = 1 if sf["n_containers"] >= 2 else 0
+
+        sp_insts = spec_df.loc[spec_df["feature_id"] == surv_fid, "instrument"].tolist()
+        fce_plats = [fce_map[(fid_k, c)].get("platforms_in_container", "") for (fid_k, c) in fce_map.keys() if fid_k == surv_fid]
+        surv_plats = _join_ordered_unique([x.get("platforms_list", "") for x in all_group_feats] + sp_insts + fce_plats, PLATFORM_ORDER)
+        sf["platforms_list"] = surv_plats
+        sf["n_platforms_detected"] = len([p for p in surv_plats.split(";") if p])
+
+        merge_note = f"[RT-free same-ion merge: consolidated {', '.join(ret_desc_parts)} into {surv_fid} ({surv_rt:.2f} min)]"
+        assert INTERNAL.search(merge_note) is None, f"INTERNAL regex hit in merge note: {merge_note}"
+        base_rat = clean_str(sf.get("annotation_rationale", ""))
+        sf["annotation_rationale"] = f"{base_rat} {merge_note}".strip()
+        surv_cmp_notes[scid].append(f"{surv_fid}<-{','.join(ret_fids)}")
+
+    # Consolidate sibling adduct features from retired compounds -> surviving compounds
+    moved_siblings = []
+    for fid, f in list(feat_records.items()):
+        cid = f["compound_id"]
+        if cid in retired_to_surv_cmp:
+            scid = retired_to_surv_cmp[cid]
+            f["compound_id"] = scid
+            moved_siblings.append({"feature_id": fid, "old_compound_id": cid, "new_compound_id": scid, "adduct": clean_str(f["adduct"]), "grade": clean_str(f["quality_grade"])})
+            touched_cids.add(scid)
+
+    # Guard against any Grade D sibling collisions on (surviving_compound_id, polarity, adduct)
+    sib_by_key = defaultdict(list)
+    for fid, f in feat_records.items():
+        if f["compound_id"] in touched_cids:
+            sib_by_key[(f["compound_id"], f["polarity"], clean_str(f["adduct"]))].append(fid)
+    for (scid, pol, add), fids in sib_by_key.items():
+        if len(fids) < 2:
+            continue
+        grade_d_only = [x for x in fids if clean_str(feat_records[x]["quality_grade"]) == "D"]
+        assert len(grade_d_only) >= len(fids) - 1, f"Unexpected non-Grade-D collision after sibling move on {(scid, pol, add)}: {fids}"
+        surv = pick_survivor(fids)
+        for rf_id in [x for x in fids if x != surv]:
+            rf = feat_records[rf_id]
+            ret_rt = float(rf["canonical_rt_dionex_min"])
+            surv_rt = float(feat_records[surv]["canonical_rt_dionex_min"])
+            sp_mask = spec_df["feature_id"] == rf_id
+            n_moved = int(sp_mask.sum())
+            if n_moved > 0:
+                spec_df.loc[sp_mask, "feature_id"] = surv
+                spec_df.loc[sp_mask, "precursor_mz"] = float(feat_records[surv]["canonical_mz"])
+            for k in [k for k in list(fce_map.keys()) if k[0] == rf_id]:
+                _, cname = k
+                r_fce = fce_map.pop(k)
+                s_key = (surv, cname)
+                if s_key not in fce_map:
+                    r_fce["feature_id"] = surv
+                    fce_map[s_key] = r_fce
+                else:
+                    s_fce = fce_map[s_key]
+                    fcs = [float(v) for v in (s_fce.get("blank_fc"), r_fce.get("blank_fc")) if pd.notna(v)]
+                    s_fce["blank_fc"] = max(fcs) if fcs else np.nan
+                    reps = [int(v) for v in (s_fce.get("n_replicates"), r_fce.get("n_replicates")) if pd.notna(v)]
+                    s_fce["n_replicates"] = max(reps) if reps else 0
+            del feat_records[rf_id]
+            touched_fids.add(surv)
+            manifest_rows.append({
+                "retired_feature_id": rf_id,
+                "retired_compound_id": scid,
+                "surviving_feature_id": surv,
+                "surviving_compound_id": scid,
+                "structural_name": clean_str(comp_records[scid]["structural_name"]),
+                "polarity": pol,
+                "adduct": add,
+                "retired_rt_min": round(ret_rt, 3),
+                "surviving_rt_min": round(surv_rt, 3),
+                "max_ms2_cos": np.nan,
+                "merge_reason": "same_ik14_grade_d_sibling_collision",
+                "n_moved_spectra": n_moved,
+            })
+
+    # Recompute spectral stats across surviving features & FCE ms2/grade for touched features
+    recompute_feature_spectral_stats(feat_records, spec_df)
+    _recompute_fce_ms2_for_features(touched_fids, feat_records, spec_df, fce_map)
+
+    # Preserve monotonic homologue series when retiring a compound that held one
+    for rcid, scid in sorted(retired_to_surv_cmp.items()):
+        rc = comp_records[rcid]
+        sc = comp_records[scid]
+        rhom = clean_str(rc.get("homologue_series_id", ""))
+        shom = clean_str(sc.get("homologue_series_id", ""))
+        if rhom and not shom:
+            # Check if assigning rhom to sc preserves strict RT monotonicity when sorted by rep_mz
+            peers = [
+                (float(c["rep_mz"]), float(c["canonical_rt_dionex_min"]))
+                for cid_p, c in comp_records.items()
+                if cid_p != rcid and cid_p not in retired_to_surv_cmp and clean_str(c.get("homologue_series_id", "")) == rhom
+            ]
+            peers.append((float(sc["rep_mz"]), float(sc["canonical_rt_dionex_min"])))
+            peers.sort(key=lambda x: x[0])
+            if len(peers) >= 3 and all(peers[k + 1][1] >= peers[k][1] for k in range(len(peers) - 1)):
+                sc["homologue_series_id"] = rhom
+                sc["homologue_step_name"] = clean_str(rc.get("homologue_step_name", ""))
+
+    # Retire orphaned compounds cleanly
+    feats_by_cid_post = defaultdict(list)
+    for f in feat_records.values():
+        feats_by_cid_post[f["compound_id"]].append(f)
+
+    retired_cids_actual = sorted([cid for cid in list(comp_records.keys()) if cid not in feats_by_cid_post])
+    for rcid in retired_cids_actual:
+        del comp_records[rcid]
+
+    # Recompute derived compound columns for all touched surviving compounds
+    for scid in sorted(touched_cids):
+        if scid not in comp_records:
+            continue
+        sc = comp_records[scid]
+        flist = feats_by_cid_post[scid]
+        sc["paper_ids"] = _join_ordered_unique([f.get("paper_id", "") for f in flist])
+        sc["in_original_paper"] = 1 if any(bool(f.get("in_original_paper", 0)) for f in flist) else 0
+        sc["paper_containers"] = _join_ordered_unique([f.get("paper_containers", "") for f in flist], CONTAINER_ORDER)
+        sc["containers_list"] = _join_ordered_unique([f.get("containers_list", "") for f in flist], CONTAINER_ORDER)
+        sc["n_containers"] = len([c for c in sc["containers_list"].split(";") if c])
+        sc["is_cross_container"] = 1 if sc["n_containers"] >= 2 else 0
+        sc["polarities"] = _join_ordered_unique([f.get("polarity", "") for f in flist])
+        sc["n_ion_features"] = len(flist)
+        sc["quality_grade"] = max((clean_str(f["quality_grade"]) for f in flist), key=lambda g: GRADE_RANK.get(g, 0))
+        sc["library_role"] = max((clean_str(f["library_role"]) for f in flist), key=lambda r: ROLE_RANK.get(r, 0))
+        sc["elution_profile"] = (
+            "continuous_bleed"
+            if any(clean_str(f.get("elution_profile", "")) == "continuous_bleed" for f in flist)
+            else "chromatographic_peak"
+        )
+        sc["solvent_overlap_flag"] = 1 if any(bool(f.get("solvent_overlap_flag", 0)) for f in flist) else 0
+        if scid in surv_cmp_notes:
+            cnote = f"[RT-free same-ion merge: {'; '.join(sorted(surv_cmp_notes[scid]))}]"
+            assert INTERNAL.search(cnote) is None, f"INTERNAL regex hit in compound note: {cnote}"
+            base_crat = clean_str(sc.get("annotation_rationale", ""))
+            sc["annotation_rationale"] = f"{base_crat} {cnote}".strip()
+
+    # Export manifest CSV cleanly
+    manifest_cols = [
+        "retired_feature_id",
+        "retired_compound_id",
+        "surviving_feature_id",
+        "surviving_compound_id",
+        "structural_name",
+        "polarity",
+        "adduct",
+        "retired_rt_min",
+        "surviving_rt_min",
+        "max_ms2_cos",
+        "merge_reason",
+        "n_moved_spectra",
+    ]
+    manifest_df = (
+        pd.DataFrame(manifest_rows)[manifest_cols]
+        .sort_values(["surviving_feature_id", "retired_rt_min", "retired_feature_id"])
+        .reset_index(drop=True)
+    )
+    manifest_csv.parent.mkdir(parents=True, exist_ok=True)
+    manifest_df.to_csv(manifest_csv, index=False)
+    m_hit = INTERNAL.search(manifest_csv.read_text(encoding="utf-8"))
+    assert m_hit is None, f"INTERNAL regex hit in RT-free ion merge manifest: {m_hit.group(0)}"
+
+    return {
+        "n_groups": len(planned_merges),
+        "retired_features_count": len(manifest_df),
+        "retired_compounds_count": len(retired_cids_actual),
+        "moved_spectra_count": int(n_moved_spectra_total),
+        "moved_siblings": moved_siblings,
+        "retired_feature_ids": sorted(manifest_df["retired_feature_id"].astype(str).tolist()),
+        "retired_compound_ids": retired_cids_actual,
+        "surviving_feature_ids": sorted(manifest_df["surviving_feature_id"].astype(str).unique().tolist()),
+        "surviving_compound_ids": sorted(manifest_df["surviving_compound_id"].astype(str).unique().tolist()),
+        "touched_compound_ids": sorted(touched_cids),
+        "excluded_groups": excluded_groups,
+        "manifest_rows": manifest_df.to_dict("records"),
+    }
+
+
 def write_standard_msp_and_mgf(spec_df, feat_map, comp_map, msp_path, mgf_path, polarity):
     n_written = 0
     with open(msp_path, "w", encoding="utf-8", newline="\n") as fmsp, open(mgf_path, "w", encoding="utf-8", newline="\n") as fmgf:
@@ -1404,6 +2045,28 @@ def main():
     )
 
     # ------------------------------------------------------------------
+    # STAGE 3.5: RT-Free Same-Ion Multi-RT Consolidation (Exact Structures)
+    # ------------------------------------------------------------------
+    ion_merge_info = consolidate_rt_free_same_ions(
+        comp_records=comp_records,
+        feat_records=feat_records,
+        spec_df=spec_df,
+        fce_map=fce_map,
+        manifest_csv=ION_MERGE_MANIFEST_CSV,
+    )
+    ion_retired_fids = set(ion_merge_info["retired_feature_ids"])
+    ion_retired_cids = set(ion_merge_info["retired_compound_ids"])
+    print(
+        f"Stage 3.5 Consolidated {ion_merge_info['n_groups']} exact-structure same-ion multi-RT groups "
+        f"(retired {ion_merge_info['retired_features_count']} features, "
+        f"{ion_merge_info['retired_compounds_count']} compounds, "
+        f"re-pointed {ion_merge_info['moved_spectra_count']} spectra, "
+        f"moved {len(ion_merge_info['moved_siblings'])} sibling adducts; "
+        f"excluded by safety gate: {len(ion_merge_info['excluded_groups'])}) -> {ION_MERGE_MANIFEST_CSV.name}",
+        flush=True,
+    )
+
+    # ------------------------------------------------------------------
     # STAGE 4: Reconcile Compounds, Enforce Hard Invariants & Export
     # ------------------------------------------------------------------
     feats_by_cid = defaultdict(list)
@@ -1412,14 +2075,21 @@ def main():
 
     active_cids = [cid for cid in comp_records if cid in feats_by_cid]
     assert len(active_cids) == len(comp_records), "Orphan compound detected!"
-    assert {c for c in active_cids if str(c).startswith("LCAT_E_CMP_")} == v013_e_cmp_ids, "v0.1.3 LCAT_E_CMP_* drift!"
-    assert v013_e_feat_ids.issubset(set(feat_records.keys())), "v0.1.3 LCAT_E_* feature drift!"
-    assert v031_paper_feat_ids.issubset(set(feat_records.keys())), "Original paper feature drift!"
+    expected_e_cmps = v013_e_cmp_ids - ion_retired_cids
+    expected_e_feats = v013_e_feat_ids - ion_retired_fids
+    expected_paper_feats = v031_paper_feat_ids - ion_retired_fids
+    assert {c for c in active_cids if str(c).startswith("LCAT_E_CMP_")} == expected_e_cmps, "v0.1.3 LCAT_E_CMP_* drift!"
+    assert expected_e_feats.issubset(set(feat_records.keys())), "v0.1.3 LCAT_E_* feature drift!"
+    assert expected_paper_feats.issubset(set(feat_records.keys())), "Original paper feature drift!"
     assert v031_corning_feat_ids.issubset(set(feat_records.keys())), "Corning feature drift!"
-    assert v031_feat_ids - set(feat_records.keys()) == retired_fids, "Feature retirement delta mismatch!"
+    assert v031_feat_ids - set(feat_records.keys()) == (retired_fids | ion_retired_fids), "Feature retirement delta mismatch!"
     assert set(feat_records.keys()) - v031_feat_ids == set(), "Unexpected new feature IDs!"
 
-    touched_cids = propagated_cids | {feat_records[fid]["compound_id"] for fid in touched_spectral_fids}
+    touched_cids = (
+        propagated_cids
+        | {feat_records[fid]["compound_id"] for fid in touched_spectral_fids if fid in feat_records}
+        | set(ion_merge_info["touched_compound_ids"])
+    )
 
     for cid in active_cids:
         flist = feats_by_cid[cid]
@@ -1697,6 +2367,17 @@ def main():
                     {"feature_id": r[0], "container": r[1], "old_has_ms2": r[2], "old_grade": r[3], "new_has_ms2": r[4], "new_grade": r[5]}
                     for r in fce_stale_hygiene_synced
                 ],
+            },
+            "rt_free_same_ion_merge": {
+                "merged_groups_count": ion_merge_info["n_groups"],
+                "retired_features_count": ion_merge_info["retired_features_count"],
+                "retired_compounds_count": ion_merge_info["retired_compounds_count"],
+                "moved_spectra_count": ion_merge_info["moved_spectra_count"],
+                "moved_siblings": ion_merge_info["moved_siblings"],
+                "retired_feature_ids": ion_merge_info["retired_feature_ids"],
+                "retired_compound_ids": ion_merge_info["retired_compound_ids"],
+                "surviving_feature_ids": ion_merge_info["surviving_feature_ids"],
+                "excluded_by_safety_gate": ion_merge_info["excluded_groups"],
             },
         },
         "library_exports": lib_counts,

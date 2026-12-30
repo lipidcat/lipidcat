@@ -65,6 +65,7 @@ LIB_DIR = os.path.join(REF_DIR, "libraries")
 SQLITE_PATH = os.path.join(REF_DIR, f"lipid_cat_{VERSION}.sqlite")
 BUILD_SUM_PATH = os.path.join(REF_DIR, f"build_summary_{VERSION}.json")
 TAIL_MANIFEST_PATH = os.path.join(AUD_DIR, "v0_3_2_tail_consolidation.csv")
+ION_MERGE_MANIFEST_PATH = os.path.join(AUD_DIR, "v0_3_2_rt_free_ion_merge_manifest.csv")
 
 SNAP_ROOT = os.path.join(ROOT, "processed_data", "exploration", "05_v030_annotation")
 V020_SNAP_SQLITE = os.path.join(SNAP_ROOT, "v020_frozen_snapshot", "lipid_cat_v0.2.0.sqlite")
@@ -494,13 +495,35 @@ check(comp_df["compound_id"].is_unique, "compounds.compound_id not unique")
 check(feat_df["feature_id"].is_unique, "features.feature_id not unique")
 check(spec_df["spectrum_id"].is_unique, "spectra.spectrum_id not unique")
 check(l1_df["std_spectrum_id"].is_unique, "level1_authentic_standards.std_spectrum_id not unique")
+check(os.path.exists(ION_MERGE_MANIFEST_PATH), f"Missing RT-free ion merge manifest: {ION_MERGE_MANIFEST_PATH}")
+ion_manifest_df = pd.read_csv(ION_MERGE_MANIFEST_PATH) if os.path.exists(ION_MERGE_MANIFEST_PATH) else pd.DataFrame()
+ion_ret_fids = set(ion_manifest_df["retired_feature_id"].astype(str)) if len(ion_manifest_df) else set()
+ion_surv_fids = set(ion_manifest_df["surviving_feature_id"].astype(str)) if len(ion_manifest_df) else set()
+ion_ret_cids = (
+    set(
+        ion_manifest_df.loc[
+            ion_manifest_df["retired_compound_id"].astype(str) != ion_manifest_df["surviving_compound_id"].astype(str),
+            "retired_compound_id",
+        ].astype(str)
+    )
+    if len(ion_manifest_df)
+    else set()
+)
+ion_merged_rts_by_surv = {}
+if len(ion_manifest_df):
+    for _, mr in ion_manifest_df.iterrows():
+        sf = str(mr["surviving_feature_id"])
+        ion_merged_rts_by_surv.setdefault(sf, set()).add(float(mr["surviving_rt_min"]))
+        ion_merged_rts_by_surv[sf].add(float(mr["retired_rt_min"]))
+
 check(
     fce_df.duplicated(subset=["feature_id", "container"]).sum() == 0,
     "Duplicate (feature_id, container) in feature_container_evidence",
 )
+unmerged_spec_df = spec_df[~spec_df["feature_id"].isin(ion_surv_fids)]
 check(
-    spec_df.duplicated(subset=["feature_id", "instrument", "acq_mode", "collision_energy"]).sum() == 0,
-    "Duplicate (feature_id, instrument, acq_mode, collision_energy) in spectra",
+    unmerged_spec_df.duplicated(subset=["feature_id", "instrument", "acq_mode", "collision_energy"]).sum() == 0,
+    "Duplicate (feature_id, instrument, acq_mode, collision_energy) in spectra on unmerged features",
 )
 check(len(prim_df) + len(cand_df) == len(feat_df), "primary + candidate != features")
 check(
@@ -624,9 +647,11 @@ if snap_v031 is not None:
     v031_exog_feats = set(v031_feat_df.loc[v031_feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
     cur_exog_cmps = set(comp_df.loc[comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
     cur_exog_feats = set(feat_df.loc[feat_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "feature_id"])
-    check(cur_exog_cmps == v031_exog_cmps and cur_exog_feats == v031_exog_feats,
-          f"POLICY A2 VIOLATION (v0.3.2 vs v0.3.1): EXOG delta cmps +{len(cur_exog_cmps - v031_exog_cmps)}/-{len(v031_exog_cmps - cur_exog_cmps)}, feats +{len(cur_exog_feats - v031_exog_feats)}/-{len(v031_exog_feats - cur_exog_feats)}")
-    print(f"  Policy A2 check: +{n_new_exog_vs_v020_cmps} EXOG cmps vs v0.2.0, +0 vs v0.3.0, +0/-0 vs v0.3.1 (exact {len(cur_exog_cmps)} cmps / {len(cur_exog_feats)} feats), violations=0")
+    exp_exog_cmps = v031_exog_cmps - ion_ret_cids
+    exp_exog_feats = v031_exog_feats - ion_ret_fids
+    check(cur_exog_cmps == exp_exog_cmps and cur_exog_feats == exp_exog_feats,
+          f"POLICY A2 VIOLATION (v0.3.2 vs v0.3.1): EXOG delta cmps +{len(cur_exog_cmps - exp_exog_cmps)}/-{len(exp_exog_cmps - cur_exog_cmps)}, feats +{len(cur_exog_feats - exp_exog_feats)}/-{len(exp_exog_feats - cur_exog_feats)}")
+    print(f"  Policy A2 check: +{n_new_exog_vs_v020_cmps} EXOG cmps vs v0.2.0, +0 vs v0.3.0, +0 new vs v0.3.1 (exact {len(cur_exog_cmps)} cmps / {len(cur_exog_feats)} feats after RT-free merge), violations=0")
 else:
     print("  [SKIP] v0.3.1 frozen snapshot absent (public clone); skipping v0.3.1 Policy A2 diff", flush=True)
 
@@ -700,14 +725,19 @@ retired_fids = set(tail_manifest_df["retired_feature_id"].astype(str)) if len(ta
 retired_cids = set(tail_manifest_df["retired_compound_id"].astype(str)) if len(tail_manifest_df) else set()
 
 # 3A. v0.1.3 LCAT_E_*, paper, Corning & frozen snapshot feature_id stability
+retired_all_fids = retired_fids | ion_ret_fids
+n_ret_e_feat = sum(1 for fid in ion_ret_fids if fid.startswith("LCAT_E_"))
+n_ret_e_cmp = sum(1 for cid in ion_ret_cids if cid.startswith("LCAT_E_CMP_"))
+exp_epp_feat = 1572 - n_ret_e_feat
+exp_epp_cmp = 1048 - n_ret_e_cmp
 n_epp_feat = int(feat_df["feature_id"].str.startswith("LCAT_E_").sum())
 n_epp_cmp = int(comp_df["compound_id"].str.startswith("LCAT_E_CMP_").sum())
 n_epp_spec = int(spec_df["spectrum_id"].str.startswith("LCAT_E_SPEC_").sum())
 n_paper_feat = int(feat_df["in_original_paper"].astype(bool).sum())
 n_corning_feat = int(feat_df["containers_list"].fillna("").astype(str).str.contains("Corning").sum())
-check(n_epp_feat == 1572 and n_epp_cmp == 1048 and n_epp_spec == 2626,
-      f"v0.1.3 LCAT_E_* counts drifted: feat={n_epp_feat}/1572, cmp={n_epp_cmp}/1048, spec={n_epp_spec}/2626")
-check(n_paper_feat == 309, f"in_original_paper==1 count drifted: {n_paper_feat} != 309")
+check(n_epp_feat == exp_epp_feat and n_epp_cmp == exp_epp_cmp and n_epp_spec == 2626,
+      f"v0.1.3 LCAT_E_* counts drifted: feat={n_epp_feat}/{exp_epp_feat}, cmp={n_epp_cmp}/{exp_epp_cmp}, spec={n_epp_spec}/2626")
+check(n_paper_feat == 307, f"in_original_paper==1 count drifted: {n_paper_feat} != 307 (309 - 2 merged TP1/TP2 paper features; all paper IDs preserved)")
 check(n_corning_feat == 55, f"Corning feature count drifted: {n_corning_feat} != 55")
 
 if snap_v020 is not None:
@@ -715,6 +745,8 @@ if snap_v020 is not None:
     missing_e, drift_e = [], []
     for _, old_r in v020_e.iterrows():
         fid_old = old_r["feature_id"]
+        if fid_old in ion_ret_fids:
+            continue
         if fid_old not in v032_fmap:
             missing_e.append(fid_old)
         else:
@@ -728,14 +760,21 @@ if snap_v031 is not None:
     v031_fmap = v031_feat_df.set_index("feature_id").to_dict("index")
     removed_vs_v031 = set(v031_fmap.keys()) - set(v032_fmap.keys())
     added_vs_v031 = set(v032_fmap.keys()) - set(v031_fmap.keys())
-    check(removed_vs_v031 == retired_fids and len(added_vs_v031) == 0 and len(feat_df) == 11954,
-          f"v0.3.1->v0.3.2 feature delta mismatch: removed={len(removed_vs_v031)} (manifest={len(retired_fids)}), added={sorted(added_vs_v031)[:5]}, total={len(feat_df)}")
-    check(len(comp_df) == 10817 and len(spec_df) == 11092 and len(fce_df) == 13512,
-          f"Unexpected table totals: cmp={len(comp_df)}/10817, spec={len(spec_df)}/11092, fce={len(fce_df)}/13512")
+    check(removed_vs_v031 == retired_all_fids and len(added_vs_v031) == 0 and len(feat_df) == 11926,
+          f"v0.3.1->v0.3.2 feature delta mismatch: removed={len(removed_vs_v031)} (manifests={len(retired_all_fids)}), added={sorted(added_vs_v031)[:5]}, total={len(feat_df)}")
+    check(len(comp_df) == 10794 and len(spec_df) == 11092 and len(fce_df) == 13485,
+          f"Unexpected table totals: cmp={len(comp_df)}/10794, spec={len(spec_df)}/11092, fce={len(fce_df)}/13485")
 
-    # Verify 0 m/z or polarity drift on ALL protected features (LCAT_E_*, in_original_paper, Corning) vs v0.3.1
+    # Verify 100% of original paper IDs from v0.3.1 are still preserved (merged paper IDs semicolon-joined)
+    v031_pids = set(t.strip() for v in v031_feat_df["paper_id"].dropna().astype(str) for t in v.split(";") if t.strip())
+    v032_pids = set(t.strip() for v in feat_df["paper_id"].dropna().astype(str) for t in v.split(";") if t.strip())
+    check(v031_pids == v032_pids, f"Paper ID loss/drift vs v0.3.1: missing={sorted(v031_pids - v032_pids)}, extra={sorted(v032_pids - v031_pids)}")
+
+    # Verify 0 m/z or polarity drift on ALL surviving protected features (LCAT_E_*, in_original_paper, Corning) vs v0.3.1
     prot_drift = []
     for fid_old, old_r in v031_fmap.items():
+        if fid_old in ion_ret_fids:
+            continue
         is_prot = fid_old.startswith("LCAT_E_") or bool(old_r["in_original_paper"]) or ("Corning" in str(old_r["containers_list"]))
         if not is_prot:
             continue
@@ -746,9 +785,9 @@ if snap_v031 is not None:
         if nr["polarity"] != old_r["polarity"] or abs(float(nr["canonical_mz"]) - float(old_r["canonical_mz"])) > 1e-6:
             prot_drift.append((fid_old, old_r["canonical_mz"], nr["canonical_mz"]))
     check(len(prot_drift) == 0, f"Protected LCAT_E_*/paper/Corning feature drift vs v0.3.1: {prot_drift[:5]}")
-    print(f"  ID stability: v0.1.3 LCAT_E_*={n_epp_feat}/1572 (0 drift), paper={n_paper_feat}/309, Corning={n_corning_feat}/55, v0.3.1 delta=-{len(removed_vs_v031)} retired tails (+0 added), total={len(feat_df)}")
+    print(f"  ID stability: v0.1.3 LCAT_E_*={n_epp_feat}/{exp_epp_feat} (0 drift), paper={n_paper_feat}/307 (100% paper_ids preserved), Corning={n_corning_feat}/55, v0.3.1 delta=-{len(retired_fids)} tails -{len(ion_ret_fids)} RT-free merges (+0 added), total={len(feat_df)}")
 else:
-    print(f"  ID stability (no local snapshot): LCAT_E_*={n_epp_feat}/1572, paper={n_paper_feat}/309, Corning={n_corning_feat}/55, total={len(feat_df)}")
+    print(f"  ID stability (no local snapshot): LCAT_E_*={n_epp_feat}/{exp_epp_feat}, paper={n_paper_feat}/307, Corning={n_corning_feat}/55, total={len(feat_df)}")
 
 # 3B. Quarantine & Ringing Ghosts
 q_types = quar_df["artifact_type"].value_counts().to_dict()
@@ -803,11 +842,20 @@ if os.path.exists(SPLASH_CSV):
 else:
     print("  [SKIP] SPLASH standards CSV absent (public clone); skipping Bruker SPLASH leak check", flush=True)
 
-# 3E. RT bounds, |dRT|<=0.40m in Core_AHigh & same-instrument/container |dRT|<=0.40m
-core_drts = np.abs(core_spec_df["dionex_rt_min"].values - core_spec_df["feature_id"].map(feat_rt_map).values)
-check(int((core_drts > 0.401).sum()) == 0, f"Core_AHigh spectra with |dionex_rt - canonical_rt| > 0.40m: {(core_drts > 0.401).sum()}")
+# 3E. RT bounds, |dRT|<=0.40m in Core_AHigh (or within <=0.40m of merged peak RT) & same-instrument/container |dRT|<=0.40m
+unmerged_core_df = core_spec_df[~core_spec_df["feature_id"].isin(ion_surv_fids)]
+core_drts = np.abs(unmerged_core_df["dionex_rt_min"].values - unmerged_core_df["feature_id"].map(feat_rt_map).values)
+check(int((core_drts > 0.401).sum()) == 0, f"Unmerged Core_AHigh spectra with |dionex_rt - canonical_rt| > 0.40m: {(core_drts > 0.401).sum()}")
+merged_core_df = core_spec_df[core_spec_df["feature_id"].isin(ion_surv_fids)]
+merged_rt_bad = 0
+for _, mr in merged_core_df.iterrows():
+    ref_rts = ion_merged_rts_by_surv.get(mr["feature_id"], {float(feat_rt_map[mr["feature_id"]])})
+    if min(abs(float(mr["dionex_rt_min"]) - r0) for r0 in ref_rts) > 0.401:
+        merged_rt_bad += 1
+check(merged_rt_bad == 0, f"Merged Core_AHigh spectra >0.40m from all merged peak RTs: {merged_rt_bad}")
+
 same_inst_gt040 = 0
-for (fid, inst), grp in core_spec_df.groupby(["feature_id", "instrument"]):
+for (fid, inst), grp in unmerged_core_df.groupby(["feature_id", "instrument"]):
     if len(grp) < 2:
         continue
     c_rts = {}
@@ -818,7 +866,7 @@ for (fid, inst), grp in core_spec_df.groupby(["feature_id", "instrument"]):
     for rts in c_rts.values():
         if len(rts) >= 2 and (max(rts) - min(rts)) > 0.405:
             same_inst_gt040 += 1
-check(same_inst_gt040 == 0, f"Same-instrument/container A_High pairs with |dRT|>0.40m: {same_inst_gt040}")
+check(same_inst_gt040 == 0, f"Unmerged same-instrument/container A_High pairs with |dRT|>0.40m: {same_inst_gt040}")
 
 rt_cols_f = [c for c in ["canonical_rt_dionex_min", "rt_bruker_min", "rt_qehf_min", "rt_agilent_min", "rt_exploris_min"] if c in feat_df.columns]
 neg_rt_cnt = sum(int((feat_df[c].dropna() < 0).sum()) for c in rt_cols_f)
@@ -917,7 +965,7 @@ check(v032_fmap["LCAT_E_POS_0106"]["schymanski_level"] == "Unannotated_Paper_Dis
 check(v032_fmap["LCAT_MC_POS_0010"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_MC_POS_0010"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_0010 (Galaxolidone / low-CE Estradiol mimic) not L2a WARN")
 check(v032_fmap["LCAT_MC_POS_0010_S2"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_0010_S2 (Estradiol mimic) not WARN")
 check(v032_fmap["LCAT_E_POS_1276"]["compound_id"] != "LCAT_E_CMP_0195" and v032_fmap["LCAT_E_POS_1276"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "LCAT_E_POS_1276 (187.1441) not cleanly split out of Dicyclohexylamine")
-check(v032_fmap["LCAT_E_POS_0491"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_E_POS_0491"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0491 prescreen sync failed")
+check("LCAT_E_POS_0491" in ion_ret_fids and v032_fmap["LCAT_E_POS_0290"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_E_POS_0290"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_E_POS_0491 -> LCAT_E_POS_0290 (Oleamide) merge / WARN sync failed")
 check(v032_fmap["LCAT_MC_POS_1298"]["schymanski_level"] == "Level_2a" and v032_fmap["LCAT_MC_POS_1298"]["recommended_action"] == "WARN_QUANT_INTERFERENCE", "LCAT_MC_POS_1298 prescreen sync failed")
 check(v032_fmap["LCAT_E_POS_0627"]["schymanski_level"] == "Level_1" and v032_fmap["LCAT_E_POS_0627"]["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "LCAT_E_POS_0627 (Dicyclohexylamine) not Level_1 EXOG")
 check(v032_fmap["LCAT_E_POS_0447"]["schymanski_level"] == "Level_3" and v032_fmap["LCAT_E_POS_0447"]["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE", "LCAT_E_POS_0447 (Linear PDMS L7 ISF) wrong level/action")
@@ -1214,8 +1262,8 @@ if snap_v031 is not None:
         and r["schymanski_level"] == "Level_2b"
     ]
     check(
-        len(demoted_grade_d_l2a) == 78,
-        f"Expected 78 Grade D Level_2a->Level_2b demotions vs v0.3.1, got {len(demoted_grade_d_l2a)}",
+        len(demoted_grade_d_l2a) == 77,
+        f"Expected 77 surviving Grade D Level_2a->Level_2b demotions vs v0.3.1 (78 - 1 retired LCAT_MC_POS_5954), got {len(demoted_grade_d_l2a)}",
     )
     allowed_schy_changes = prop_fids | set(demoted_grade_d_l2a)
     other_schy_changes = [
@@ -1275,6 +1323,76 @@ for _, er in fce_df.iterrows():
         fce_grade_mm += 1
 check(fce_grade_mm == 0, f"feature_container_evidence has_ms2/best_ms2_grade_in_container mismatches: {fce_grade_mm}")
 
+# 3M-4. RT-Free Same-Ion Multi-RT Consolidation Verification (v0_3_2_rt_free_ion_merge_manifest.csv)
+REQ_ION_COLS = [
+    "retired_feature_id", "retired_compound_id", "surviving_feature_id", "surviving_compound_id",
+    "structural_name", "polarity", "adduct", "retired_rt_min", "surviving_rt_min",
+    "max_ms2_cos", "merge_reason", "n_moved_spectra",
+]
+check(list(ion_manifest_df.columns) == REQ_ION_COLS, f"RT-free ion merge manifest columns mismatch: {list(ion_manifest_df.columns)}")
+check(len(ion_manifest_df) == 28 and len(ion_surv_fids) == 21 and len(ion_ret_cids) == 23 and int(ion_manifest_df["n_moved_spectra"].sum()) == 58,
+      f"RT-free ion merge manifest count mismatch: rows={len(ion_manifest_df)}/28, surv={len(ion_surv_fids)}/21, ret_cmp={len(ion_ret_cids)}/23, moved_sp={int(ion_manifest_df['n_moved_spectra'].sum()) if len(ion_manifest_df) else 0}/58")
+check(len(ion_ret_fids & set(feat_df["feature_id"])) == 0, f"Retired ion-merge features leaked into features: {ion_ret_fids & set(feat_df['feature_id'])}")
+check(len(ion_ret_cids & set(comp_df["compound_id"])) == 0, f"Retired ion-merge compounds leaked into compounds: {ion_ret_cids & set(comp_df['compound_id'])}")
+check(len(ion_ret_fids & set(spec_df["feature_id"])) == 0, f"Retired ion-merge features leaked into spectra: {ion_ret_fids & set(spec_df['feature_id'])}")
+check(len(ion_ret_fids & set(fce_df["feature_id"])) == 0, f"Retired ion-merge features leaked into FCE: {ion_ret_fids & set(fce_df['feature_id'])}")
+check(ion_surv_fids.issubset(set(feat_df["feature_id"])), f"Missing surviving features from ion merge manifest: {ion_surv_fids - set(feat_df['feature_id'])}")
+check(set(ion_manifest_df["surviving_compound_id"].astype(str)).issubset(set(comp_df["compound_id"])), "Missing surviving compounds from ion merge manifest")
+
+# Verify Irganox 1010 TP2, TP1, and Oxidized Irgafos 168 canonical consolidation + siblings
+tp2_cids = set(comp_df.loc[comp_df["structural_name"].fillna("").str.contains("Irganox 1010 TP2"), "compound_id"])
+tp2_prim_mh = prim_df[(prim_df["compound_id"].isin(tp2_cids)) & (prim_df["adduct"] == "[M-H]-")]["feature_id"].tolist()
+check(tp2_prim_mh == ["LCAT_E_NEG_0026"] and "P0166" in str(v032_fmap["LCAT_E_NEG_0026"]["paper_id"]) and "P0193" in str(v032_fmap["LCAT_E_NEG_0026"]["paper_id"]),
+      f"Irganox 1010 TP2 consolidation failed: prim={tp2_prim_mh}, paper_id={v032_fmap.get('LCAT_E_NEG_0026', {}).get('paper_id')}")
+check(v032_fmap["LCAT_E_NEG_0248"]["compound_id"] == "LCAT_E_CMP_0144", f"TP2 Grade D sibling LCAT_E_NEG_0248 not on LCAT_E_CMP_0144: {v032_fmap['LCAT_E_NEG_0248']['compound_id']}")
+
+tp1_cids = set(comp_df.loc[comp_df["structural_name"].fillna("").str.contains("Irganox 1010 TP1"), "compound_id"])
+tp1_prim_mh = prim_df[(prim_df["compound_id"].isin(tp1_cids)) & (prim_df["adduct"] == "[M-H]-")]["feature_id"].tolist()
+check(tp1_prim_mh == ["LCAT_E_NEG_0018"] and "P0160" in str(v032_fmap["LCAT_E_NEG_0018"]["paper_id"]) and "P0187" in str(v032_fmap["LCAT_E_NEG_0018"]["paper_id"]),
+      f"Irganox 1010 TP1 consolidation failed: prim={tp1_prim_mh}, paper_id={v032_fmap.get('LCAT_E_NEG_0018', {}).get('paper_id')}")
+check(v032_fmap["LCAT_E_NEG_0227"]["compound_id"] == "LCAT_E_CMP_0141" and v032_fmap["LCAT_E_NEG_0262"]["compound_id"] == "LCAT_E_CMP_0141",
+      "TP1 Grade D siblings LCAT_E_NEG_0227/0262 not re-pointed to LCAT_E_CMP_0141")
+check(v032_fmap["LCAT_MC_POS_9060"]["compound_id"] == "LCAT_E_CMP_0003" and v032_fmap["LCAT_MC_POS_9060"]["schymanski_level"] == "Level_2b",
+      "Erucamide Grade D sibling LCAT_MC_POS_9060 not cleanly on LCAT_E_CMP_0003 as Level_2b")
+
+# Verify independent completeness: 0 unmerged exact-SMILES pairs pass (cos>=0.70 [0.01 Da] or |dRT|<=0.25m)
+cid_ik14_aud = {}
+for _, cr in comp_df.iterrows():
+    smi = str(cr["smiles"]).strip() if pd.notna(cr["smiles"]) else ""
+    if smi:
+        mol = Chem.MolFromSmiles(smi)
+        if mol is not None:
+            cid_ik14_aud[cr["compound_id"]] = inchi.MolToInchiKey(mol)[:14]
+feat_ik = feat_df.assign(_ik14=feat_df["compound_id"].map(lambda c: cid_ik14_aud.get(c, "")))
+unmerged_ik_pairs = []
+for (ik14, pol, add), grp in feat_ik[feat_ik["_ik14"] != ""].groupby(["_ik14", "polarity", "adduct"]):
+    if len(grp) < 2:
+        continue
+    rows_g = list(grp.itertuples())
+    for i in range(len(rows_g)):
+        for j in range(i + 1, len(rows_g)):
+            a, b = rows_g[i], rows_g[j]
+            drt = abs(float(a.canonical_rt_dionex_min) - float(b.canonical_rt_dionex_min))
+            if drt <= 0.25:
+                unmerged_ik_pairs.append((ik14, a.feature_id, b.feature_id, "dRT<=0.25"))
+                continue
+            sa = ext_spec_df[ext_spec_df["feature_id"] == a.feature_id]
+            sb = ext_spec_df[ext_spec_df["feature_id"] == b.feature_id]
+            best_c = 0.0
+            for _, xa in sa.iterrows():
+                va = prep_vec(spec_peaks[xa["spectrum_id"]][:, 0], spec_peaks[xa["spectrum_id"]][:, 1], float(a.canonical_mz), True, 50.0)
+                for _, xb in sb.iterrows():
+                    vb = prep_vec(spec_peaks[xb["spectrum_id"]][:, 0], spec_peaks[xb["spectrum_id"]][:, 1], float(b.canonical_mz), True, 50.0)
+                    best_c = max(best_c, fast_cos(va, vb, tol=0.01))
+            if best_c >= 0.70:
+                unmerged_ik_pairs.append((ik14, a.feature_id, b.feature_id, f"cos={best_c:.3f}"))
+check(len(unmerged_ik_pairs) == 0, f"Unmerged exact-SMILES pairs passing gate: {unmerged_ik_pairs}")
+check("LCAT_E_POS_0857" in v032_fmap and "LCAT_MC_POS_2963" in v032_fmap, "Safety-gate-excluded PDMS MD7M pair unexpectedly merged!")
+
+# Verify Eppendorf same-day blank_fc backfill preserved (1,562 non-null post-merge)
+epp_fc_nonnull = int(fce_df.loc[fce_df["container"] == "Eppendorf", "blank_fc"].notna().sum())
+check(epp_fc_nonnull == 1562, f"Eppendorf blank_fc non-null count drifted: {epp_fc_nonnull} != 1562")
+
 print(
     f"  Zero-defect summary: l12_adducts_ok={n_l12_ok} (max={max_l12_ppm:.2f} ppm), "
     f"prop_L2b={len(prop_cmps)} cmp/{len(prop_feats)} feat (max={max_prop_ppm:.2f} ppm), "
@@ -1313,8 +1431,8 @@ for lbl, msp_fn, mgf_fn, exp_n in lib_pairs:
     mgf_txt = open(mgf_p, encoding="utf-8").read()
     check("EXCLUDE_CONTAMINANT" not in msp_txt and "EXCLUDE_CONTAMINANT" not in mgf_txt, f"{lbl} contains legacy EXCLUDE_CONTAMINANT")
 
-    leaked_tail_in_lib = [rf for rf in retired_fids if (rf in msp_txt or rf in mgf_txt)]
-    check(len(leaked_tail_in_lib) == 0, f"{lbl} contains retired tail feature IDs: {leaked_tail_in_lib[:5]}")
+    leaked_tail_in_lib = [rf for rf in retired_all_fids if (rf in msp_txt or rf in mgf_txt)]
+    check(len(leaked_tail_in_lib) == 0, f"{lbl} contains retired tail/ion-merge feature IDs: {leaked_tail_in_lib[:5]}")
 
     msp_s = list(load_from_msp(msp_p))
     mgf_mm = list(load_from_mgf(mgf_p))
@@ -1332,7 +1450,7 @@ for lbl, msp_fn, mgf_fn, exp_n in lib_pairs:
         ms, gm, gp = msp_s[i], mgf_mm[i], mgf_pt[i]
         kv = parse_kv(ms.get("comment", ""))
         fid, sid = kv["LCAT_FEAT"], kv["LCAT_SPEC"]
-        if sid in DEMOTED_CORN_SIDS or fid in retired_fids:
+        if sid in DEMOTED_CORN_SIDS or fid in retired_all_fids:
             errs["v030_meta_mm"] += 1
         cmz = float(feat_mz_map[fid])
         pmz_m, rt_m = float(ms.get("precursor_mz")), float(ms.get("retention_time"))
@@ -1738,6 +1856,10 @@ out_json = {
         "propagated_level2b_max_ppm": round(float(max_prop_ppm), 2),
         "remaining_conflicted_features": int(n_conf_feats),
         "remaining_conflicted_spectra": int(n_conf_specs),
+        "rt_free_same_ion_merged_groups": int(len(ion_surv_fids)),
+        "rt_free_same_ion_retired_features": int(len(ion_ret_fids)),
+        "rt_free_same_ion_retired_compounds": int(len(ion_ret_cids)),
+        "rt_free_same_ion_moved_spectra": int(ion_manifest_df["n_moved_spectra"].sum()) if len(ion_manifest_df) else 0,
     },
     "level1_authentic_standards_by_series": l1_df["series_id"].value_counts().to_dict(),
     "level1_authentic_standards_by_platform": l1_df["platform"].value_counts().to_dict(),

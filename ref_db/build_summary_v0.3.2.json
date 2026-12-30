@@ -2,23 +2,23 @@
   "version": "v0.3.2",
   "baseline_version": "v0.3.1",
   "counts": {
-    "compounds": 10817,
-    "features": 11954,
-    "features_pos": 11650,
-    "features_neg": 304,
-    "primary_ms2_features": 6555,
-    "ms1_candidate_pool": 5399,
+    "compounds": 10794,
+    "features": 11926,
+    "features_pos": 11625,
+    "features_neg": 301,
+    "primary_ms2_features": 6529,
+    "ms1_candidate_pool": 5397,
     "spectra": 11092,
     "quarantine_artifacts": 16,
-    "feature_container_evidence": 13512,
+    "feature_container_evidence": 13485,
     "level1_authentic_standards": 414
   },
   "schymanski_compounds": {
     "Level_5": 8747,
     "Level_3": 1376,
     "Level_4": 358,
-    "Level_2b": 208,
-    "Level_2a": 115,
+    "Level_2b": 202,
+    "Level_2a": 98,
     "Level_1": 11,
     "Unannotated_Paper_Discrepancy": 2
   },
@@ -26,8 +26,8 @@
     "Level_5": 9299,
     "Level_3": 1619,
     "Level_4": 435,
-    "Level_2b": 365,
-    "Level_2a": 221,
+    "Level_2b": 358,
+    "Level_2a": 200,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
   },
@@ -35,34 +35,34 @@
     "Level_5": 4340,
     "Level_3": 1356,
     "Level_4": 390,
-    "Level_2b": 233,
-    "Level_2a": 221,
+    "Level_2b": 228,
+    "Level_2a": 200,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
   },
   "quality_grades_features": {
-    "A": 1373,
-    "B": 3238,
-    "C": 1944,
-    "D": 5399
+    "A": 1365,
+    "B": 3222,
+    "C": 1942,
+    "D": 5397
   },
   "quality_grades_compounds": {
-    "A": 1307,
-    "B": 2950,
-    "C": 1797,
-    "D": 4763
+    "A": 1297,
+    "B": 2939,
+    "C": 1796,
+    "D": 4762
   },
   "actions_compounds": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10610,
-    "WARN_QUANT_INTERFERENCE": 85,
-    "EXCLUDE_CONFIRMED_EXOGENOUS": 80,
-    "EXCLUDE_SOLVENT_BACKGROUND": 42
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10606,
+    "WARN_QUANT_INTERFERENCE": 78,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 70,
+    "EXCLUDE_SOLVENT_BACKGROUND": 40
   },
   "actions_features": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 11547,
-    "WARN_QUANT_INTERFERENCE": 204,
-    "EXCLUDE_CONFIRMED_EXOGENOUS": 152,
-    "EXCLUDE_SOLVENT_BACKGROUND": 51
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 11543,
+    "WARN_QUANT_INTERFERENCE": 195,
+    "EXCLUDE_CONFIRMED_EXOGENOUS": 139,
+    "EXCLUDE_SOLVENT_BACKGROUND": 49
   },
   "actions_spectra": {
     "EXCLUDE_UNANNOTATED_LEACHABLE": 10090,
@@ -71,15 +71,15 @@
     "EXCLUDE_SOLVENT_BACKGROUND": 42
   },
   "elution_profile_features": {
-    "chromatographic_peak": 10510,
-    "continuous_bleed": 1444
+    "chromatographic_peak": 10492,
+    "continuous_bleed": 1434
   },
   "elution_profile_primary_ms2": {
-    "chromatographic_peak": 5527,
-    "continuous_bleed": 1028
+    "chromatographic_peak": 5511,
+    "continuous_bleed": 1018
   },
-  "sirius_canopus_annotated_features": 669,
-  "sirius_canopus_annotated_primary_ms2": 669,
+  "sirius_canopus_annotated_features": 657,
+  "sirius_canopus_annotated_primary_ms2": 657,
   "spectra_tiers": {
     "A_High": 7644,
     "B5_SinglePlat_Gt1000Da": 1617,
@@ -618,6 +618,140 @@
           "new_grade": "D"
         }
       ]
+    },
+    "rt_free_same_ion_merge": {
+      "merged_groups_count": 21,
+      "retired_features_count": 28,
+      "retired_compounds_count": 23,
+      "moved_spectra_count": 58,
+      "moved_siblings": [
+        {
+          "feature_id": "LCAT_E_NEG_0227",
+          "old_compound_id": "LCAT_E_CMP_0157",
+          "new_compound_id": "LCAT_E_CMP_0141",
+          "adduct": "[M+Na-2H]-",
+          "grade": "D"
+        },
+        {
+          "feature_id": "LCAT_E_NEG_0248",
+          "old_compound_id": "LCAT_E_CMP_0160",
+          "new_compound_id": "LCAT_E_CMP_0144",
+          "adduct": "[M+Na-2H]-",
+          "grade": "D"
+        },
+        {
+          "feature_id": "LCAT_E_NEG_0262",
+          "old_compound_id": "LCAT_E_CMP_0157",
+          "new_compound_id": "LCAT_E_CMP_0141",
+          "adduct": "[M+NaHCOO-H]-",
+          "grade": "D"
+        },
+        {
+          "feature_id": "LCAT_MC_POS_9060",
+          "old_compound_id": "LCAT_MC_CMP_1511",
+          "new_compound_id": "LCAT_E_CMP_0003",
+          "adduct": "[2M-NH3+H]+",
+          "grade": "D"
+        }
+      ],
+      "retired_feature_ids": [
+        "LCAT_E_NEG_0049",
+        "LCAT_E_NEG_0055",
+        "LCAT_E_NEG_0073",
+        "LCAT_E_POS_0376",
+        "LCAT_E_POS_0491",
+        "LCAT_E_POS_1243",
+        "LCAT_MC_POS_0100",
+        "LCAT_MC_POS_0166",
+        "LCAT_MC_POS_0187",
+        "LCAT_MC_POS_0423",
+        "LCAT_MC_POS_0785",
+        "LCAT_MC_POS_0977",
+        "LCAT_MC_POS_0979",
+        "LCAT_MC_POS_1033",
+        "LCAT_MC_POS_1048",
+        "LCAT_MC_POS_1105",
+        "LCAT_MC_POS_1305",
+        "LCAT_MC_POS_1308",
+        "LCAT_MC_POS_1356",
+        "LCAT_MC_POS_1514",
+        "LCAT_MC_POS_1587",
+        "LCAT_MC_POS_1683",
+        "LCAT_MC_POS_2755",
+        "LCAT_MC_POS_2756",
+        "LCAT_MC_POS_2870",
+        "LCAT_MC_POS_3521",
+        "LCAT_MC_POS_3569",
+        "LCAT_MC_POS_5954"
+      ],
+      "retired_compound_ids": [
+        "LCAT_E_CMP_0157",
+        "LCAT_E_CMP_0160",
+        "LCAT_E_CMP_0568",
+        "LCAT_E_CMP_0646",
+        "LCAT_E_CMP_0678",
+        "LCAT_E_CMP_0693",
+        "LCAT_MC_CMP_0097",
+        "LCAT_MC_CMP_0163",
+        "LCAT_MC_CMP_0184",
+        "LCAT_MC_CMP_0420",
+        "LCAT_MC_CMP_0782",
+        "LCAT_MC_CMP_0974",
+        "LCAT_MC_CMP_0976",
+        "LCAT_MC_CMP_1030",
+        "LCAT_MC_CMP_1102",
+        "LCAT_MC_CMP_1302",
+        "LCAT_MC_CMP_1305",
+        "LCAT_MC_CMP_1353",
+        "LCAT_MC_CMP_1511",
+        "LCAT_MC_CMP_2752",
+        "LCAT_MC_CMP_2753",
+        "LCAT_MC_CMP_2867",
+        "LCAT_MC_CMP_3518"
+      ],
+      "surviving_feature_ids": [
+        "LCAT_E_NEG_0018",
+        "LCAT_E_NEG_0026",
+        "LCAT_E_POS_0004",
+        "LCAT_E_POS_0008",
+        "LCAT_E_POS_0010",
+        "LCAT_E_POS_0046",
+        "LCAT_E_POS_0198",
+        "LCAT_E_POS_0290",
+        "LCAT_E_POS_0351",
+        "LCAT_E_POS_0463",
+        "LCAT_E_POS_0641",
+        "LCAT_E_POS_0664",
+        "LCAT_E_POS_0692",
+        "LCAT_E_POS_0811",
+        "LCAT_MC_POS_0099",
+        "LCAT_MC_POS_0149",
+        "LCAT_MC_POS_0167",
+        "LCAT_MC_POS_0185",
+        "LCAT_MC_POS_0224",
+        "LCAT_MC_POS_0424",
+        "LCAT_MC_POS_0786"
+      ],
+      "excluded_by_safety_gate": [
+        {
+          "ik14": "XVNZQBSRKFXKSM",
+          "polarity": "Pos",
+          "adduct": "[M+NH4]+",
+          "structural_name": "Methyl-capped PDMS MD7M [Trimethylsiloxy-terminated PDMS 7-mer]",
+          "feature_ids": [
+            "LCAT_E_POS_0857",
+            "LCAT_MC_POS_2963"
+          ],
+          "pairs": [
+            {
+              "f1": "LCAT_E_POS_0857",
+              "f2": "LCAT_MC_POS_2963",
+              "cos": 0.1755,
+              "drt": 0.314
+            }
+          ]
+        }
+      ]
     }
   },
   "library_exports": {
@@ -629,5 +763,5 @@
     "Level1_Authentic_Standards": 414
   },
   "removed_v031_artifacts": [],
-  "elapsed_sec": 18.94
+  "elapsed_sec": 7.8
 }

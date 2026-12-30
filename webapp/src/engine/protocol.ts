@@ -1,11 +1,8 @@
 import type {
-  AnchorPick,
   ColumnMap,
   Db,
-  Pol,
   QueryResult,
   QuerySpectrum,
-  RtUnit,
   ScreenOptions,
   ScreenResult,
   SearchOptions,
@@ -21,7 +18,6 @@ export interface Calls {
   'open-table': { in: { name: string; source: string | File }; out: TableInfo };
   /** `source`: a new file, null = remove the file, 'same' = other columns, same file */
   'link-msms': { in: { table: number; source: File | 'same' | null; columns: ColumnMap }; out: { linked: number } };
-  anchors: { in: { table: number; columns: ColumnMap; rtUnit: RtUnit; pol: Pol; ppm: number }; out: AnchorPick[] };
   screen: { in: { table: number; options: ScreenOptions }; out: ScreenResult };
   'export-features': { in: { features: Uint32Array; format: 'csv' | 'msp' | 'mgf' }; out: Blob };
   'export-table': { in: { table: number; keepOnly: boolean }; out: Blob };

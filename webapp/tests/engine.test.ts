@@ -3,13 +3,12 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { peaksOf } from '../src/engine/bundle';
 import { lowerBound, type Entry } from '../src/engine/library';
-import { calibration, checkAnchors, findAnchors, oddAnchors, rtMap, swappedAnchors } from '../src/engine/rt';
 import { counts, readColumns, screen } from '../src/engine/screen';
 import { searchOne } from '../src/engine/search';
 import { cosine, entropySimilarity, prepare } from '../src/engine/similarity';
 import { readMsp, toPeaks } from '../src/engine/spectra-io';
 import { parseTable } from '../src/engine/table';
-import { ACTION, EVIDENCE, type Pol, type ScreenOptions, type SearchOptions } from '../src/engine/types';
+import { ACTION, type Pol, type ScreenOptions, type SearchOptions } from '../src/engine/types';
 import { loadLibrary, localFile, readCsv, ROOT } from './helpers';
 
 const lib = loadLibrary();
@@ -125,7 +124,7 @@ describe('published benchmark is reproduced', () => {
       const removed = { 50: 0, 85: 0 };
       const severe: string[] = [];
       for (const low of [50, 85] as const) {
-        const o: SearchOptions = { ppm: 10, tol: 0.02, minMz: low, scope: 'core', rtTol: null, pol };
+        const o: SearchOptions = { ppm: 10, tol: 0.02, minMz: low, scope: 'core', pol };
         spectra.forEach((q, i) => {
           if (mimic[i]) return;
           const r = searchOne(lib, { ...q, pol }, o);
@@ -146,101 +145,46 @@ describe('published benchmark is reproduced', () => {
   });
 });
 
-describe('RT calibration', () => {
-  it('interpolates and extrapolates linearly', () => {
-    const f = rtMap([1, 2, 4], [10, 20, 60]);
-    expect([0, 1, 1.5, 3, 4, 5].map(f)).toEqual([0, 10, 15, 40, 60, 80]);
-  });
-  it('two standards that elute together do not set the slope at the ends', () => {
-    // LPC and LPE 18:1(d7): 0.09 min apart. 0.02 min of noise would turn the slope around.
-    const at = (name: string) => db.rtAnchors.findIndex((a) => a.pol === 0 && a.name.startsWith(name));
-    const picks = [['LPC', 4.0], ['LPE', 4.02], ['PC', 11.0], ['CE', 20.0]].map(([n, rt]) => ({ anchor: at(n as string), rt: rt as number }));
-    const f = calibration(db, picks);
-    const lpc = db.rtAnchors[at('LPC')].rt;
-    const slope = (db.rtAnchors[at('PC')].rt - lpc) / 7;
-    expect(f(1)).toBeCloseTo(lpc - 3 * slope, 9);
-    expect(f(4.02)).toBeCloseTo(db.rtAnchors[at('LPE')].rt, 9);
-  });
-
-  it('names a standard whose RT does not fit the others', () => {
-    for (const pol of [0, 1] as const) {
-      const all = db.rtAnchors.map((a, anchor) => ({ a, anchor })).filter(({ a }) => a.pol === pol && a.default);
-      // another method: shorter run, slightly curved
-      const good = all.map(({ a, anchor }) => ({ anchor, rt: 0.4 + 0.65 * a.rt + 0.004 * a.rt * a.rt }));
-      expect(oddAnchors(db, good)).toEqual([]);
-      for (const wrong of good) {
-        const picks = good.map((p) => (p === wrong ? { ...p, rt: p.rt + 1.4 } : p));
-        if (checkAnchors(db, picks)) continue; // the order check reports it
-        const odd = oddAnchors(db, picks);
-        expect(odd, db.rtAnchors[wrong.anchor].name).toContain(wrong.anchor);
-        expect(odd.length).toBeLessThanOrEqual(2);
-      }
-    }
-  });
-
-  it('with few standards it can be one or the other', () => {
-    const rts: Record<string, number> = { 'LPC 18:1(d7)': 3.505, 'PC 15:0-18:1(d7)': 10.4, 'TG 15:0-18:1(d7)-15:0': 15.236, 'CE 18:1(d7)': 15.756 };
-    const picks = db.rtAnchors.flatMap((a, anchor) => (a.pol === 0 && rts[a.name] ? [{ anchor, rt: rts[a.name] }] : []));
-    expect(oddAnchors(db, picks).map((i) => db.rtAnchors[i].name).sort()).toEqual(['LPC 18:1(d7)', 'PC 15:0-18:1(d7)']);
-  });
-
-  it('reports bad anchors', () => {
-    expect(checkAnchors(db, [{ anchor: 0, rt: 3 }, { anchor: 2, rt: 4 }])).toBe('too-few');
-    expect(checkAnchors(db, [{ anchor: 0, rt: 3 }, { anchor: 2, rt: 4 }, { anchor: 4, rt: 3.5 }])).toBe('order');
-    expect(checkAnchors(db, [{ anchor: 0, rt: 3 }, { anchor: 2, rt: 4 }, { anchor: 4, rt: 9 }])).toBeNull();
-    // the pair in the wrong order is named, in the order of the reference RT
-    const picks = [{ anchor: 0, rt: 3 }, { anchor: 2, rt: 4 }, { anchor: 4, rt: 3.5 }];
-    const pair = swappedAnchors(db, picks)!.map((i) => [db.rtAnchors[i].rt, picks.find((p) => p.anchor === i)!.rt]);
-    expect(pair[0][0]).toBeLessThan(pair[1][0]);
-    expect(pair[0][1]).toBeGreaterThanOrEqual(pair[1][1]);
+describe('RT-free spectrum search', () => {
+  it('matches strictly by precursor m/z and MS/MS regardless of query RT', () => {
+    const f = db.feat.id.findIndex(
+      (_, i) =>
+        db.strings[db.comp.short[db.feat.comp[i]]] === 'Irgafos 168' &&
+        db.feat.pol[i] === 0 &&
+        db.vocab.adducts[db.feat.adduct[i]] === '[M+H]+',
+    );
+    expect(f).toBeGreaterThanOrEqual(0);
+    const s = db.specStart[f];
+    const peaks = peaksOf(db, 'db', s);
+    const o: SearchOptions = { ppm: 10, tol: 0.02, minMz: 50, scope: 'extended', pol: 0 };
+    const noRt = searchOne(lib, { title: 'no-rt', mz: db.spec.obs[s], pol: 0, rt: null, peaks }, o);
+    const farRt = searchOne(lib, { title: 'far-rt', mz: db.spec.obs[s], pol: 0, rt: 99.9, peaks }, o);
+    expect(noRt.verdict).toBe('remove');
+    expect(farRt).toEqual(noRt);
+    expect(noRt.hits[0].feat).toBe(f);
+    expect(noRt.hits[0].cosine).toBeCloseTo(1, 6);
+    expect('dRt' in noRt.hits[0]).toBe(false);
   });
 });
 
-const base: Omit<ScreenOptions, 'columns' | 'pol'> = {
-  rtUnit: 'min', ppm: 10, rtMode: 'ignore', rtTol: 0.3, anchors: [], containers: 0, strict: false,
-};
+const base: Omit<ScreenOptions, 'columns' | 'pol'> = { ppm: 10, containers: 0 };
 
 describe('real serum tables', () => {
   const file = localFile('serum_reference.json');
   const ref = file ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   for (const [pol, name] of [[0, 'Pos'], [1, 'Neg']] as const) {
-    it.skipIf(!ref)(`${name}: same hits as Python`, async () => {
+    it.skipIf(!ref)(`${name}: RT-free m/z-only screening never removes without MS/MS`, async () => {
       const t = parseTable(fs.readFileSync(localFile(`serum_${name.toLowerCase()}.csv`)!, 'utf8'));
       expect(t.columns[t.guess.mz]).toBe('mz');
-      expect(t.columns[t.guess.rt]).toBe('rt_min');
-      expect(t.rtUnit).toBe('min');
       const o = { ...base, columns: t.guess, pol };
       const cols = readColumns(t, o);
       expect(cols.mz.length).toBe(ref[name].rows);
 
-      // m/z only
       const a = await screen(lib, cols, o);
       expect(a.evidence.filter((e) => e > 0).length).toBe(ref[name].mz);
       expect(counts(a).remove).toBe(0);
-
-      // standards: compare with the calibration made by hand in the pilot
-      const cal = ref.calibration as { anchor_type: string; ref_rt_dionex_min: number; obs_rt_colcarlos_min: number }[];
-      const splash = cal.filter((c) => c.anchor_type === 'SPLASH_deuterated_standard');
-      const picks = splash.map((c) => ({
-        anchor: db.rtAnchors.findIndex((x) => x.pol === 0 && Math.abs(x.rt - c.ref_rt_dionex_min) < 0.011),
-        rt: c.obs_rt_colcarlos_min,
-      }));
-      expect(picks.length).toBe(9);
-      expect(picks.every((p) => p.anchor >= 0 && db.rtAnchors[p.anchor].default)).toBe(true);
-      const worst = (f: (x: number) => number) =>
-        Math.max(...Array.from(cols.rt, (x, i) => Math.abs(f(x) - ref[name].rt_cal[i])));
-      // same anchor values as the pilot (rounded to 0.01 min): identical map
-      expect(worst(rtMap(splash.map((c) => c.obs_rt_colcarlos_min), splash.map((c) => c.ref_rt_dionex_min)))).toBeLessThan(1e-5);
-      // unrounded DB values: differs only by that rounding, extrapolated to the run ends
-      expect(worst(calibration(db, picks))).toBeLessThan(0.03);
-
-      const b = await screen(lib, cols, { ...o, rtMode: 'calibrate', anchors: picks });
-      const hits = b.evidence.filter((e) => e >= EVIDENCE.mzRt).length;
-      console.log(name, 'm/z + RT hits', hits, 'Python', ref[name].mz_rt, counts(b), 'chance', b.chance.toFixed(1), 'of', b.unproven, `${b.ms.toFixed(0)} ms`);
-      expect(Math.abs(hits - ref[name].mz_rt)).toBeLessThanOrEqual(2);
-
-      const found = findAnchors(db, pol, cols.mz, cols.rt, 10);
-      console.log(name, 'auto standards', found.map((p) => `${db.rtAnchors[p.anchor].name} ${p.rt.toFixed(2)}`).join(', '));
+      expect(a.chance).toBeGreaterThanOrEqual(0);
+      expect(a.chance).toBeLessThanOrEqual(a.unproven);
     });
   }
 });

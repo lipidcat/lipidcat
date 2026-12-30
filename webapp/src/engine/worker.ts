@@ -3,7 +3,6 @@ import { decodeBundle } from './bundle';
 import { featuresCsv, featuresSpectra } from './export';
 import { Library } from './library';
 import type { Request, RequestBody, Response as Reply } from './protocol';
-import { findAnchors } from './rt';
 import { exportTable, readColumns, screen, spectraByRow } from './screen';
 import { searchOne } from './search';
 import { readSpectra } from './spectra-io';
@@ -116,8 +115,6 @@ async function handle(id: number, m: RequestBody): Promise<unknown> {
         rows: parsed.records.length,
         columns: parsed.columns.map((c, i) => (first[i] ? `${c}: ${first[i].slice(0, 24)}` : c)),
         guess: parsed.guess,
-        rtUnit: parsed.rtUnit,
-        units: parsed.units,
         pol: parsed.pol,
         mixed: parsed.mixed,
       };
@@ -126,16 +123,11 @@ async function handle(id: number, m: RequestBody): Promise<unknown> {
     case 'link-msms': {
       const t = table(m.table);
       const byRow = m.source === 'same' ? t.msms : m.source ? spectraByRow(readSpectra(await readText(m.source)).spectra) : undefined;
-      const { ms2 } = byRow ? readColumns(t.parsed, { columns: { ...m.columns, ms2: -1 }, rtUnit: 'min' }, byRow) : { ms2: [] };
+      const { ms2 } = byRow ? readColumns(t.parsed, { columns: { ...m.columns, ms2: -1 } }, byRow) : { ms2: [] };
       const linked = ms2.filter((x) => x.length > 0).length;
       // a new file that fits no row is not kept
       t.msms = linked || m.source === 'same' ? byRow : undefined;
       return { linked };
-    }
-
-    case 'anchors': {
-      const c = readColumns(table(m.table).parsed, { columns: m.columns, rtUnit: m.rtUnit });
-      return findAnchors(library().db, m.pol, c.mz, c.rt, m.ppm);
     }
 
     case 'screen': {

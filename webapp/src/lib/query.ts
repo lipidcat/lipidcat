@@ -123,7 +123,7 @@ export function filterFeatures(db: Db, o: Filters): { rows: Uint32Array; perType
   return { rows: Uint32Array.from(out), perType };
 }
 
-export type SortKey = 'best' | 'name' | 'formula' | 'mz' | 'rt' | 'type' | 'level' | 'grade' | 'containers' | 'spectra';
+export type SortKey = 'best' | 'name' | 'formula' | 'mz' | 'type' | 'level' | 'grade' | 'containers' | 'spectra';
 export interface Sort {
   key: SortKey;
   desc: boolean;
@@ -162,7 +162,6 @@ export function sortFeatures(db: Db, rows: Uint32Array, sort: Sort, query: Query
     name: text(name),
     formula: text((f) => strings[comp.formula[feat.comp[f]]]),
     mz: number((f) => feat.mz[f]),
-    rt: number((f) => feat.rt[f]),
     type: number((f) => TYPE_RANK[feat.action[f]]),
     level: number((f) => feat.level[f]),
     grade: number((f) => feat.grade[f]),

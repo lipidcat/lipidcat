@@ -1,4 +1,4 @@
-import type { ColumnMap, Pol, RtUnit } from './types';
+import type { ColumnMap, Pol } from './types';
 
 /** A feature table. Raw records are kept, so exports leave the user's columns untouched. */
 export interface ParsedTable {
@@ -10,10 +10,6 @@ export interface ParsedTable {
   columns: string[];
   records: string[];
   guess: ColumnMap;
-  /** unit of the guessed RT column */
-  rtUnit: RtUnit;
-  /** the unit each column would have as RT */
-  units: RtUnit[];
   /** null = the table does not state it */
   pol: Pol | null;
   /** it holds ions of both polarities */
@@ -167,10 +163,6 @@ const PATTERNS: Record<keyof ColumnMap, RegExp[]> = {
     /^average mz$/, /^row m\/z$/, /^mzmed$/, /^(m\/z|mz|m\.z\.?)$/, /^(obs|observed|exp|experimental|measured|precursor)[ _.-]*(m\/z|mz)$/,
     /^(?!.*(ref|theo|calc|delta|error|range|min$|max$|match|simil|diff|fwhm)).*(m\/z|\bmz\b)/,
   ],
-  rt: [
-    /^average rt ?\(min\)$/, /^row retention time/, /^rtmed$/, /^(rt|r\.t\.|tr)$/, /^(rt|retention[ _]?time|ret\.? ?time)[ _]*[[(]?(min|minutes|s|sec|seconds)?[\])]?$/,
-    /^(?!.*(ref|range|min$|max$|match|simil|diff|delta|error|index|fwhm)).*(retention|\brt\b)/,
-  ],
   ms2: [/^(ms\/ms|msms|ms2|ms\^2) ?spectrum$/, /^(ms\/ms|msms|ms2)[ _]?(peaks|spectra|fragments)?$/],
   name: [
     /^metabolite name$/, /^accepted description$/, /^(compound|lipid|metabolite|feature)[ _]?name$/, /^(name|lipid|lipidion|identity|identification|annotation|compound|metabolite)$/,
@@ -222,14 +214,13 @@ export function parseTable(text: string): ParsedTable {
   const columns = headerless ? first.map((_, i) => `Column ${i + 1}`) : first.map((c, i) => c || (i === 0 ? 'ID' : `Column ${i + 1}`));
 
   const cols = first.map(norm);
-  const none: ColumnMap = { mz: -1, rt: -1, ms2: -1, name: -1, adduct: -1, id: -1 };
+  const none: ColumnMap = { mz: -1, ms2: -1, name: -1, adduct: -1, id: -1 };
   const guess = headerless ? none : { ...none };
   if (!headerless) {
     guess.mz = findColumn(cols, 'mz');
-    guess.rt = findColumn(cols, 'rt', [guess.mz]);
-    guess.name = findColumn(cols, 'name', [guess.mz, guess.rt]);
+    guess.name = findColumn(cols, 'name', [guess.mz]);
     guess.adduct = findColumn(cols, 'adduct', [guess.name]);
-    guess.id = findColumn(cols, 'id', [guess.mz, guess.rt, guess.name]);
+    guess.id = findColumn(cols, 'id', [guess.mz, guess.name]);
     guess.ms2 = findColumn(cols, 'ms2');
     // m/z values have decimals. If most have none, the column holds something else: ask the user.
     const mz = sample.map((r) => parseNumber(r[guess.mz]));
@@ -242,10 +233,9 @@ export function parseTable(text: string): ParsedTable {
   }
   if (guess.ms2 >= 0 && !sample.some((r) => parseInlinePeaks(r[guess.ms2]).length > 0)) guess.ms2 = -1;
 
-  // tables can be sorted by RT, so look at rows from start to end
+  // merged tables often list one polarity after the other, so look at rows from start to end
   const every = Math.ceil(records.length / 1000);
   const spread = records.filter((_, i) => i % every === 0).map((r) => splitFields(r, delimiter));
-  const units = columns.map((_, i) => detectUnit(headerless ? '' : cols[i], spread.map((r) => parseNumber(r[i]))));
 
   return {
     format: detectFormat(cols),
@@ -255,9 +245,6 @@ export function parseTable(text: string): ParsedTable {
     columns,
     records,
     guess,
-    rtUnit: units[guess.rt] ?? 'min',
-    units,
-    // merged tables often list one polarity after the other
     ...detectPolarity([...sample, ...spread].map((r) => polarityOfAdduct(r[guess.adduct]))),
     decimal: detectDecimal(sample.slice(0, 50).flatMap((r) => (guess.mz >= 0 ? [r[guess.mz] ?? ''] : r))),
   };
@@ -268,14 +255,6 @@ function detectDecimal(cells: string[]): '.' | ',' {
   const count = (re: RegExp) => cells.filter((v) => re.test(v)).length;
   const clear = count(/^-?\d[\d.]*,(\d{1,2}|\d{4,})$/) - count(/^-?\d[\d,]*\.(\d{1,2}|\d{4,})$/);
   return (clear || count(/^-?\d[\d.]*,\d{3}$/) - count(/^-?\d[\d,]*\.\d{3}$/)) > 0 ? ',' : '.';
-}
-
-function detectUnit(header: string, values: number[]): RtUnit {
-  if (/\bmin(utes)?\b/.test(header) && !/^rtmin$/.test(header)) return 'min';
-  if (/\b(s|sec|secs|second|seconds)\b/.test(header)) return 's';
-  const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
-  // LC runs are rarely longer than 60 min, so a high RT must be seconds
-  return v.length && v[Math.floor(v.length * 0.95)] > 60 ? 's' : 'min';
 }
 
 /** "[M+H]+", "[M+2H]2+", "[M-H]-1". Other text states no polarity. */
