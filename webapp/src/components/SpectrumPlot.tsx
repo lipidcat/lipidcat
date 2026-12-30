@@ -124,6 +124,8 @@ interface PeakLabel {
   y?: number;
   formula?: string;
   charge?: string;
+  box?: LabelBox;
+  textW?: number;
   stemX?: number;
   stemY0?: number;
   stemY1?: number;
@@ -400,6 +402,7 @@ export function SpectrumPlot({
         x: number;
         y: number;
         box: LabelBox;
+        textW: number;
         formula: string;
         charge: string;
         stemX?: number;
@@ -455,6 +458,7 @@ export function SpectrumPlot({
               x: cx,
               y: ly,
               box,
+              textW,
               formula,
               charge,
               ...(lifted ? { stemX: px0, stemY0: tipY - 3, stemY1: ly + 5 } : {}),
@@ -473,6 +477,8 @@ export function SpectrumPlot({
           y: p.y,
           formula: p.formula,
           charge: p.charge,
+          box: p.box,
+          textW: p.textW,
           stemX: p.stemX,
           stemY0: p.stemY0,
           stemY1: p.stemY1,
@@ -546,6 +552,8 @@ export function SpectrumPlot({
     xP: number;
     yP: number;
     xC: number;
+    dirX: 1 | -1;
+    nudgeParentLabel: boolean;
     sx: number;
     sy: number;
     arcPath: string;
@@ -556,6 +564,8 @@ export function SpectrumPlot({
     pillY: number;
     pillW: number;
     pillH: number;
+    pillBox: LabelBox;
+    arrowBox: LabelBox;
   } | null = null;
 
   if (
@@ -576,20 +586,31 @@ export function SpectrumPlot({
       const yP = topSide.y(pIdx);
       const xC = px(cMz);
       const yC = topSide.y(activePeak);
-      const sx = xP;
-      const sy = Math.max(M.top + 4, yP - 5);
-      const ex = xC;
-      const ey = Math.max(M.top + 4, yC - 6);
-      const dx = ex - sx;
-      const dist = Math.abs(dx);
-      const topY = Math.min(sy, ey);
-      const dyAbs = Math.abs(ey - sy);
-      const lift = Math.min(48, Math.max(22, dist * 0.28 + 16));
-      const qy = Math.max(M.top - 10, topY - lift);
-      const dirX = dx >= 0 ? 1 : -1;
-      const bowDir = dyAbs > 24 ? (yC >= yP ? dirX : -dirX) : dirX;
-      const bow = dist < 28 ? bowDir * (14 - dist * 0.35) : 0;
-      const qx = (sx + ex) / 2 + bow;
+      const dirX: 1 | -1 = xC >= xP ? 1 : -1;
+      const dist = Math.abs(xC - xP);
+      const steepDown = yC > yP + 28;
+
+      // Launch cleanly from the rim of the parent peak tip ring, below any parent formula label
+      const sx = xP + dirX * 4.2;
+      const sy = Math.min(base - 4, yP + (steepDown ? 1.5 : 0));
+      const ex = steepDown ? xC : xC - dirX * (dist > 18 ? 2.2 : 0);
+      const ey = Math.max(M.top + 4, yC - 5.5);
+
+      let qx: number;
+      let qy: number;
+      if (steepDown) {
+        // Sweep horizontally outward & cleanly BELOW tall parent peak labels (e.g. D16 355.07 -> 373.08)
+        qx = dist < 44 ? ex + dirX * Math.max(12, 18 - dist * 0.2) : (sx + ex) / 2 + dirX * 14;
+        qy = Math.max(yP + 2, Math.min(ey - 16, yP + Math.max(18, Math.min(32, (yC - yP) * 0.22))));
+      } else {
+        const topY = Math.min(sy, ey);
+        const lift = Math.min(48, Math.max(24, dist * 0.32 + 18));
+        qy = Math.max(M.top - 8, topY - lift);
+        const dyAbs = Math.abs(ey - sy);
+        const bowDir = dyAbs > 24 ? (yC >= yP ? dirX : -dirX) : dirX;
+        const bow = dist < 28 ? bowDir * (14 - dist * 0.35) : 0;
+        qx = (sx + ex) / 2 + bow;
+      }
 
       const tx = ex - qx;
       const ty = ey - qy;
@@ -613,7 +634,7 @@ export function SpectrumPlot({
       const apexX = 0.25 * sx + 0.5 * qx + 0.25 * ex;
       const apexY = 0.25 * sy + 0.5 * qy + 0.25 * ey;
       const pillX = Math.min(Math.max(apexX, M.left + pillW / 2 + 2), M.left + w - pillW / 2 - 2);
-      const pillY = Math.min(Math.max(apexY, M.top + 6), base - 14);
+      const pillY = Math.min(Math.max(apexY, M.top + 8), base - 14);
       const parentAnn = explanation.byPeak.get(pIdx);
 
       cascade = {
@@ -622,6 +643,8 @@ export function SpectrumPlot({
         xP,
         yP,
         xC,
+        dirX,
+        nudgeParentLabel: qy < yP - 4,
         sx,
         sy,
         arcPath,
@@ -632,6 +655,18 @@ export function SpectrumPlot({
         pillY,
         pillW,
         pillH,
+        pillBox: {
+          x0: pillX - pillW / 2 - 4,
+          x1: pillX + pillW / 2 + 4,
+          y0: pillY - pillH / 2 - 4,
+          y1: pillY + pillH / 2 + 4,
+        },
+        arrowBox: {
+          x0: ex - 10,
+          x1: ex + 10,
+          y0: ey - 10,
+          y1: ey + 10,
+        },
       };
     }
   }
@@ -820,36 +855,72 @@ export function SpectrumPlot({
                   </g>
                   <g className="sticks-labels">
                     {s.labels.map((lbl) => {
+                      const isCascadeParent = Boolean(s.isExplainedTop && cascade && lbl.i === cascade.parentPeak);
+                      const isCascadeTarget = Boolean(s.isExplainedTop && cascade && lbl.i === activePeak);
                       const isSpotlightLabel =
                         s.isExplainedTop &&
                         (lbl.i === activePeak || lbl.i === focusedPeak || lbl.i === cascade?.parentPeak);
                       const lblAnn = s.isExplainedTop && explanation ? explanation.byPeak.get(lbl.i) : undefined;
                       const lblCat = lblAnn ? categoryOf(lblAnn) : null;
+
+                      // Keep cascade arc, pill, arrowhead, and parent launch 100% free of label collisions
+                      let labelXPos = lbl.x;
+                      let labelAnchor: 'start' | 'middle' | 'end' = 'middle';
+                      let hideStem = false;
+                      if (isCascadeParent && cascade && cascade.nudgeParentLabel) {
+                        const tw = lbl.textW ?? 44;
+                        if (cascade.dirX > 0 && cascade.xP - 5 - tw >= M.left) {
+                          labelXPos = cascade.xP - 5;
+                          labelAnchor = 'end';
+                          hideStem = true;
+                        } else if (cascade.dirX < 0 && cascade.xP + 5 + tw <= M.left + w) {
+                          labelXPos = cascade.xP + 5;
+                          labelAnchor = 'start';
+                          hideStem = true;
+                        }
+                      }
+
+                      const overlapsCascade = Boolean(
+                        s.isExplainedTop &&
+                          cascade &&
+                          !isCascadeParent &&
+                          lbl.box &&
+                          (boxesOverlap(lbl.box, cascade.pillBox) || boxesOverlap(lbl.box, cascade.arrowBox)),
+                      );
+                      const hideForCascade = isCascadeTarget || overlapsCascade;
                       const lblDimByCat = Boolean(
-                        s.isExplainedTop && activeCategory !== null && !isSpotlightLabel && lblCat !== activeCategory,
+                        !hideForCascade &&
+                          s.isExplainedTop &&
+                          activeCategory !== null &&
+                          !isSpotlightLabel &&
+                          lblCat !== activeCategory,
                       );
                       const lblDimBySpot = Boolean(
-                        s.isExplainedTop && isSpotlightDim && !isSpotlightLabel && !lblDimByCat,
+                        !hideForCascade && s.isExplainedTop && isSpotlightDim && !isSpotlightLabel && !lblDimByCat,
                       );
                       return (
                         <g key={lbl.i}>
-                          {lbl.stemX !== undefined && lbl.stemY0 !== undefined && lbl.stemY1 !== undefined && (
-                            <line
-                              x1={lbl.stemX}
-                              y1={lbl.stemY0}
-                              x2={lbl.x}
-                              y2={lbl.stemY1}
-                              stroke="var(--faint)"
-                              strokeWidth="1"
-                              opacity={lblDimByCat ? 0.16 : lblDimBySpot ? 0.25 : 0.65}
-                            />
-                          )}
+                          {!hideStem &&
+                            !hideForCascade &&
+                            lbl.stemX !== undefined &&
+                            lbl.stemY0 !== undefined &&
+                            lbl.stemY1 !== undefined && (
+                              <line
+                                x1={lbl.stemX}
+                                y1={lbl.stemY0}
+                                x2={lbl.x}
+                                y2={lbl.stemY1}
+                                stroke="var(--faint)"
+                                strokeWidth="1"
+                                opacity={lblDimByCat ? 0.16 : lblDimBySpot ? 0.25 : 0.65}
+                              />
+                            )}
                           <text
                             className={cx('peak-label', lbl.formula && 'is-formula', lblDimByCat && 'frag-stick-dim')}
-                            style={lblDimBySpot ? { opacity: 0.35 } : undefined}
-                            x={lbl.x}
+                            style={hideForCascade ? { opacity: 0 } : lblDimBySpot ? { opacity: 0.35 } : undefined}
+                            x={labelXPos}
                             y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
-                            textAnchor="middle"
+                            textAnchor={labelAnchor}
                           >
                             {lbl.formula ? svgFormula(lbl.formula, lbl.charge ?? chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
                           </text>
@@ -887,7 +958,7 @@ export function SpectrumPlot({
             {cascade && (
               <g className={cx('frag-arc', cascade.tone !== 'default' && `is-${cascade.tone}`)}>
                 <path d={cascade.arcPath} />
-                <circle cx={cascade.sx} cy={cascade.sy} r="2.3" fill="currentColor" />
+                <circle cx={cascade.sx} cy={cascade.sy} r="2.1" fill="currentColor" />
                 <path d={cascade.arrowPath} fill="currentColor" />
                 {cascade.label && (
                   <>
