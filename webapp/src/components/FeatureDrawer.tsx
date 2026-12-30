@@ -289,8 +289,10 @@ function Spectra({
   const db = useDb();
   const labels = useMemo(() => spectrumLabels(db, spectra), [db, spectra]);
   const label = (s: SpectrumRef) => labels.get(refKey(s))!;
+  const a = spectra.length ? spectra[Math.min(shown, spectra.length - 1)] : null;
+  const pa = useMemo(() => (a ? peaksFor(db, a) : null), [db, a]);
 
-  if (!spectra.length) {
+  if (!a || !pa) {
     return (
       <section>
         <h3>MS/MS</h3>
@@ -299,8 +301,6 @@ function Spectra({
     );
   }
 
-  const a = spectra[Math.min(shown, spectra.length - 1)];
-  const pa = peaksFor(db, a);
   const activeExplanation = explain ? explanation : null;
   const focusedAnn = activeExplanation && focusedPeak !== null ? (activeExplanation.byPeak.get(focusedPeak) ?? null) : null;
   const chargeSign = polarity === 1 ? '−' : '+';

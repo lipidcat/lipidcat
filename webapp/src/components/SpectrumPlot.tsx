@@ -119,7 +119,7 @@ export function SpectrumPlot({
   const chargeSign = polarity === 1 ? '−' : '+';
 
   const setHoverSynced = (next: Hover | null) => {
-    setHover(next);
+    setHover((prev) => (prev?.side === next?.side && prev?.i === next?.i ? prev : next));
     const nextIdx = next && next.side === 'top' ? next.i : null;
     if (nextIdx !== lastHover.current) {
       lastHover.current = nextIdx;
@@ -133,7 +133,7 @@ export function SpectrumPlot({
       lastHover.current = null;
       onHoverRef.current?.(null);
     }
-  }, [top.peaks, explanation]);
+  }, [top.peaks.mz.buffer, top.peaks.mz.byteOffset, top.peaks.mz.length, explanation]);
 
   const full = useMemo<[number, number]>(() => {
     const all = [top.peaks.mz, bottom?.peaks.mz].flatMap((m) => (m?.length ? [m[0], m[m.length - 1]] : []));
