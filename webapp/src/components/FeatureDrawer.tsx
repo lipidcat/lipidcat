@@ -16,7 +16,7 @@ import { closeParam, href, setParam, useRoute } from '../lib/router';
 import { hasSelection } from './DataTable';
 import { FeatureName, Formula, TypeBadge } from './FeatureParts';
 import { Icon } from './Icon';
-import { annotationColor, fragmentColor, ionChargeSign, SpectrumPlot } from './SpectrumPlot';
+import { annotationColor, ionChargeSign, SpectrumPlot } from './SpectrumPlot';
 import { Structure, type StructureHighlight } from './Structure';
 import { Badge, CopyButton, cx, Empty, Help, IconButton, Menu, Select, Tip } from './ui';
 
@@ -127,7 +127,6 @@ function Detail({ feat }: { feat: number }) {
   const adduct = vocab.adducts[f.adduct[feat]];
   const spectra = useMemo(() => spectraOf(db, feat), [db, feat]);
   const [shown, setShown] = useState(0);
-  const [explain, setExplain] = useState(false);
   const [hoveredPeak, setHoveredPeak] = useState<number | null>(null);
   const [focusedPeak, setFocusedPeak] = useState<number | null>(null);
   const [lockedCategory, setLockedCategory] = useState<PeakCategory | null>(null);
@@ -139,29 +138,19 @@ function Detail({ feat }: { feat: number }) {
     () => (activeSpec ? explanationOf(db, activeSpec.kind, activeSpec.index) : null),
     [db, activeSpec],
   );
-  const activeExplanation = explain ? explanation : null;
+  const activeExplanation = explanation;
   const activePeak = hoveredPeak ?? focusedPeak;
   const activeAnn = activeExplanation && activePeak !== null ? (activeExplanation.byPeak.get(activePeak) ?? null) : null;
   const isRearrangedActive = Boolean(activeAnn && activeAnn.kind === 'product');
   const isAdductProduct = Boolean(
     isRearrangedActive && (activeAnn?.mech === 'h2o_adduct' || activeAnn?.mech === 'n2_adduct'),
   );
-  const categoryFilter: PeakCategory | null = explain ? (hoveredCategory ?? lockedCategory) : null;
+  const categoryFilter: PeakCategory | null = hoveredCategory ?? lockedCategory;
 
   const highlights = useMemo<StructureHighlight[] | undefined>(() => {
     if (!activeExplanation || structure < 0 || activeExplanation.tier !== 1) return undefined;
-    if (activePeak !== null) {
-      if (!activeAnn || activeAnn.kind !== 'structure' || activeAnn.atoms.length === 0) return undefined;
-      return [{ atoms: activeAnn.atoms, color: fragmentColor(activeAnn.color) ?? 'var(--accent)', opacity: 0.38 }];
-    }
-    const out: StructureHighlight[] = [];
-    for (const item of activeExplanation.items) {
-      if (item.kind !== 'structure' || item.mech === 'precursor' || item.color < 0 || item.atoms.length === 0) continue;
-      if (activeExplanation.totalAtoms > 0 && item.atoms.length >= activeExplanation.totalAtoms) continue;
-      const color = fragmentColor(item.color);
-      if (color) out.push({ atoms: item.atoms, color, opacity: 0.2 });
-    }
-    return out.length ? out : undefined;
+    if (activePeak === null || !activeAnn || activeAnn.kind !== 'structure' || activeAnn.atoms.length === 0) return undefined;
+    return [{ atoms: activeAnn.atoms, color: 'var(--accent)', opacity: 0.36 }];
   }, [activeExplanation, structure, activePeak, activeAnn]);
 
   const toggleCategory = (cat: PeakCategory) => {
@@ -215,7 +204,7 @@ function Detail({ feat }: { feat: number }) {
       <div className={cx('facts-grid', structure < 0 && 'no-structure')}>
         {structure >= 0 && (
           <div className={cx('structure-box', isRearrangedActive && 'is-rearranged')}>
-            <Structure db={db} index={structure} title={short} highlights={highlights} />
+            <Structure db={db} index={structure} title={short} highlights={highlights} tight />
             {isRearrangedActive && (
               <span className="structure-context-note" role="status">
                 <i className="structure-context-dot" aria-hidden="true" />
@@ -234,6 +223,7 @@ function Detail({ feat }: { feat: number }) {
           <div><dt>Formula</dt><dd><Formula>{strings[comp.formula[c]]}</Formula></dd></div>
           <div><dt>Class</dt><dd>{vocab.categories[comp.cat[c]].label}</dd></div>
           <div><dt>Elution</dt><dd>{ELUTION[f.elution[feat]]}</dd></div>
+          <div><dt>Polarity</dt><dd>{pol === 1 ? 'Negative' : 'Positive'}</dd></div>
           {structure >= 0 && (
             <>
               <div className="is-wide">
@@ -266,14 +256,6 @@ function Detail({ feat }: { feat: number }) {
           setHoveredCategory(null);
         }}
         explanation={explanation}
-        explain={explain}
-        onToggleExplain={() => {
-          setExplain((v) => !v);
-          setHoveredPeak(null);
-          setFocusedPeak(null);
-          setLockedCategory(null);
-          setHoveredCategory(null);
-        }}
         structure={structure}
         structureTitle={short}
         polarity={pol}
@@ -298,8 +280,6 @@ function Spectra({
   shown,
   onSelectSpectrum,
   explanation,
-  explain,
-  onToggleExplain,
   structure,
   structureTitle,
   polarity,
@@ -316,8 +296,6 @@ function Spectra({
   shown: number;
   onSelectSpectrum: (i: number) => void;
   explanation: SpectrumExplanation | null;
-  explain: boolean;
-  onToggleExplain: () => void;
   structure: number;
   structureTitle: string;
   polarity: Pol;
@@ -335,7 +313,7 @@ function Spectra({
   const label = (s: SpectrumRef) => labels.get(refKey(s))!;
   const a = spectra.length ? spectra[Math.min(shown, spectra.length - 1)] : null;
   const pa = useMemo(() => (a ? peaksFor(db, a) : null), [db, a]);
-  const activeExplanation = explain ? explanation : null;
+  const activeExplanation = explanation;
 
   const categoryCounts = useMemo(() => {
     let directCount = 0;
@@ -447,26 +425,19 @@ function Spectra({
     <section>
       <div className="msms-head">
         <h3>MS/MS</h3>
-        {explanation && (
-          <button
-            type="button"
-            className={cx('explain-toggle', explain && 'is-on')}
-            aria-pressed={explain}
-            onClick={onToggleExplain}
-          >
-            <span className="explain-dot" aria-hidden="true" />
-            Explain fragments
-          </button>
-        )}
-      </div>
-      <div className="plot-controls">
-        <Select
-          label="Spectrum"
-          value={shown}
-          onChange={onSelectSpectrum}
-          options={spectra.map((s, i) => ({ value: i, label: label(s) }))}
-        />
-        <CopyButton label="Copy peaks" text={() => peakText(pa)} />
+        <div className="msms-controls">
+          {spectra.length > 1 ? (
+            <Select
+              label="Spectrum"
+              value={shown}
+              onChange={onSelectSpectrum}
+              options={spectra.map((s, i) => ({ value: i, label: label(s) }))}
+            />
+          ) : (
+            <span className="spec-single" title={label(a)}>{label(a)}</span>
+          )}
+          <CopyButton label="Copy peaks" text={() => peakText(pa)} />
+        </div>
       </div>
       {activeExplanation && (
         <div className="frag-summary" aria-live="polite">
@@ -560,7 +531,7 @@ function Spectra({
       )}
       <SpectrumPlot
         key={refKey(a)}
-        top={{ peaks: pa, label: label(a) }}
+        top={{ peaks: pa }}
         precursor={precursorOf(db, a)}
         explanation={activeExplanation}
         db={db}

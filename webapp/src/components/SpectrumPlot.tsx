@@ -27,7 +27,7 @@ export function fragmentColor(slot: number): string | null {
 export type PeakCategory = 'structure' | 'product' | 'formula' | 'isotope';
 
 export function annotationColor(ann: FragmentAnnotation): string {
-  if (ann.kind === 'structure') return fragmentColor(ann.color) ?? 'var(--accent)';
+  if (ann.kind === 'structure') return 'var(--accent)';
   if (ann.kind === 'product') return 'var(--frag-product)';
   if (ann.kind === 'isotope' || ann.kind === 'artifact') return 'var(--muted)';
   return 'var(--frag-formula)';
@@ -180,43 +180,9 @@ const LABEL = 16;
 const status = (s: Side, mz: number) =>
   s.compared?.matched.has(mz) ? 'Matched' : s.compared?.used.has(mz) ? 'Not matched' : 'Not compared';
 
-/** SVG <tspan> sequence for a charged ion formula with true typographic subscripts. */
-function svgFormula(formula: string, charge: string): ReactNode {
-  if (!formula) return null;
-  const segs: { text: string; kind: 'base' | 'sub' | 'sup' }[] = formulaParts(formula).map((p) => ({
-    text: p,
-    kind: /^\d/.test(p) ? 'sub' : 'base',
-  }));
-  segs.push({ text: charge, kind: 'sup' });
-  const offset = { base: 0, sub: 2.2, sup: -3.0 } as const;
-  let prev = 0;
-  return segs.map((s, i) => {
-    const dy = offset[s.kind] - prev;
-    prev = offset[s.kind];
-    return (
-      <tspan
-        key={i}
-        dy={dy !== 0 ? dy : undefined}
-        fontSize={s.kind === 'sub' ? '0.74em' : s.kind === 'sup' ? '0.78em' : undefined}
-      >
-        {s.text}
-      </tspan>
-    );
-  });
-}
-
-/** Conservative rendered SVG text width (px) of a charged formula label (11px weight 500 + 3px halo). */
-function estimateFormulaTextWidth(formula: string, chargeLen = 1): number {
-  let w = (chargeLen > 1 ? 10.5 : 6.5) + 4; // superscript charge sign + stroke halo
-  for (let i = 0; i < formula.length; i++) {
-    const c = formula.charCodeAt(i);
-    if (c >= 48 && c <= 57) w += 5.3; // subscript digit (0.74em)
-    else if (c === 105 || c === 108) w += 3.8; // narrow lowercase (i, l)
-    else if (c >= 97 && c <= 122) w += 5.6; // lowercase element letter (e.g. a, r, n)
-    else if (c === 77 || c === 87) w += 9.0; // wide uppercase (M, W)
-    else w += 8.0; // standard uppercase element letter
-  }
-  return Math.max(28, w);
+/** Conservative rendered SVG text width (px) of a numeric m/z peak label (11px tabular-nums + halo). */
+function estimateMzTextWidth(text: string): number {
+  return Math.max(28, text.length * 6.5 + 6);
 }
 
 /** Fragment spectrum; with `bottom` a mirror plot. Drag to zoom, double-click to reset. */
@@ -255,7 +221,7 @@ export function SpectrumPlot({
   const resolvedDb = db ?? ctxDb;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [zoom, setZoom] = useState<[number, number] | null>(null);
-  const [showFullRange, setShowFullRange] = useState(false);
+  const [fitFragments, setFitFragments] = useState(false);
   const [drag, setDrag] = useState<[number, number] | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const start = useRef<number | null>(null);
@@ -265,7 +231,6 @@ export function SpectrumPlot({
 
   const explainMode = Boolean(explanation && !bottom);
   const activeCategory: PeakCategory | null = explainMode ? categoryFilter : null;
-  const chargeSign = polarity === 1 ? '−' : '+';
 
   const setHoverSynced = (next: Hover | null) => {
     setHover((prev) => (prev?.side === next?.side && prev?.i === next?.i ? prev : next));
@@ -277,7 +242,7 @@ export function SpectrumPlot({
   };
 
   useEffect(() => {
-    setShowFullRange(false);
+    setFitFragments(false);
     setZoom(null);
   }, [top.peaks.mz.buffer, top.peaks.mz.byteOffset, top.peaks.mz.length]);
 
@@ -316,7 +281,7 @@ export function SpectrumPlot({
     return [Math.max(0, minMz - pad), hi];
   }, [bottom, top.peaks, precursor]);
 
-  const defaultDomain = smartDomain && !showFullRange ? smartDomain : full;
+  const defaultDomain = smartDomain && fitFragments ? smartDomain : full;
   const [x0, x1] = zoom ?? defaultDomain;
   const showPrecPill = Boolean(smartDomain && !zoom);
   const w = Math.max(10, width - M.left - M.right);
@@ -348,7 +313,6 @@ export function SpectrumPlot({
 
     const isExplainedTop = explainMode && s.key === 'top' && explanation !== null;
     const paths = { on: '', off: '', structure: '', formula: '', product: '', muted: '' };
-    const colored: string[] = isExplainedTop ? new Array<string>(FRAGMENT_COLORS.length).fill('') : [];
 
     if (isExplainedTop && explanation) {
       for (const i of visible) {
@@ -359,8 +323,7 @@ export function SpectrumPlot({
         if (!ann) {
           paths.off += seg;
         } else if (ann.kind === 'structure') {
-          if (ann.color >= 0 && ann.color < FRAGMENT_COLORS.length) colored[ann.color] += seg;
-          else paths.structure += seg;
+          paths.structure += seg;
         } else if (ann.kind === 'product') {
           paths.product += seg;
         } else if (ann.kind === 'isotope' || ann.kind === 'artifact') {
@@ -376,35 +339,33 @@ export function SpectrumPlot({
       }
     }
 
-    // label the strongest peaks that have room: strict 2D bbox non-overlap in explain mode
+    // label the strongest peaks that have room: strict 2D bbox non-overlap with clean m/z labels
     const labels: PeakLabel[] = [];
     const maxLabels = width < 480 ? 4 : 8;
     if (isExplainedTop && explanation) {
-      const rankKind = (ann: FragmentAnnotation) =>
-        ann.kind === 'structure' && ann.color >= 0 ? 3 : ann.kind === 'product' ? 2 : ann.kind === 'structure' ? 1 : 0;
+      const rankKind = (ann: FragmentAnnotation | undefined) =>
+        !ann ? 0 : ann.kind === 'structure' ? 3 : ann.kind === 'product' ? 2 : 1;
       const candidates = visible
         .filter((i) => {
           const ann = explanation.byPeak.get(i);
-          return ann !== undefined && ann.kind !== 'isotope' && ann.kind !== 'artifact';
+          return !ann || (ann.kind !== 'isotope' && ann.kind !== 'artifact');
         })
         .sort((a, b) => {
           const diff = int[b] - int[a];
           if (diff !== 0) return diff;
-          return rankKind(explanation.byPeak.get(b)!) - rankKind(explanation.byPeak.get(a)!);
+          return rankKind(explanation.byPeak.get(b)) - rankKind(explanation.byPeak.get(a));
         });
 
-      const minLabelY = M.top + 10; // clears plot-title (0..16) and Precursor tick (y=11)
-      const padX = 6; // horizontal breathing room on each side of text halo
-      const topPad = 13; // baseline to top of superscript + halo + air gap
-      const botPad = 6; // baseline to bottom of subscript + halo + air gap
+      const minLabelY = M.top + 8; // clears Precursor / Fit-fragments header band
+      const padX = 5;
+      const topPad = 11;
+      const botPad = 5;
       const placed: {
         i: number;
         x: number;
         y: number;
         box: LabelBox;
         textW: number;
-        formula: string;
-        charge: string;
         stemX?: number;
         stemY0?: number;
         stemY1?: number;
@@ -426,28 +387,26 @@ export function SpectrumPlot({
 
       for (const i of candidates) {
         if (placed.length >= maxLabels || int[i] < 0.03 * max) break;
-        const ann = explanation.byPeak.get(i)!;
-        const formula = ann.formula;
-        const charge = ionChargeSign(ann, polarity);
-        const textW = estimateFormulaTextWidth(formula, charge.length);
+        const text = mz[i].toFixed(4);
+        const textW = estimateMzTextWidth(text);
         const textHalfW = textW / 2;
         const halfW = textHalfW + padX;
         const px0 = px(mz[i]);
         const tipY = y(i);
         const baseY = tipY - 6;
-        const maxNudge = Math.min(14, textHalfW * 0.38);
+        const maxNudge = Math.min(12, textHalfW * 0.35);
         const dxOpts = [0];
-        if (maxNudge >= 6) dxOpts.push(-7, 7);
-        if (maxNudge >= 11) dxOpts.push(-maxNudge, maxNudge);
+        if (maxNudge >= 6) dxOpts.push(-6, 6);
+        if (maxNudge >= 10) dxOpts.push(-maxNudge, maxNudge);
 
         let inserted = false;
-        for (const dy of [0, -7, -16, -24]) {
+        for (const dy of [0, -7, -15, -23]) {
           const ly = baseY + dy;
           if (ly < minLabelY) continue;
           for (const dx of dxOpts) {
             const cx = clampLabelX(px0 + dx, halfW);
-            // Keep clear of the top-right Precursor / Fit-fragments pill when displayed
-            if (showPrecPill && cx + halfW > M.left + w - 140 && ly < M.top + 22) continue;
+            // Keep clear of top-left Fit-fragments pill when displayed
+            if (showPrecPill && !top.label && cx - halfW < M.left + 116 && ly < M.top + 20) continue;
             const box: LabelBox = { x0: cx - halfW, x1: cx + halfW, y0: ly - topPad, y1: ly + botPad };
             if (placed.some((p) => boxesOverlap(box, p.box))) continue;
             if (!stemClear(cx, ly, textHalfW, i)) continue;
@@ -459,8 +418,6 @@ export function SpectrumPlot({
               y: ly,
               box,
               textW,
-              formula,
-              charge,
               ...(lifted ? { stemX: px0, stemY0: tipY - 3, stemY1: ly + 5 } : {}),
             });
             inserted = true;
@@ -475,8 +432,6 @@ export function SpectrumPlot({
           i: p.i,
           x: p.x,
           y: p.y,
-          formula: p.formula,
-          charge: p.charge,
           box: p.box,
           textW: p.textW,
           stemX: p.stemX,
@@ -497,7 +452,7 @@ export function SpectrumPlot({
       }
     }
 
-    return { ...s, max: max || 1, y, visible, paths, colored, labels, isExplainedTop };
+    return { ...s, max: max || 1, y, visible, paths, labels, isExplainedTop };
   });
 
   const pick = (x: number, y: number): Hover | null => {
@@ -674,7 +629,7 @@ export function SpectrumPlot({
   const isSpotlightDim = Boolean(explainMode && activePeak !== null);
   const resetView = () => {
     setZoom(null);
-    setShowFullRange(false);
+    setFitFragments(false);
   };
 
   /** Category-filter & spotlight opacity helper for explained stick paths. */
@@ -785,8 +740,8 @@ export function SpectrumPlot({
             {parent !== null && (
               <>
                 <line className="precursor" x1={parent} x2={parent} y1={M.top - 4} y2={M.top + h} />
-                {/* the title of the spectrum stands on the left; keep clear of top-right pill */}
-                {parent > M.left + 170 && !(showPrecPill && showFullRange && parent > M.left + w - 135) && (
+                {/* Keep clear of left plot title (mirror plot) or top-left Fit-fragments pill */}
+                {parent > M.left + (top.label ? 170 : showPrecPill ? 120 : 28) && (
                   <text className="tick" x={Math.min(parent, M.left + w - 26)} y={11} textAnchor="middle">Precursor</text>
                 )}
               </>
@@ -834,19 +789,6 @@ export function SpectrumPlot({
                             style={productState.opacity !== undefined ? { opacity: productState.opacity } : undefined}
                             d={s.paths.product}
                           />
-                        )}
-                        {s.colored.map((d, slot) =>
-                          d ? (
-                            <path
-                              key={slot}
-                              className={cx('stick', 'is-colored', structState.dimClass && 'frag-stick-dim')}
-                              style={{
-                                stroke: FRAGMENT_COLORS[slot],
-                                ...(structState.opacity !== undefined ? { opacity: structState.opacity } : {}),
-                              }}
-                              d={d}
-                            />
-                          ) : null,
                         )}
                       </>
                     ) : (
@@ -916,13 +858,13 @@ export function SpectrumPlot({
                               />
                             )}
                           <text
-                            className={cx('peak-label', lbl.formula && 'is-formula', lblDimByCat && 'frag-stick-dim')}
+                            className={cx('peak-label', s.isExplainedTop && 'is-halo', lblDimByCat && 'frag-stick-dim')}
                             style={hideForCascade ? { opacity: 0 } : lblDimBySpot ? { opacity: 0.35 } : undefined}
                             x={labelXPos}
-                            y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? (lbl.formula ? -6 : -5) : 13)}
+                            y={lbl.y ?? s.y(lbl.i) + (s.dir < 0 ? -5 : 13)}
                             textAnchor={labelAnchor}
                           >
-                            {lbl.formula ? svgFormula(lbl.formula, lbl.charge ?? chargeSign) : s.side.peaks.mz[lbl.i].toFixed(4)}
+                            {s.side.peaks.mz[lbl.i].toFixed(4)}
                           </text>
                         </g>
                       );
@@ -986,19 +928,19 @@ export function SpectrumPlot({
           </svg>
         )}
         {top.label && <span className="plot-title" style={{ position: 'absolute', left: M.left, top: 0 }}>{top.label}</span>}
-        {showPrecPill && (
+        {showPrecPill && !top.label && (
           <button
             type="button"
             className="plot-prec-pill"
             aria-label={
-              showFullRange
-                ? 'Fit x-axis to fragment peaks'
-                : `Show full m/z range including precursor at ${precursor.toFixed(2)}`
+              fitFragments
+                ? `Show full m/z range including precursor at ${precursor.toFixed(2)}`
+                : 'Fit x-axis to fragment peaks'
             }
-            onClick={() => setShowFullRange((v) => !v)}
+            onClick={() => setFitFragments((v) => !v)}
             onDoubleClick={(e) => e.stopPropagation()}
           >
-            {showFullRange ? '← Fit fragments' : `Precursor ${precursor.toFixed(2)} →`}
+            {fitFragments ? '← Show precursor' : 'Fit fragments'}
           </button>
         )}
         {zoom && <IconButton className="plot-reset" label="Reset zoom" icon="reset" size={16} onClick={resetView} />}
