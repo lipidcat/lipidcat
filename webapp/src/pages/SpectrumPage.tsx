@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DataTable, PagedTable, useSort, type Column } from '../components/DataTable';
-import { Formula, Name, TypeBadge } from '../components/FeatureParts';
+import { Formula, Name } from '../components/FeatureParts';
 import { SpectrumPlot } from '../components/SpectrumPlot';
 import {
-  Alert, Badge, Button, CancelButton, cx, DropZone, Empty, Field, FileBadge, Help, IconButton, PageHeader, ProgressBar, SaveButton, Segmented, Select, StepButton,
+  Alert, Button, CancelButton, cx, DropZone, Empty, Field, FileBadge, Help, IconButton, PageHeader, ProgressBar, SaveButton, Segmented, Select, StepButton,
   TextInput, useFieldId,
 } from '../components/ui';
 import { ResultTabs, VerdictPanel } from '../components/Verdict';
@@ -407,7 +407,7 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
     ...(query.rt !== null ? [{ key: 'rt', label: 'Δ RT', num: true, drop: 1 as const, cell: (h: SpectrumHit) => (h.dRt === null ? '–' : signed(h.dRt, 2)) }] : []),
     { key: 'adduct', label: 'Adduct', drop: 2, cell: (h) => hitAdduct(db, h) },
     { key: 'formula', label: 'Formula', drop: 1, cell: (h) => <Formula>{hitFormula(db, h)}</Formula> },
-    { key: 'type', label: 'Type', drop: 2, cell: (h) => (h.kind === 'db' ? <TypeBadge action={db.feat.action[h.feat]} /> : <Badge>Standard</Badge>) },
+    { key: 'type', label: 'Type', drop: 2, cell: (h) => (h.kind === 'db' ? TYPES[db.feat.action[h.feat]].label : 'Standard') },
     {
       key: 'plot',
       label: <span className="sr-only">Compare</span>,

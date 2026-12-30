@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { PagedTable, type Column } from '../components/DataTable';
-import { ContainerMarks, FeatureName, Formula, TypeBadge } from '../components/FeatureParts';
+import { ContainerMarks, FeatureName, Formula } from '../components/FeatureParts';
 import { Icon } from '../components/Icon';
 import { Button, Checkbox, Empty, Help, IconButton, Menu, MultiSelect, PageHeader, Select } from '../components/ui';
 import { call } from '../engine/client';
@@ -8,7 +8,7 @@ import { useDb } from '../lib/db';
 import { openFeature } from '../lib/features';
 import { saveFile } from '../lib/files';
 import { GRADE_D } from '../engine/types';
-import { fixed, formulaOf, int, nameOf, plural } from '../lib/format';
+import { formulaOf, int, nameOf, plural } from '../lib/format';
 import { CONTAINERS, ELUTION, GRADES, INSTRUMENTS, LEVELS, TYPES, TYPE_ORDER } from '../lib/labels';
 import { filterFeatures, NO_FILTERS, parseQuery, searchOnly, sortFeatures, type Filters, type Sort, type SortKey } from '../lib/query';
 import { setParam, useRoute } from '../lib/router';
@@ -79,8 +79,7 @@ export function DatabasePage() {
     { key: 'formula', label: 'Formula', sortable: true, drop: 1, cell: (f) => <Formula>{formulaOf(db, f)}</Formula> },
     { key: 'mz', label: 'm/z', num: true, sortable: true, cell: (f) => feat.mz[f].toFixed(4) },
     { key: 'adduct', label: 'Adduct', drop: 2, cell: (f) => vocab.adducts[feat.adduct[f]] },
-    { key: 'rt', label: 'RT', num: true, sortable: true, cell: (f) => fixed(feat.rt[f], 2) },
-    { key: 'type', label: 'Type', sortable: true, cell: (f) => <TypeBadge action={feat.action[f]} /> },
+    { key: 'type', label: 'Type', sortable: true, cell: (f) => TYPES[feat.action[f]].label },
     { key: 'level', label: 'Level', sortable: true, drop: 2, cell: (f) => LEVELS[feat.level[f]].label.replace('Level ', '') },
     { key: 'grade', label: 'Grade', sortable: true, drop: 1, cell: (f) => GRADES[feat.grade[f]].label },
     { key: 'containers', label: 'Containers', sortable: true, drop: 2, cell: (f) => <ContainerMarks mask={feat.cont[f]} /> },
