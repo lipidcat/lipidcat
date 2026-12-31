@@ -183,9 +183,10 @@ function candidates(lib: Library, mz: number, vecs: Vec[], o: ScreenOptions): Ca
       const ref = lib.vector(e, 85);
       for (const v of vecs) {
         const res = cosine(v, ref);
-        if (res.score > cos || (res.score === cos && res.matched > matched)) {
+        const nMatched = res.pairs.length;
+        if (res.score > cos || (res.score === cos && nMatched > matched)) {
           cos = res.score;
-          matched = res.matched;
+          matched = nMatched;
         }
       }
     }
