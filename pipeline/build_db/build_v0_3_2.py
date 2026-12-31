@@ -81,6 +81,7 @@ BASELINE_VERSION = "v0.3.1"
 SQLITE_PATH = REF_DB_ROOT / f"lipid_cat_{VERSION}.sqlite"
 TAIL_MANIFEST_CSV = AUDIT_DIR / "v0_3_2_tail_consolidation.csv"
 ION_MERGE_MANIFEST_CSV = AUDIT_DIR / "v0_3_2_rt_free_ion_merge_manifest.csv"
+DUAL_POL_MERGE_MANIFEST_CSV = AUDIT_DIR / "v0_3_2_dual_polarity_merge_manifest.csv"
 
 ANNO_DIR = REPO_ROOT / "processed_data" / "exploration" / "05_v030_annotation"
 V031_CACHE_DIR = ANNO_DIR / "v031_frozen_snapshot"
@@ -174,6 +175,7 @@ ADDUCT_SPEC_MAP = {
     "[M+NH4]+": (1, ATOM_MASS["N"] + 4 * ATOM_MASS["H"] - ATOM_MASS["e"], 1),
     "[M+Na]+": (1, ATOM_MASS["Na"] - ATOM_MASS["e"], 1),
     "[M+K]+": (1, ATOM_MASS["K"] - ATOM_MASS["e"], 1),
+    "[M+ACN+NH4]+": (1, 2 * ATOM_MASS["C"] + 7 * ATOM_MASS["H"] + 2 * ATOM_MASS["N"] - ATOM_MASS["e"], 1),
     "[M-H2O+H]+": (1, -ATOM_MASS["O"] - ATOM_MASS["H"] - ATOM_MASS["e"], 1),
     "[M-NH3+H]+": (1, -ATOM_MASS["N"] - 2 * ATOM_MASS["H"] - ATOM_MASS["e"], 1),
     "[M-NH3-H2O+H]+": (1, -ATOM_MASS["N"] - ATOM_MASS["O"] - 4 * ATOM_MASS["H"] - ATOM_MASS["e"], 1),
@@ -678,6 +680,58 @@ TIER_B_CLEAR_SPECS = {
     "LCAT_MC_POS_0180": ["LCAT_MC_SPEC_00512", "LCAT_MC_SPEC_00513"],
 }
 
+# 4. Curated dual-polarity compound consolidations (preserve 100% of feature_ids,
+#    re-parent Positive ion features onto canonical Negative compound_id, fix adducts,
+#    retain Level_2b + EXCLUDE_UNANNOTATED_LEACHABLE per strict Policy A2)
+DUAL_POLARITY_MERGE_SPECS = [
+    {
+        "surviving_compound_id": "LCAT_E_CMP_0144",
+        "retired_compound_ids": ["LCAT_E_CMP_0112"],
+        "expected_formula": "C39H60O8",
+        "feature_adducts": {
+            "LCAT_E_POS_0170": "[M+NH4]+",
+            "LCAT_E_POS_0285": "[M+Na]+",
+            "LCAT_E_POS_0341": "[M+K]+",
+            "LCAT_E_POS_0801": "[M+ACN+NH4]+",
+            "LCAT_E_POS_0921": "[M+H]+",
+        },
+        "annotation_source": "Manual_Hub26_50_SIRIUS6_v030;DualPolarity_MS2_GNPS2_v032",
+        "merge_reason": "dual_polarity_coelution_5adduct_pos_ms2_gnps2",
+        "rationale_note": (
+            "[Dual-polarity merge LCAT_E_CMP_0112 -> LCAT_E_CMP_0144: 4-platform <=0.023 min co-elution, "
+            "5-adduct <2.0 ppm fit to C39H60O8 ([M+NH4]+, [M+Na]+, [M+K]+, [M+ACN+NH4]+, [M+H]+), "
+            "2-arm 4-tBu Pos MS2 ladder (657->601->545/527->489/471->433/415; 379->323->267; 219->163), "
+            "and GNPS2 public-repository dual-polarity co-occurrence; retained as Level_2b "
+            "EXCLUDE_UNANNOTATED_LEACHABLE per Policy A2]"
+        ),
+    },
+    {
+        "surviving_compound_id": "LCAT_E_CMP_0141",
+        "retired_compound_ids": ["LCAT_E_CMP_0032", "LCAT_E_CMP_0037"],
+        "expected_formula": "C56H84O10",
+        "feature_adducts": {
+            "LCAT_E_POS_0064": "[M+NH4]+",
+            "LCAT_E_POS_0065": "[M+K]+",
+            "LCAT_E_POS_0345": "[M+ACN+NH4]+",
+            "LCAT_E_POS_0072": "[M+Na]+",
+        },
+        "annotation_source": "Manual_Hub26_50_SIRIUS6_v030;DualPolarity_MS2_GNPS2_v032",
+        "merge_reason": "dual_polarity_coelution_4adduct_pos_ms2_gnps2",
+        "rationale_note": (
+            "[Dual-polarity merge LCAT_E_CMP_0032, LCAT_E_CMP_0037 -> LCAT_E_CMP_0141: co-eluting "
+            "4-adduct <0.6 ppm fit to C56H84O10 ([M+NH4]+, [M+K]+, [M+ACN+NH4]+, [M+Na]+), "
+            "3-arm hindered-phenol Pos MS2 isobutene cascade (749->693->637->581/563->527->471->415; 219->163), "
+            "3-container provenance (Eppendorf;Fisher;Axygen), and GNPS2 public-repository dual-polarity "
+            "co-occurrence; retained as Level_2b EXCLUDE_UNANNOTATED_LEACHABLE per Policy A2]"
+        ),
+    },
+]
+
+# 5. Curated compound rep_mz primary-ion fixes (legacy min-m/z picked a Grade D unannotated ion)
+CURATED_REP_MZ_OVERRIDES = {
+    "LCAT_E_CMP_0042": "LCAT_E_POS_0079",  # Metilox: Grade A [M+NH4]+ 310.23738 (was Grade D [M+?]+ 253.21623)
+}
+
 
 def clean_str(v):
     if v is None:
@@ -742,6 +796,94 @@ def ensure_v031_frozen_snapshot():
             print(f"Cached frozen v0.3.1 snapshot -> {snap}", flush=True)
 
     return snap_sql, snap_qmsp
+
+
+def _load_epp_blank_fc_lookup():
+    """Load measured same-day blank fold-changes for Eppendorf features (commit 794addb parity)."""
+    ep_root = REPO_ROOT / "processed_data" / "exploration"
+    paths = {
+        "np": ep_root / "02_multi_inst_eppendorf/audit/newly_discovered_pos_ge3_platforms.csv",
+        "nn": ep_root / "02_multi_inst_eppendorf/audit/newly_discovered_neg_ge3_platforms.csv",
+        "qep": ep_root / "02_multi_inst_eppendorf/qehf/stageB_full/qehf_pos_aligned_ms1.parquet",
+        "qen": ep_root / "02_multi_inst_eppendorf/qehf/stageB_full/qehf_neg_aligned_ms1.parquet",
+        "br": ep_root / "01_bruker_eppendorf/step2_ms1/aligned_ms1_features.parquet",
+        "agn": ep_root / "02_multi_inst_eppendorf/agilent/step2_ms1/agilent_neg_aligned_ms1.parquet",
+    }
+    if not all(p.exists() for p in paths.values()):
+        return None
+
+    def _prep(df, mz_c, rt_c, fc_cs):
+        s = df[[mz_c, rt_c] + fc_cs].copy()
+        s["_fc"] = s[fc_cs].max(axis=1, skipna=True)
+        s = s[s["_fc"].notna() & (s["_fc"] > 0)].sort_values(mz_c).reset_index(drop=True)
+        return s[mz_c].values, s[rt_c].values, s["_fc"].values
+
+    def _prep_new(df, rt_c, c1, c2):
+        s = df[["mz", rt_c, c1, c2]].copy().sort_values("mz").reset_index(drop=True)
+        return s["mz"].values, s[rt_c].values, s[c1].values, s[c2].values
+
+    return {
+        "np": _prep_new(pd.read_csv(paths["np"]), "bruker_rt", "qehf_max_fc", "bruker_fc_e27"),
+        "nn": _prep_new(pd.read_csv(paths["nn"]), "qehf_rt", "qehf_max_fc", "agilent_fc_e27"),
+        "qep": _prep(pd.read_parquet(paths["qep"]), "mz", "rt_min", ["max_fc_vs_blk"]),
+        "qen": _prep(pd.read_parquet(paths["qen"]), "mz", "rt_min", ["max_fc_vs_blk"]),
+        "br": _prep(pd.read_parquet(paths["br"]), "mz", "rt_min", ["FC_E27_4uL_vs_Blk", "FC_E30_4uL_vs_Blk", "FC_E27n30_vs_Blk"]),
+        "agn": _prep(pd.read_parquet(paths["agn"]), "mz", "rt_min", ["FC_E27_vs_SameDayMar12Blk", "FC_E30_vs_SameDayMar12Blk"]),
+    }
+
+
+def _lookup_epp_fc(epp_idx, f):
+    if epp_idx is None:
+        return np.nan
+    pol = clean_str(f["polarity"])
+    mz = float(f["canonical_mz"])
+    crt = float(f["canonical_rt_dionex_min"])
+    rt_qe = float(f["rt_qehf_min"]) if pd.notna(f.get("rt_qehf_min")) else crt
+    rt_br = float(f["rt_bruker_min"]) if pd.notna(f.get("rt_bruker_min")) else crt
+    rt_ag = float(f["rt_agilent_min"]) if pd.notna(f.get("rt_agilent_min")) else np.nan
+    is_paper = bool(clean_str(f.get("paper_id")))
+
+    def _scan_new(idx, rt, ppm=18.0, rt_tol=0.50):
+        mzs, rts, fc1, fc2 = idx
+        tol = mz * ppm * 1e-6
+        lo, hi = np.searchsorted(mzs, mz - tol, "left"), np.searchsorted(mzs, mz + tol, "right")
+        best = (1e9, np.nan, np.nan)
+        for k in range(lo, hi):
+            drt = abs(rts[k] - rt)
+            if drt <= rt_tol:
+                sc = drt * 20.0 + abs(mzs[k] - mz) / mz * 1e6
+                if sc < best[0]:
+                    best = (sc, fc1[k], fc2[k])
+        return best[1], best[2]
+
+    def _scan_ms1(idx, rt, ppm=15.0, rt_tol=0.50):
+        if pd.isna(rt):
+            return np.nan
+        mzs, rts, fcs = idx
+        tol = mz * ppm * 1e-6
+        lo, hi = np.searchsorted(mzs, mz - tol, "left"), np.searchsorted(mzs, mz + tol, "right")
+        best_sc, best_fc = 1e9, np.nan
+        for k in range(lo, hi):
+            drt = abs(rts[k] - rt)
+            if drt <= rt_tol:
+                sc = drt * 20.0 + abs(mzs[k] - mz) / mz * 1e6
+                if sc < best_sc:
+                    best_sc, best_fc = sc, fcs[k]
+        return best_fc
+
+    fc_qe_a, fc_alt_a = (np.nan, np.nan)
+    if not is_paper:
+        fc_qe_a, fc_alt_a = _scan_new(epp_idx["np"] if pol == "Pos" else epp_idx["nn"], rt_br if pol == "Pos" else rt_qe)
+    fc_qe_m = _scan_ms1(epp_idx["qep"] if pol == "Pos" else epp_idx["qen"], rt_qe)
+    fc_br_m = _scan_ms1(epp_idx["br"], rt_br) if pol == "Pos" else np.nan
+    fc_ag_m = _scan_ms1(epp_idx["agn"], rt_ag, 15.0, 0.60) if pol == "Neg" else np.nan
+
+    fc_qe = fc_qe_a if pd.notna(fc_qe_a) else fc_qe_m
+    fc_alt = fc_alt_a if pd.notna(fc_alt_a) else (fc_br_m if pol == "Pos" else fc_ag_m)
+    for cand in (fc_qe, fc_alt, fc_qe_m, fc_br_m if pol == "Pos" else fc_ag_m):
+        if pd.notna(cand) and float(cand) >= 2.0:
+            return round(float(cand), 2)
+    return np.nan
 
 
 def load_baseline_sqlite(snap_sql: Path):
@@ -1410,6 +1552,169 @@ def consolidate_rt_free_same_ions(
     }
 
 
+def consolidate_dual_polarity_curated(
+    comp_records,
+    feat_records,
+    manifest_csv=DUAL_POL_MERGE_MANIFEST_CSV,
+):
+    """Apply curated dual-polarity compound consolidations (preserving 100% of feature_ids).
+
+    Re-parents Positive adduct features from legacy unannotated Level_5 compounds onto their
+    chemically verified Negative compound_id, corrects adduct labels (<3 ppm verified),
+    recomputes surviving compound metadata (polarities, containers_list, paper_ids, n_ion_features,
+    quality_grade, library_role, rep_mz), retires orphaned legacy compounds, and emits a clean
+    public manifest CSV with zero INTERNAL regex leaks.
+    """
+    manifest_rows = []
+    retired_cids_all = []
+    surviving_cids_all = []
+    reparented_fids_all = []
+
+    for spec in DUAL_POLARITY_MERGE_SPECS:
+        scid = spec["surviving_compound_id"]
+        rcids = list(spec["retired_compound_ids"])
+        exp_formula = spec["expected_formula"]
+        feat_adducts = spec["feature_adducts"]
+        ann_src = spec["annotation_source"]
+        rat_note = spec["rationale_note"]
+
+        assert scid in comp_records, f"Surviving compound missing: {scid}"
+        assert INTERNAL.search(ann_src) is None, f"INTERNAL regex hit in annotation_source: {ann_src}"
+        assert INTERNAL.search(rat_note) is None, f"INTERNAL regex hit in rationale_note: {rat_note}"
+
+        sc = comp_records[scid]
+        assert clean_str(sc["formula"]) == exp_formula, f"{scid} formula mismatch: {sc['formula']} != {exp_formula}"
+        assert clean_str(sc["schymanski_level"]) == "Level_2b", f"{scid} expected Level_2b, got {sc['schymanski_level']}"
+        assert clean_str(sc["recommended_action"]) == "EXCLUDE_UNANNOTATED_LEACHABLE", (
+            f"Policy A2 guard: expected EXCLUDE_UNANNOTATED_LEACHABLE on {scid}, got {sc['recommended_action']}"
+        )
+        assert clean_str(sc.get("smiles", "")) and clean_str(sc.get("inchikey", "")), f"Missing SMILES/InChIKey on {scid}"
+        assert Chem.MolFromSmiles(clean_str(sc["smiles"])) is not None, f"Invalid RDKit SMILES on {scid}"
+
+        # Verify retired compounds exist and hold exactly the specified feature_ids
+        actual_rcid_fids = set()
+        for rcid in rcids:
+            assert rcid in comp_records, f"Retired compound missing: {rcid}"
+            assert not clean_str(comp_records[rcid].get("homologue_series_id", "")), (
+                f"Retired compound {rcid} unexpectedly belongs to a homologue series!"
+            )
+            rc_fids = [fid for fid, f in feat_records.items() if f["compound_id"] == rcid]
+            assert rc_fids, f"Retired compound {rcid} has 0 features!"
+            actual_rcid_fids.update(rc_fids)
+        assert actual_rcid_fids == set(feat_adducts.keys()), (
+            f"Feature set mismatch for {rcids} -> {scid}: actual={sorted(actual_rcid_fids)} != expected={sorted(feat_adducts.keys())}"
+        )
+
+        # Re-parent each Positive feature cleanly (preserving feature_id, spectra, FCE)
+        for fid, new_adduct in sorted(feat_adducts.items()):
+            f = feat_records[fid]
+            old_cid = f["compound_id"]
+            old_adduct = clean_str(f["adduct"])
+            old_schy = clean_str(f["schymanski_level"])
+            obs_mz = float(f["canonical_mz"])
+            ppm_theo = verify_curated_adduct_ppm(exp_formula, new_adduct, obs_mz, max_ppm=3.0)
+
+            f_rat = (
+                f"Re-parented from {old_cid} to {scid} ({exp_formula} {new_adduct}, "
+                f"{ppm_theo:+.2f} ppm vs theory). {rat_note}"
+            )
+            assert INTERNAL.search(f_rat) is None, f"INTERNAL regex hit in feature rationale: {f_rat}"
+
+            f["compound_id"] = scid
+            f["adduct"] = new_adduct
+            f["charge"] = 1
+            f["schymanski_level"] = sc["schymanski_level"]
+            f["annotation_source"] = ann_src
+            f["annotation_rationale"] = f_rat
+            f["recommended_action"] = sc["recommended_action"]
+            f["endogenous_analogue_status"] = sc["endogenous_analogue_status"]
+            f["is_endogenous_lipid_mimic"] = int(bool(sc["is_endogenous_lipid_mimic"]))
+            reparented_fids_all.append(fid)
+
+            manifest_rows.append({
+                "feature_id": fid,
+                "retired_compound_id": old_cid,
+                "surviving_compound_id": scid,
+                "structural_name": clean_str(sc["structural_name"]),
+                "formula": exp_formula,
+                "polarity": clean_str(f["polarity"]),
+                "canonical_mz": round(obs_mz, 5),
+                "old_adduct": old_adduct,
+                "new_adduct": new_adduct,
+                "ppm_vs_theory": ppm_theo,
+                "quality_grade": clean_str(f["quality_grade"]),
+                "n_spectra_AHigh": int(f["n_spectra_AHigh"]),
+                "old_schymanski_level": old_schy,
+                "new_schymanski_level": clean_str(sc["schymanski_level"]),
+                "paper_id": clean_str(f.get("paper_id", "")),
+                "containers_list": clean_str(f.get("containers_list", "")),
+                "merge_reason": spec["merge_reason"],
+            })
+
+        # Retire orphaned legacy compounds
+        for rcid in rcids:
+            rem = [fid for fid, f in feat_records.items() if f["compound_id"] == rcid]
+            assert not rem, f"Retired compound {rcid} still referenced by features: {rem}"
+            del comp_records[rcid]
+            retired_cids_all.append(rcid)
+
+        # Recompute surviving compound metadata across ALL its features (Neg + Pos)
+        flist = [f for f in feat_records.values() if f["compound_id"] == scid]
+        sc["paper_ids"] = _join_ordered_unique([f.get("paper_id", "") for f in flist])
+        sc["in_original_paper"] = 1 if any(bool(f.get("in_original_paper", 0)) for f in flist) else 0
+        sc["paper_containers"] = _join_ordered_unique([f.get("paper_containers", "") for f in flist], CONTAINER_ORDER)
+        sc["containers_list"] = _join_ordered_unique([f.get("containers_list", "") for f in flist], CONTAINER_ORDER)
+        sc["n_containers"] = len([c for c in sc["containers_list"].split(";") if c])
+        sc["is_cross_container"] = 1 if sc["n_containers"] >= 2 else 0
+        sc["polarities"] = _join_ordered_unique([f.get("polarity", "") for f in flist])
+        sc["n_ion_features"] = len(flist)
+        sc["quality_grade"] = max((clean_str(f["quality_grade"]) for f in flist), key=lambda g: GRADE_RANK.get(g, 0))
+        sc["library_role"] = max((clean_str(f["library_role"]) for f in flist), key=lambda r: ROLE_RANK.get(r, 0))
+        sc["elution_profile"] = (
+            "continuous_bleed"
+            if any(clean_str(f.get("elution_profile", "")) == "continuous_bleed" for f in flist)
+            else "chromatographic_peak"
+        )
+        sc["solvent_overlap_flag"] = 1 if any(bool(f.get("solvent_overlap_flag", 0)) for f in flist) else 0
+        sc["annotation_source"] = ann_src
+        base_crat = clean_str(sc.get("annotation_rationale", ""))
+        sc["annotation_rationale"] = f"{base_crat} {rat_note}".strip()
+        assert INTERNAL.search(sc["annotation_rationale"]) is None
+
+        # Verify rep_mz sits on a Grade A primary ion of the surviving compound
+        rep_match = [f for f in flist if abs(float(f["canonical_mz"]) - float(sc["rep_mz"])) < 1e-4]
+        assert rep_match and rep_match[0]["quality_grade"] == "A", (
+            f"Surviving compound {scid} rep_mz={sc['rep_mz']} is not a Grade A feature!"
+        )
+        surviving_cids_all.append(scid)
+
+    manifest_cols = [
+        "feature_id", "retired_compound_id", "surviving_compound_id", "structural_name", "formula",
+        "polarity", "canonical_mz", "old_adduct", "new_adduct", "ppm_vs_theory",
+        "quality_grade", "n_spectra_AHigh", "old_schymanski_level", "new_schymanski_level",
+        "paper_id", "containers_list", "merge_reason",
+    ]
+    manifest_df = (
+        pd.DataFrame(manifest_rows)[manifest_cols]
+        .sort_values(["surviving_compound_id", "retired_compound_id", "feature_id"])
+        .reset_index(drop=True)
+    )
+    manifest_csv.parent.mkdir(parents=True, exist_ok=True)
+    manifest_df.to_csv(manifest_csv, index=False)
+    m_hit = INTERNAL.search(manifest_csv.read_text(encoding="utf-8"))
+    assert m_hit is None, f"INTERNAL regex hit in dual-polarity merge manifest: {m_hit.group(0)}"
+
+    return {
+        "n_groups": len(DUAL_POLARITY_MERGE_SPECS),
+        "retired_compounds_count": len(retired_cids_all),
+        "reparented_features_count": len(reparented_fids_all),
+        "retired_compound_ids": sorted(retired_cids_all),
+        "surviving_compound_ids": sorted(surviving_cids_all),
+        "reparented_feature_ids": sorted(reparented_fids_all),
+        "manifest_rows": manifest_df.to_dict("records"),
+    }
+
+
 def write_standard_msp_and_mgf(spec_df, feat_map, comp_map, msp_path, mgf_path, polarity):
     n_written = 0
     with open(msp_path, "w", encoding="utf-8", newline="\n") as fmsp, open(mgf_path, "w", encoding="utf-8", newline="\n") as fmgf:
@@ -1710,6 +2015,19 @@ def main():
     feat_records = {r["feature_id"]: dict(r) for _, r in feat_df.iterrows()}
     fce_map = {(r["feature_id"], r["container"]): dict(r) for _, r in fce_df.iterrows()}
     spec_df = spec_df.copy()
+
+    # Backfill measured same-day Eppendorf blank_fc when missing in frozen v0.3.1 snapshot (commit 794addb parity)
+    epp_fc_idx = _load_epp_blank_fc_lookup()
+    if epp_fc_idx is not None:
+        n_epp_backfilled = 0
+        for (fid, cname), fce in fce_map.items():
+            if cname == "Eppendorf" and pd.isna(fce.get("blank_fc")) and fid in feat_records:
+                fc_val = _lookup_epp_fc(epp_fc_idx, feat_records[fid])
+                if pd.notna(fc_val):
+                    fce["blank_fc"] = fc_val
+                    n_epp_backfilled += 1
+        if n_epp_backfilled:
+            print(f"Stage 0 Backfilled measured same-day Eppendorf blank_fc on {n_epp_backfilled} FCE rows", flush=True)
 
     # Keep pre-stage baseline grade snapshot for untouched-feature idempotency check
     pre_grades = {fid: (f["quality_grade"], f["library_role"], int(f["n_spectra_core_AHigh"])) for fid, f in feat_records.items()}
@@ -2067,6 +2385,45 @@ def main():
     )
 
     # ------------------------------------------------------------------
+    # STAGE 3.6: Curated Dual-Polarity Consolidation & rep_mz Primary-Ion Fixes
+    # ------------------------------------------------------------------
+    dual_pol_info = consolidate_dual_polarity_curated(
+        comp_records=comp_records,
+        feat_records=feat_records,
+        manifest_csv=DUAL_POL_MERGE_MANIFEST_CSV,
+    )
+    dual_pol_retired_cids = set(dual_pol_info["retired_compound_ids"])
+    print(
+        f"Stage 3.6 Consolidated {dual_pol_info['n_groups']} dual-polarity compound groups "
+        f"(retired {dual_pol_info['retired_compounds_count']} legacy compounds {dual_pol_info['retired_compound_ids']}, "
+        f"re-parented {dual_pol_info['reparented_features_count']} Pos features with 100% feature_id preservation) "
+        f"-> {DUAL_POL_MERGE_MANIFEST_CSV.name}",
+        flush=True,
+    )
+
+    rep_mz_fix_log = []
+    for cid, primary_fid in sorted(CURATED_REP_MZ_OVERRIDES.items()):
+        assert cid in comp_records, f"rep_mz override compound missing: {cid}"
+        assert primary_fid in feat_records, f"rep_mz override feature missing: {primary_fid}"
+        pf = feat_records[primary_fid]
+        assert pf["compound_id"] == cid, f"{primary_fid} does not belong to {cid}"
+        assert pf["quality_grade"] == "A", f"rep_mz override feature {primary_fid} is not Grade A"
+        old_rep_mz = float(comp_records[cid]["rep_mz"])
+        new_rep_mz = float(pf["canonical_mz"])
+        comp_records[cid]["rep_mz"] = new_rep_mz
+        rep_mz_fix_log.append({
+            "compound_id": cid,
+            "primary_feature_id": primary_fid,
+            "old_rep_mz": round(old_rep_mz, 5),
+            "new_rep_mz": round(new_rep_mz, 5),
+        })
+        print(
+            f"Stage 3.6 Fixed rep_mz on {cid} ({clean_str(comp_records[cid]['structural_name'])}): "
+            f"{old_rep_mz:.5f} -> {new_rep_mz:.5f} ({primary_fid}, Grade {pf['quality_grade']} {pf['adduct']})",
+            flush=True,
+        )
+
+    # ------------------------------------------------------------------
     # STAGE 4: Reconcile Compounds, Enforce Hard Invariants & Export
     # ------------------------------------------------------------------
     feats_by_cid = defaultdict(list)
@@ -2075,7 +2432,7 @@ def main():
 
     active_cids = [cid for cid in comp_records if cid in feats_by_cid]
     assert len(active_cids) == len(comp_records), "Orphan compound detected!"
-    expected_e_cmps = v013_e_cmp_ids - ion_retired_cids
+    expected_e_cmps = v013_e_cmp_ids - ion_retired_cids - dual_pol_retired_cids
     expected_e_feats = v013_e_feat_ids - ion_retired_fids
     expected_paper_feats = v031_paper_feat_ids - ion_retired_fids
     assert {c for c in active_cids if str(c).startswith("LCAT_E_CMP_")} == expected_e_cmps, "v0.1.3 LCAT_E_CMP_* drift!"
@@ -2089,6 +2446,8 @@ def main():
         propagated_cids
         | {feat_records[fid]["compound_id"] for fid in touched_spectral_fids if fid in feat_records}
         | set(ion_merge_info["touched_compound_ids"])
+        | set(dual_pol_info["surviving_compound_ids"])
+        | set(CURATED_REP_MZ_OVERRIDES.keys())
     )
 
     for cid in active_cids:
@@ -2379,6 +2738,16 @@ def main():
                 "surviving_feature_ids": ion_merge_info["surviving_feature_ids"],
                 "excluded_by_safety_gate": ion_merge_info["excluded_groups"],
             },
+            "dual_polarity_merge": {
+                "merged_groups_count": dual_pol_info["n_groups"],
+                "retired_compounds_count": dual_pol_info["retired_compounds_count"],
+                "reparented_features_count": dual_pol_info["reparented_features_count"],
+                "retired_compound_ids": dual_pol_info["retired_compound_ids"],
+                "surviving_compound_ids": dual_pol_info["surviving_compound_ids"],
+                "reparented_feature_ids": dual_pol_info["reparented_feature_ids"],
+                "manifest_rows": dual_pol_info["manifest_rows"],
+            },
+            "rep_mz_overrides": rep_mz_fix_log,
         },
         "library_exports": lib_counts,
         "removed_v031_artifacts": removed_v031,

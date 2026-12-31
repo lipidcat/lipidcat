@@ -66,6 +66,7 @@ SQLITE_PATH = os.path.join(REF_DIR, f"lipid_cat_{VERSION}.sqlite")
 BUILD_SUM_PATH = os.path.join(REF_DIR, f"build_summary_{VERSION}.json")
 TAIL_MANIFEST_PATH = os.path.join(AUD_DIR, "v0_3_2_tail_consolidation.csv")
 ION_MERGE_MANIFEST_PATH = os.path.join(AUD_DIR, "v0_3_2_rt_free_ion_merge_manifest.csv")
+DUAL_POL_MERGE_MANIFEST_PATH = os.path.join(AUD_DIR, "v0_3_2_dual_polarity_merge_manifest.csv")
 
 SNAP_ROOT = os.path.join(ROOT, "processed_data", "exploration", "05_v030_annotation")
 V020_SNAP_SQLITE = os.path.join(SNAP_ROOT, "v020_frozen_snapshot", "lipid_cat_v0.2.0.sqlite")
@@ -516,6 +517,20 @@ if len(ion_manifest_df):
         ion_merged_rts_by_surv.setdefault(sf, set()).add(float(mr["surviving_rt_min"]))
         ion_merged_rts_by_surv[sf].add(float(mr["retired_rt_min"]))
 
+check(os.path.exists(DUAL_POL_MERGE_MANIFEST_PATH), f"Missing dual-polarity merge manifest: {DUAL_POL_MERGE_MANIFEST_PATH}")
+dual_pol_manifest_df = (
+    pd.read_csv(DUAL_POL_MERGE_MANIFEST_PATH) if os.path.exists(DUAL_POL_MERGE_MANIFEST_PATH) else pd.DataFrame()
+)
+dual_pol_reparented_fids = (
+    set(dual_pol_manifest_df["feature_id"].astype(str)) if len(dual_pol_manifest_df) else set()
+)
+dual_pol_ret_cids = (
+    set(dual_pol_manifest_df["retired_compound_id"].astype(str)) if len(dual_pol_manifest_df) else set()
+)
+dual_pol_surv_cids = (
+    set(dual_pol_manifest_df["surviving_compound_id"].astype(str)) if len(dual_pol_manifest_df) else set()
+)
+
 check(
     fce_df.duplicated(subset=["feature_id", "container"]).sum() == 0,
     "Duplicate (feature_id, container) in feature_container_evidence",
@@ -727,7 +742,7 @@ retired_cids = set(tail_manifest_df["retired_compound_id"].astype(str)) if len(t
 # 3A. v0.1.3 LCAT_E_*, paper, Corning & frozen snapshot feature_id stability
 retired_all_fids = retired_fids | ion_ret_fids
 n_ret_e_feat = sum(1 for fid in ion_ret_fids if fid.startswith("LCAT_E_"))
-n_ret_e_cmp = sum(1 for cid in ion_ret_cids if cid.startswith("LCAT_E_CMP_"))
+n_ret_e_cmp = sum(1 for cid in (ion_ret_cids | dual_pol_ret_cids) if cid.startswith("LCAT_E_CMP_"))
 exp_epp_feat = 1572 - n_ret_e_feat
 exp_epp_cmp = 1048 - n_ret_e_cmp
 n_epp_feat = int(feat_df["feature_id"].str.startswith("LCAT_E_").sum())
@@ -762,8 +777,8 @@ if snap_v031 is not None:
     added_vs_v031 = set(v032_fmap.keys()) - set(v031_fmap.keys())
     check(removed_vs_v031 == retired_all_fids and len(added_vs_v031) == 0 and len(feat_df) == 11926,
           f"v0.3.1->v0.3.2 feature delta mismatch: removed={len(removed_vs_v031)} (manifests={len(retired_all_fids)}), added={sorted(added_vs_v031)[:5]}, total={len(feat_df)}")
-    check(len(comp_df) == 10794 and len(spec_df) == 11092 and len(fce_df) == 13485,
-          f"Unexpected table totals: cmp={len(comp_df)}/10794, spec={len(spec_df)}/11092, fce={len(fce_df)}/13485")
+    check(len(comp_df) == 10791 and len(spec_df) == 11092 and len(fce_df) == 13485,
+          f"Unexpected table totals: cmp={len(comp_df)}/10791, spec={len(spec_df)}/11092, fce={len(fce_df)}/13485")
 
     # Verify 100% of original paper IDs from v0.3.1 are still preserved (merged paper IDs semicolon-joined)
     v031_pids = set(t.strip() for v in v031_feat_df["paper_id"].dropna().astype(str) for t in v.split(";") if t.strip())
@@ -1265,12 +1280,14 @@ if snap_v031 is not None:
         len(demoted_grade_d_l2a) == 77,
         f"Expected 77 surviving Grade D Level_2a->Level_2b demotions vs v0.3.1 (78 - 1 retired LCAT_MC_POS_5954), got {len(demoted_grade_d_l2a)}",
     )
-    allowed_schy_changes = prop_fids | set(demoted_grade_d_l2a)
+    non_l5_dual_pol = [fid for fid in dual_pol_reparented_fids if v031_f_schy.get(fid) != "Level_5"]
+    check(len(non_l5_dual_pol) == 0, f"Dual-polarity re-parented features not Level_5 in v0.3.1: {non_l5_dual_pol}")
+    allowed_schy_changes = prop_fids | set(demoted_grade_d_l2a) | dual_pol_reparented_fids
     other_schy_changes = [
         fid for fid, r in v032_fmap.items()
         if fid not in allowed_schy_changes and v031_f_schy.get(fid) != r["schymanski_level"]
     ]
-    check(len(other_schy_changes) == 0, f"Unexpected schymanski_level changes outside propagated + Grade D demotion set: {other_schy_changes[:10]}")
+    check(len(other_schy_changes) == 0, f"Unexpected schymanski_level changes outside propagated + Grade D demotion + dual-pol merge set: {other_schy_changes[:10]}")
 
 # 3M-3. False low-CE vs high-CE conflict cleanup verification (73 features / 80 spectra cleared)
 n_conf_feats = int(feat_df["ms2_conflict_flag"].astype(bool).sum())
@@ -1392,6 +1409,106 @@ check("LCAT_E_POS_0857" in v032_fmap and "LCAT_MC_POS_2963" in v032_fmap, "Safet
 # Verify Eppendorf same-day blank_fc backfill preserved (1,562 non-null post-merge)
 epp_fc_nonnull = int(fce_df.loc[fce_df["container"] == "Eppendorf", "blank_fc"].notna().sum())
 check(epp_fc_nonnull == 1562, f"Eppendorf blank_fc non-null count drifted: {epp_fc_nonnull} != 1562")
+
+# 3M-5. Curated Dual-Polarity Consolidation (TP2 & TP1) & Metilox rep_mz Verification
+REQ_DUAL_POL_COLS = [
+    "feature_id", "retired_compound_id", "surviving_compound_id", "structural_name", "formula",
+    "polarity", "canonical_mz", "old_adduct", "new_adduct", "ppm_vs_theory", "quality_grade",
+    "n_spectra_AHigh", "old_schymanski_level", "new_schymanski_level", "paper_id",
+    "containers_list", "merge_reason",
+]
+check(list(dual_pol_manifest_df.columns) == REQ_DUAL_POL_COLS,
+      f"Dual-polarity merge manifest columns mismatch: {list(dual_pol_manifest_df.columns)}")
+check(
+    len(dual_pol_manifest_df) == 9
+    and dual_pol_ret_cids == {"LCAT_E_CMP_0032", "LCAT_E_CMP_0037", "LCAT_E_CMP_0112"}
+    and dual_pol_surv_cids == {"LCAT_E_CMP_0141", "LCAT_E_CMP_0144"},
+    f"Dual-polarity merge manifest summary mismatch: rows={len(dual_pol_manifest_df)}/9, ret={sorted(dual_pol_ret_cids)}, surv={sorted(dual_pol_surv_cids)}",
+)
+check(len(dual_pol_ret_cids & set(comp_df["compound_id"])) == 0,
+      f"Retired dual-polarity compounds leaked into compounds: {dual_pol_ret_cids & set(comp_df['compound_id'])}")
+check(len(dual_pol_ret_cids & set(feat_df["compound_id"])) == 0,
+      f"Retired dual-polarity compounds leaked into features: {dual_pol_ret_cids & set(feat_df['compound_id'])}")
+if "compound_id" in spec_df.columns:
+    check(len(dual_pol_ret_cids & set(spec_df["compound_id"])) == 0,
+          f"Retired dual-polarity compounds leaked into spectra: {dual_pol_ret_cids & set(spec_df['compound_id'])}")
+
+dual_pol_ppm_errs = []
+max_dual_pol_ppm = 0.0
+for _, dmr in dual_pol_manifest_df.iterrows():
+    dfid = str(dmr["feature_id"])
+    scid = str(dmr["surviving_compound_id"])
+    nadd = str(dmr["new_adduct"])
+    check(dfid in v032_fmap, f"Dual-polarity re-parented feature missing from features: {dfid}")
+    if dfid in v032_fmap:
+        fr_d = v032_fmap[dfid]
+        check(
+            fr_d["compound_id"] == scid
+            and fr_d["adduct"] == nadd
+            and fr_d["polarity"] == "Pos"
+            and fr_d["schymanski_level"] == "Level_2b"
+            and fr_d["recommended_action"] == "EXCLUDE_UNANNOTATED_LEACHABLE",
+            f"Dual-polarity feature mismatch on {dfid}: cid={fr_d['compound_id']}/{scid}, add={fr_d['adduct']}/{nadd}, pol={fr_d['polarity']}, lvl={fr_d['schymanski_level']}, act={fr_d['recommended_action']}",
+        )
+        theo_d = compute_adduct_theo_mz(comp_mass_map.get(scid, np.nan), nadd)
+        ppm_d = abs(float(fr_d["canonical_mz"]) - theo_d) / theo_d * 1e6 if not np.isnan(theo_d) else 999.0
+        max_dual_pol_ppm = max(max_dual_pol_ppm, ppm_d)
+        if ppm_d >= 3.0:
+            dual_pol_ppm_errs.append((dfid, scid, nadd, round(ppm_d, 2)))
+check(len(dual_pol_ppm_errs) == 0, f"Dual-polarity re-parented feature adduct mass errors >=3.0 ppm: {dual_pol_ppm_errs}")
+
+# Surviving TP2 (LCAT_E_CMP_0144) & TP1 (LCAT_E_CMP_0141) consolidated dual-polarity checks
+c144 = comp_map.get("LCAT_E_CMP_0144", {})
+f144 = feat_df[feat_df["compound_id"] == "LCAT_E_CMP_0144"]
+p144 = {t.strip() for t in str(c144.get("paper_ids", "")).split(";") if t.strip()}
+check(
+    c144.get("formula") == "C39H60O8"
+    and c144.get("schymanski_level") == "Level_2b"
+    and c144.get("recommended_action") == "EXCLUDE_UNANNOTATED_LEACHABLE"
+    and c144.get("polarities") == "Neg;Pos"
+    and c144.get("containers_list") == "Eppendorf"
+    and int(c144.get("n_containers", -1)) == 1
+    and int(c144.get("n_ion_features", -1)) == 8
+    and len(f144) == 8
+    and int((f144["polarity"] == "Neg").sum()) == 3
+    and int((f144["polarity"] == "Pos").sum()) == 5
+    and {"P0124", "P0166", "P0193"}.issubset(p144)
+    and abs(float(c144.get("rep_mz", 0.0)) - 655.42346) < 1e-5,
+    f"TP2 LCAT_E_CMP_0144 dual-polarity consolidation check failed: pol={c144.get('polarities')}, cont={c144.get('containers_list')}, n={len(f144)}, pids={sorted(p144)}, rep_mz={c144.get('rep_mz')}",
+)
+
+c141 = comp_map.get("LCAT_E_CMP_0141", {})
+f141 = feat_df[feat_df["compound_id"] == "LCAT_E_CMP_0141"]
+p141 = {t.strip() for t in str(c141.get("paper_ids", "")).split(";") if t.strip()}
+c141_conts = {t.strip() for t in str(c141.get("containers_list", "")).split(";") if t.strip()}
+check(
+    c141.get("formula") == "C56H84O10"
+    and c141.get("schymanski_level") == "Level_2b"
+    and c141.get("recommended_action") == "EXCLUDE_UNANNOTATED_LEACHABLE"
+    and c141.get("polarities") == "Neg;Pos"
+    and c141_conts == {"Eppendorf", "Fisher", "Axygen"}
+    and int(c141.get("n_containers", -1)) == 3
+    and bool(c141.get("is_cross_container", False))
+    and int(c141.get("n_ion_features", -1)) == 9
+    and len(f141) == 9
+    and int((f141["polarity"] == "Neg").sum()) == 5
+    and int((f141["polarity"] == "Pos").sum()) == 4
+    and {"P0041", "P0047", "P0160", "P0187"}.issubset(p141)
+    and abs(float(c141.get("rep_mz", 0.0)) - 915.60164) < 1e-5,
+    f"TP1 LCAT_E_CMP_0141 dual-polarity consolidation check failed: pol={c141.get('polarities')}, cont={c141.get('containers_list')}, n={len(f141)}, pids={sorted(p141)}, rep_mz={c141.get('rep_mz')}",
+)
+
+# Metilox (LCAT_E_CMP_0042) rep_mz fix verification (253.21623 -> 310.23738 from Grade A [M+NH4]+ LCAT_E_POS_0079)
+c042 = comp_map.get("LCAT_E_CMP_0042", {})
+f079 = v032_fmap.get("LCAT_E_POS_0079", {})
+check(
+    abs(float(c042.get("rep_mz", 0.0)) - 310.23738) < 1e-5
+    and f079.get("compound_id") == "LCAT_E_CMP_0042"
+    and f079.get("adduct") == "[M+NH4]+"
+    and f079.get("quality_grade") == "A"
+    and abs(float(f079.get("canonical_mz", 0.0)) - 310.23738) < 1e-5,
+    f"Metilox LCAT_E_CMP_0042 rep_mz override failed: rep_mz={c042.get('rep_mz')}, f079={f079.get('canonical_mz')}/{f079.get('adduct')}/{f079.get('quality_grade')}",
+)
 
 print(
     f"  Zero-defect summary: l12_adducts_ok={n_l12_ok} (max={max_l12_ppm:.2f} ppm), "
@@ -1860,6 +1977,11 @@ out_json = {
         "rt_free_same_ion_retired_features": int(len(ion_ret_fids)),
         "rt_free_same_ion_retired_compounds": int(len(ion_ret_cids)),
         "rt_free_same_ion_moved_spectra": int(ion_manifest_df["n_moved_spectra"].sum()) if len(ion_manifest_df) else 0,
+        "dual_polarity_merged_groups": int(len(dual_pol_surv_cids)),
+        "dual_polarity_retired_compounds": int(len(dual_pol_ret_cids)),
+        "dual_polarity_reparented_features": int(len(dual_pol_reparented_fids)),
+        "dual_polarity_max_ppm": round(float(max_dual_pol_ppm), 2),
+        "metilox_rep_mz": round(float(c042.get("rep_mz", 0.0)), 5),
     },
     "level1_authentic_standards_by_series": l1_df["series_id"].value_counts().to_dict(),
     "level1_authentic_standards_by_platform": l1_df["platform"].value_counts().to_dict(),

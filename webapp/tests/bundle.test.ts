@@ -279,8 +279,90 @@ describe('data bundle equals the DB tables', () => {
         }
       }
     }
-    expect(t1).toBe(861);
+    expect(t1).toBe(900);
     expect(t2).toBe(4604);
+  });
+
+  it('dual-polarity Irganox 1010 TP2/TP1 consolidation, Tier-1 Pos explanations & Metilox rep_mz', () => {
+    for (const retired of ['LCAT_E_CMP_0112', 'LCAT_E_CMP_0032', 'LCAT_E_CMP_0037']) {
+      expect(db.comp.id).not.toContain(retired);
+    }
+    const repSpecOf = (fid: string) => {
+      const f = db.feat.id.indexOf(fid);
+      expect(f).toBeGreaterThanOrEqual(0);
+      for (let s = db.specStart[f]; s < db.specStart[f + 1]; s++) {
+        if (db.spec.rep[s]) return s;
+      }
+      return db.specStart[f];
+    };
+    const featsOf = (cid: string) => {
+      const ci = db.comp.id.indexOf(cid);
+      expect(ci).toBeGreaterThanOrEqual(0);
+      const out: number[] = [];
+      for (let i = 0; i < db.feat.id.length; i++) if (db.feat.comp[i] === ci) out.push(i);
+      return { ci, out };
+    };
+
+    // TP2 (LCAT_E_CMP_0144): C39H60O8, 8 features (3 Neg + 5 Pos), Tier-1 Pos explanation on LCAT_E_POS_0170
+    const tp2 = featsOf('LCAT_E_CMP_0144');
+    expect(db.strings[db.comp.formula[tp2.ci]]).toBe('C39H60O8');
+    expect(db.comp.structure[tp2.ci]).toBeGreaterThanOrEqual(0);
+    expect(tp2.out.length).toBe(8);
+    expect(tp2.out.filter((i) => db.feat.pol[i] === 1).length).toBe(3);
+    expect(tp2.out.filter((i) => db.feat.pol[i] === 0).length).toBe(5);
+    const tp2Adducts: [string, string][] = [
+      ['LCAT_E_POS_0170', '[M+NH4]+'],
+      ['LCAT_E_POS_0285', '[M+Na]+'],
+      ['LCAT_E_POS_0341', '[M+K]+'],
+      ['LCAT_E_POS_0801', '[M+ACN+NH4]+'],
+      ['LCAT_E_POS_0921', '[M+H]+'],
+    ];
+    for (const [fid, add] of tp2Adducts) {
+      const fi = db.feat.id.indexOf(fid);
+      expect(db.comp.id[db.feat.comp[fi]]).toBe('LCAT_E_CMP_0144');
+      expect(db.vocab.adducts[db.feat.adduct[fi]]).toBe(add);
+      expect(db.vocab.levels[db.feat.level[fi]]).toBe('Level_2b');
+    }
+    const tp2Exp = explanationOf(db, 'db', repSpecOf('LCAT_E_POS_0170'))!;
+    expect(tp2Exp).not.toBeNull();
+    expect(tp2Exp.tier).toBe(1);
+    expect(tp2Exp.explainedIntensityPct).toBe(100);
+    expect(tp2Exp.orbitsCovered).toBe(tp2Exp.totalOrbits);
+    expect(tp2Exp.precursorOnly).toBe(false);
+
+    // TP1 (LCAT_E_CMP_0141): C56H84O10, 9 features (5 Neg + 4 Pos), 3 containers, Tier-1 Pos explanation on LCAT_E_POS_0064
+    const tp1 = featsOf('LCAT_E_CMP_0141');
+    expect(db.strings[db.comp.formula[tp1.ci]]).toBe('C56H84O10');
+    expect(db.comp.structure[tp1.ci]).toBeGreaterThanOrEqual(0);
+    expect(tp1.out.length).toBe(9);
+    expect(tp1.out.filter((i) => db.feat.pol[i] === 1).length).toBe(5);
+    expect(tp1.out.filter((i) => db.feat.pol[i] === 0).length).toBe(4);
+    const tp1ContMask = tp1.out.reduce((m, i) => m | db.feat.cont[i], 0);
+    const tp1Conts = db.vocab.containers.filter((_, k) => tp1ContMask & (1 << k)).sort();
+    expect(tp1Conts).toEqual(['Axygen', 'Eppendorf', 'Fisher']);
+    const tp1Adducts: [string, string][] = [
+      ['LCAT_E_POS_0064', '[M+NH4]+'],
+      ['LCAT_E_POS_0065', '[M+K]+'],
+      ['LCAT_E_POS_0345', '[M+ACN+NH4]+'],
+      ['LCAT_E_POS_0072', '[M+Na]+'],
+    ];
+    for (const [fid, add] of tp1Adducts) {
+      const fi = db.feat.id.indexOf(fid);
+      expect(db.comp.id[db.feat.comp[fi]]).toBe('LCAT_E_CMP_0141');
+      expect(db.vocab.adducts[db.feat.adduct[fi]]).toBe(add);
+      expect(db.vocab.levels[db.feat.level[fi]]).toBe('Level_2b');
+    }
+    const tp1Exp = explanationOf(db, 'db', repSpecOf('LCAT_E_POS_0064'))!;
+    expect(tp1Exp).not.toBeNull();
+    expect(tp1Exp.tier).toBe(1);
+    expect(tp1Exp.explainedIntensityPct).toBe(100);
+    expect(tp1Exp.orbitsCovered).toBe(tp1Exp.totalOrbits);
+    expect(tp1Exp.precursorOnly).toBe(false);
+
+    // Metilox (LCAT_E_CMP_0042): rep_mz fixed to Grade A [M+NH4]+ (310.23738)
+    const metRow = table('compounds').find((r) => r.compound_id === 'LCAT_E_CMP_0042');
+    expect(metRow).toBeDefined();
+    expect(Number(metRow!.rep_mz)).toBeCloseTo(310.23738, 5);
   });
 
   it('fragment explanations: Cyclic PDMS D16 canonical series & M+2 gating', () => {

@@ -41,6 +41,8 @@ from rdkit.Chem import rdMolDescriptors
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_public_files import INTERNAL  # noqa: E402
 from build_v0_3_2 import (  # noqa: E402
+    CURATED_REP_MZ_OVERRIDES,
+    DUAL_POLARITY_MERGE_SPECS,
     PROPAGATION_SPECS,
     RETIRED_TAIL_SPECS,
     TIER_A_CLEAR_SPECS,
@@ -59,6 +61,8 @@ AUDIT_DIR = REF_DB_ROOT / "audit"
 VERSION = "v0.3.2"
 SQLITE_PATH = REF_DB_ROOT / f"lipid_cat_{VERSION}.sqlite"
 TAIL_MANIFEST = AUDIT_DIR / "v0_3_2_tail_consolidation.csv"
+ION_MERGE_MANIFEST = AUDIT_DIR / "v0_3_2_rt_free_ion_merge_manifest.csv"
+DUAL_POL_MANIFEST = AUDIT_DIR / "v0_3_2_dual_polarity_merge_manifest.csv"
 
 SNAP_DIR = REPO_ROOT / "processed_data" / "exploration" / "05_v030_annotation"
 V031_SNAP = SNAP_DIR / "v031_frozen_snapshot" / "lipid_cat_v0.3.1.sqlite"
@@ -160,16 +164,34 @@ def main():
     fmap = feat_df.set_index("feature_id").to_dict("index")
     cmap = comp_df.set_index("compound_id").to_dict("index")
 
-    # 2. Protected ID Stability (v0.1.3 LCAT_E_*, paper, Corning, v0.3.1 delta)
+    # 2. Protected ID Stability (v0.1.3 LCAT_E_*, paper, Corning, v0.3.1 delta, RT-free & dual-polarity manifests)
+    if not ION_MERGE_MANIFEST.exists():
+        errors.append(f"Missing RT-free ion merge manifest: {ION_MERGE_MANIFEST}")
+        ion_ret_fids, ion_ret_cids = set(), set()
+    else:
+        imdf = pd.read_csv(ION_MERGE_MANIFEST)
+        ion_ret_fids = set(imdf["retired_feature_id"].astype(str))
+        ion_ret_cids = set(
+            imdf.loc[imdf["retired_compound_id"].astype(str) != imdf["surviving_compound_id"].astype(str), "retired_compound_id"].astype(str)
+        )
+
+    dual_pol_ret_cids = {cid for spec in DUAL_POLARITY_MERGE_SPECS for cid in spec["retired_compound_ids"]}
+    dual_pol_reparented_fids = {fid for spec in DUAL_POLARITY_MERGE_SPECS for fid in spec["feature_adducts"]}
+    exp_e_ret_f = sum(1 for fid in ion_ret_fids if fid.startswith("LCAT_E_"))
+    exp_e_ret_c = sum(1 for cid in (ion_ret_cids | dual_pol_ret_cids) if cid.startswith("LCAT_E_CMP_"))
+
     n_epp_f = int(feat_df["feature_id"].str.startswith("LCAT_E_").sum())
     n_epp_c = int(comp_df["compound_id"].str.startswith("LCAT_E_CMP_").sum())
     n_epp_s = int(spec_df["spectrum_id"].str.startswith("LCAT_E_SPEC_").sum())
     n_pap = int(feat_df["in_original_paper"].astype(bool).sum())
     n_corn = int(feat_df["containers_list"].str.contains("Corning", na=False).sum())
-    if n_epp_f != 1572 or n_epp_c != 1048 or n_epp_s != 2626:
-        errors.append(f"v0.1.3 ID preservation broken: E_feat={n_epp_f}, E_cmp={n_epp_c}, E_spec={n_epp_s}")
-    if n_pap != 309 or n_corn != 55:
-        errors.append(f"Protected counts broken: in_original_paper={n_pap}/309, Corning={n_corn}/55")
+    if n_epp_f != (1572 - exp_e_ret_f) or n_epp_c != (1048 - exp_e_ret_c) or n_epp_s != 2626:
+        errors.append(
+            f"v0.1.3 ID preservation broken: E_feat={n_epp_f}/{1572 - exp_e_ret_f}, "
+            f"E_cmp={n_epp_c}/{1048 - exp_e_ret_c}, E_spec={n_epp_s}/2626"
+        )
+    if n_corn != 55:
+        errors.append(f"Protected Corning count broken: Corning={n_corn}/55")
 
     cor_specs = spec_df[spec_df["source_spectrum_id"].astype(str).str.startswith("CORN2023_")]
     cor_b3 = cor_specs[cor_specs["quality_tier"] == "B3_UnverifiedPurity_2023CSV"]
@@ -183,19 +205,23 @@ def main():
     if V031_SNAP.exists():
         c31 = sqlite3.connect(f"file:{V031_SNAP}?mode=ro", uri=True)
         v031_fids = {r[0] for r in c31.execute("SELECT feature_id FROM features")}
+        v031_pap_fids = {r[0] for r in c31.execute("SELECT feature_id FROM features WHERE in_original_paper=1")}
         v031_exog_cmps = {r[0] for r in c31.execute("SELECT compound_id FROM compounds WHERE recommended_action='EXCLUDE_CONFIRMED_EXOGENOUS'")}
         c31.close()
         removed_fids = v031_fids - set(feat_df["feature_id"])
         added_fids = set(feat_df["feature_id"]) - v031_fids
-        if removed_fids != retired_fids or added_fids:
-            errors.append(f"v0.3.1 feature delta mismatch: removed={len(removed_fids)}, added={len(added_fids)}")
+        if removed_fids != (retired_fids | ion_ret_fids) or added_fids:
+            errors.append(f"v0.3.1 feature delta mismatch: removed={len(removed_fids)} vs expected {len(retired_fids | ion_ret_fids)}, added={len(added_fids)}")
+        exp_pap = len(v031_pap_fids - ion_ret_fids)
+        if n_pap != exp_pap:
+            errors.append(f"Protected paper feature count broken: in_original_paper={n_pap}/{exp_pap}")
 
     v020_exog_cmps = set()
     if V020_SNAP.exists():
         c02 = sqlite3.connect(f"file:{V020_SNAP}?mode=ro", uri=True)
         v020_exog_cmps = {r[0] for r in c02.execute("SELECT compound_id FROM compounds WHERE recommended_action='EXCLUDE_CONFIRMED_EXOGENOUS'")}
         c02.close()
-    print(f"  [ID_STABILITY] LCAT_E_*={n_epp_f}/1572 feat, {n_epp_c}/1048 cmp, {n_epp_s}/2626 spec | paper={n_pap}/309, Corning={n_corn}/55 (15 B3, 0 Core)")
+    print(f"  [ID_STABILITY] LCAT_E_*={n_epp_f}/{1572 - exp_e_ret_f} feat, {n_epp_c}/{1048 - exp_e_ret_c} cmp, {n_epp_s}/2626 spec | paper={n_pap}, Corning={n_corn}/55 (15 B3, 0 Core)")
 
     # 3. v0.3.2 Tail Consolidation Verification (23 retired, manifest, Irgafos 168 single hit, 0099 protected)
     leaked_ret_f = retired_fids & set(feat_df["feature_id"])
@@ -256,15 +282,75 @@ def main():
             except Exception as exc:
                 errors.append(f"Sibling adduct error on {sib_fid}: {exc}")
 
-    # Policy A2 guard vs v0.3.1 & v0.2.0
+    # Policy A2 guard vs v0.3.1 & v0.2.0 (allowlisting EXOG compounds retired by RT-free ion merge)
     cur_exog_cmps = set(comp_df.loc[comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS", "compound_id"])
-    if v031_exog_cmps and cur_exog_cmps != v031_exog_cmps:
-        errors.append(f"POLICY A2 VIOLATION: EXOG compound set changed vs v0.3.1 (added={cur_exog_cmps - v031_exog_cmps}, removed={v031_exog_cmps - cur_exog_cmps})")
+    exp_exog_cmps = v031_exog_cmps - ion_ret_cids
+    if v031_exog_cmps and cur_exog_cmps != exp_exog_cmps:
+        errors.append(f"POLICY A2 VIOLATION: EXOG compound set changed vs v0.3.1 (added={cur_exog_cmps - exp_exog_cmps}, removed={exp_exog_cmps - cur_exog_cmps})")
     new_exog_vs_v020 = comp_df[(comp_df["recommended_action"] == "EXCLUDE_CONFIRMED_EXOGENOUS") & (~comp_df["compound_id"].isin(v020_exog_cmps))]
     bad_a2 = new_exog_vs_v020[~new_exog_vs_v020["schymanski_level"].isin(["Level_1", "Level_2a"])]
     if len(bad_a2) > 0:
         errors.append(f"POLICY A2 VIOLATION vs v0.2.0: {len(bad_a2)} non-L1/L2a EXOG compounds")
     print(f"  [PROPAGATION]  23 direct Level_2b (+1 co-eluting sibling LCAT_MC_POS_1512) verified, Policy A2 violations=0")
+
+    # 4B. Dual-Polarity Curated Merge (TP2 0112->0144, TP1 0032/0037->0141) & Metilox rep_mz Verification
+    if not DUAL_POL_MANIFEST.exists():
+        errors.append(f"Missing dual-polarity merge manifest: {DUAL_POL_MANIFEST}")
+    else:
+        dpm = pd.read_csv(DUAL_POL_MANIFEST)
+        if len(dpm) != len(dual_pol_reparented_fids):
+            errors.append(f"Dual-polarity manifest row mismatch: {len(dpm)} != {len(dual_pol_reparented_fids)}")
+        if INTERNAL.search(DUAL_POL_MANIFEST.read_text(encoding="utf-8")):
+            errors.append("INTERNAL regex leak in dual-polarity merge manifest!")
+
+    leaked_dp_cids = dual_pol_ret_cids & (set(comp_df["compound_id"]) | set(feat_df["compound_id"]) | set(prim_df["compound_id"]) | set(cand_df["compound_id"]))
+    if leaked_dp_cids:
+        errors.append(f"Retired dual-polarity legacy compound IDs still present: {sorted(leaked_dp_cids)}")
+    missing_dp_fids = dual_pol_reparented_fids - set(feat_df["feature_id"])
+    if missing_dp_fids:
+        errors.append(f"Re-parented Pos feature IDs missing: {sorted(missing_dp_fids)}")
+
+    for spec in DUAL_POLARITY_MERGE_SPECS:
+        scid = spec["surviving_compound_id"]
+        cr = cmap[scid]
+        if cr["formula"] != spec["expected_formula"] or cr["schymanski_level"] != "Level_2b" or cr["recommended_action"] != "EXCLUDE_UNANNOTATED_LEACHABLE":
+            errors.append(f"Dual-polarity target {scid} metadata mismatch: {cr['formula']}/{cr['schymanski_level']}/{cr['recommended_action']}")
+        if cr["polarities"] != "Neg;Pos":
+            errors.append(f"Dual-polarity target {scid} expected polarities='Neg;Pos', got {cr['polarities']!r}")
+        for fid, exp_add in spec["feature_adducts"].items():
+            fr = fmap[fid]
+            if fr["compound_id"] != scid or fr["adduct"] != exp_add or fr["schymanski_level"] != "Level_2b" or fr["recommended_action"] != "EXCLUDE_UNANNOTATED_LEACHABLE":
+                errors.append(f"Dual-polarity feature mismatch on {fid}: cmp={fr['compound_id']}, add={fr['adduct']}, schy={fr['schymanski_level']}, act={fr['recommended_action']}")
+            try:
+                verify_curated_adduct_ppm(spec["expected_formula"], exp_add, float(fr["canonical_mz"]), max_ppm=3.0)
+            except Exception as exc:
+                errors.append(f"Dual-polarity adduct ppm error on {fid}: {exc}")
+
+    # Explicit target assertions for TP2 (0144), TP1 (0141), and Metilox (0042)
+    c144, c141, c042 = cmap["LCAT_E_CMP_0144"], cmap["LCAT_E_CMP_0141"], cmap["LCAT_E_CMP_0042"]
+    if int(c144["n_ion_features"]) != 8 or c144["containers_list"] != "Eppendorf" or abs(float(c144["rep_mz"]) - 655.42346) > 1e-4:
+        errors.append(f"TP2 LCAT_E_CMP_0144 invariant mismatch: n_ion={c144['n_ion_features']}, cont={c144['containers_list']}, rep_mz={c144['rep_mz']}")
+    if (
+        int(c141["n_ion_features"]) != 9
+        or c141["containers_list"] != "Eppendorf;Fisher;Axygen"
+        or int(c141["n_containers"]) != 3
+        or int(c141["is_cross_container"]) != 1
+        or abs(float(c141["rep_mz"]) - 915.60164) > 1e-4
+    ):
+        errors.append(
+            f"TP1 LCAT_E_CMP_0141 invariant mismatch: n_ion={c141['n_ion_features']}, cont={c141['containers_list']}, "
+            f"n_cont={c141['n_containers']}, xc={c141['is_cross_container']}, rep_mz={c141['rep_mz']}"
+        )
+    for cid_ov, pfid_ov in CURATED_REP_MZ_OVERRIDES.items():
+        exp_mz = float(fmap[pfid_ov]["canonical_mz"])
+        if abs(float(cmap[cid_ov]["rep_mz"]) - exp_mz) > 1e-4:
+            errors.append(f"rep_mz override mismatch on {cid_ov}: got {cmap[cid_ov]['rep_mz']}, expected {exp_mz}")
+    if abs(float(c042["rep_mz"]) - 310.23738) > 1e-4:
+        errors.append(f"Metilox LCAT_E_CMP_0042 rep_mz={c042['rep_mz']} != 310.23738")
+    print(
+        f"  [DUAL_POL]     0112->0144 (8 feat, Neg;Pos), 0032/0037->0141 (9 feat, Neg;Pos, 3 containers), "
+        f"Metilox 0042 rep_mz={float(c042['rep_mz']):.5f} verified (<3 ppm, Policy A2=OK)"
+    )
 
     # 5. v0.3.2 Tier A + Tier B False Conflict Cleanup Verification
     cleared_fids = sorted(set(TIER_A_CLEAR_SPECS) | set(TIER_B_CLEAR_SPECS))
@@ -327,10 +413,20 @@ def main():
             bad_fce_ms2 += 1
     if bad_role or len(prim_df) + len(cand_df) != len(feat_df) or bad_sub or bad_fce or bad_fce_ms2:
         errors.append(f"Parity errors: role={bad_role}, sub={bad_sub}, fce={bad_fce}, fce_ms2={bad_fce_ms2}")
+    epp_fc_nonnull = int(fce_df.loc[fce_df["container"] == "Eppendorf", "blank_fc"].notna().sum())
+    if epp_fc_nonnull != 1562:
+        errors.append(f"Eppendorf same-day blank_fc backfill count drifted: {epp_fc_nonnull} != 1562")
 
     empty_strict = comp_df[(comp_df["schymanski_level"].isin(["Level_1", "Level_2a", "Level_2b", "Level_4"])) & (comp_df["formula"].fillna("").astype(str).str.strip() == "")]
     cmp_schy_map = dict(zip(comp_df["compound_id"], comp_df["schymanski_level"]))
-    f_schy_mm = sum(1 for cid_f, sf in zip(feat_df["compound_id"], feat_df["schymanski_level"]) if cmp_schy_map[cid_f] != sf)
+    # Enforce ebec471 ion-level Grade D cap: Grade D on Level_1/Level_2a compounds MUST be capped at Level_2b; all others match compound
+    bad_grade_d_cap = int(((feat_df["quality_grade"] == "D") & (feat_df["schymanski_level"].isin(["Level_1", "Level_2a"]))).sum())
+    f_schy_mm = sum(
+        1 for cid_f, qg_f, sf in zip(feat_df["compound_id"], feat_df["quality_grade"], feat_df["schymanski_level"])
+        if sf != ("Level_2b" if (qg_f == "D" and cmp_schy_map[cid_f] in ("Level_1", "Level_2a")) else cmp_schy_map[cid_f])
+    )
+    if bad_grade_d_cap:
+        errors.append(f"Grade D Level_2b cap violated on {bad_grade_d_cap} features!")
     n_spingo = int(comp_df["sirius_canopus_class"].fillna("").str.contains("Spingolipids").sum()) + int(comp_df["chemical_class"].fillna("").str.contains("Spingolipids").sum())
     bad_prim_rep = int(spec_df[spec_df["is_primary_representative"].astype(bool)]["ms2_conflict_flag"].sum())
     hsub = comp_df[comp_df["homologue_series_id"].fillna("").astype(str).str.strip() != ""]

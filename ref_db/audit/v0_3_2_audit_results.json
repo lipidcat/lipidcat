@@ -4,9 +4,9 @@
   "sqlite_size_mb": 30.14,
   "n_issues": 0,
   "issues": [],
-  "elapsed_sec": 33.13,
+  "elapsed_sec": 34.6,
   "table_counts": {
-    "compounds": 10794,
+    "compounds": 10791,
     "features": 11926,
     "spectra": 11092,
     "quarantine_artifacts": 16,
@@ -22,13 +22,13 @@
     "D": 5397
   },
   "quality_grades_compounds": {
-    "A": 1297,
+    "A": 1295,
     "B": 2939,
-    "C": 1796,
+    "C": 1795,
     "D": 4762
   },
   "schymanski_compounds": {
-    "Level_5": 8747,
+    "Level_5": 8744,
     "Level_3": 1376,
     "Level_4": 358,
     "Level_2b": 202,
@@ -37,19 +37,19 @@
     "Unannotated_Paper_Discrepancy": 2
   },
   "schymanski_features": {
-    "Level_5": 9299,
+    "Level_5": 9290,
     "Level_3": 1619,
     "Level_4": 435,
-    "Level_2b": 358,
+    "Level_2b": 367,
     "Level_2a": 200,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
   },
   "schymanski_primary_ms2": {
-    "Level_5": 4340,
+    "Level_5": 4333,
     "Level_3": 1356,
     "Level_4": 390,
-    "Level_2b": 228,
+    "Level_2b": 235,
     "Level_2a": 200,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
@@ -58,8 +58,8 @@
     "Level_3": 351,
     "Level_4": 157,
     "Level_2a": 85,
-    "Level_2b": 62,
-    "Level_5": 48,
+    "Level_2b": 64,
+    "Level_5": 46,
     "Level_1": 6
   },
   "elution_profile_features": {
@@ -74,7 +74,7 @@
   "compounds_with_smiles": 108,
   "compounds_with_formula": 1972,
   "recommended_action_compounds": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10606,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10603,
     "WARN_QUANT_INTERFERENCE": 78,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 70,
     "EXCLUDE_SOLVENT_BACKGROUND": 40
@@ -98,8 +98,8 @@
   },
   "library_role_compounds": {
     "CANDIDATE_MS1_POOL": 4762,
-    "PRIMARY_MS2_CORE": 4236,
-    "PRIMARY_MS2_EXTENDED": 1796
+    "PRIMARY_MS2_CORE": 4234,
+    "PRIMARY_MS2_EXTENDED": 1795
   },
   "candidate_substatus": {
     "MS1_Only": 5276,
@@ -130,15 +130,15 @@
         "EXCLUDE_SOLVENT_BACKGROUND": 31
       },
       "schymanski_primary_ms2": {
-        "Level_5": 222,
+        "Level_5": 215,
         "Level_2a": 144,
         "Level_3": 139,
-        "Level_2b": 84,
+        "Level_2b": 91,
         "Level_4": 79,
         "Level_1": 4,
         "Unannotated_Paper_Discrepancy": 2
       },
-      "primary_ms2_L1_4": 450
+      "primary_ms2_L1_4": 457
     },
     "Fisher": {
       "features_total": 8594,
@@ -158,14 +158,14 @@
         "EXCLUDE_SOLVENT_BACKGROUND": 22
       },
       "schymanski_primary_ms2": {
-        "Level_5": 3336,
+        "Level_5": 3335,
         "Level_3": 1181,
         "Level_4": 297,
-        "Level_2b": 134,
+        "Level_2b": 135,
         "Level_2a": 109,
         "Level_1": 9
       },
-      "primary_ms2_L1_4": 1730
+      "primary_ms2_L1_4": 1731
     },
     "Axygen": {
       "features_total": 3270,
@@ -185,14 +185,14 @@
         "EXCLUDE_SOLVENT_BACKGROUND": 21
       },
       "schymanski_primary_ms2": {
-        "Level_5": 838,
+        "Level_5": 836,
         "Level_3": 422,
         "Level_4": 182,
-        "Level_2b": 77,
+        "Level_2b": 79,
         "Level_2a": 60,
         "Level_1": 6
       },
-      "primary_ms2_L1_4": 747
+      "primary_ms2_L1_4": 749
     },
     "Corning": {
       "features_total": 55,
@@ -239,7 +239,12 @@
     "rt_free_same_ion_merged_groups": 21,
     "rt_free_same_ion_retired_features": 28,
     "rt_free_same_ion_retired_compounds": 23,
-    "rt_free_same_ion_moved_spectra": 58
+    "rt_free_same_ion_moved_spectra": 58,
+    "dual_polarity_merged_groups": 2,
+    "dual_polarity_retired_compounds": 3,
+    "dual_polarity_reparented_features": 9,
+    "dual_polarity_max_ppm": 1.98,
+    "metilox_rep_mz": 310.23738
   },
   "level1_authentic_standards_by_series": {
     "STD_PPG_DIOL": 229,

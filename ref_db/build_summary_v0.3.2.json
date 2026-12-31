@@ -2,7 +2,7 @@
   "version": "v0.3.2",
   "baseline_version": "v0.3.1",
   "counts": {
-    "compounds": 10794,
+    "compounds": 10791,
     "features": 11926,
     "features_pos": 11625,
     "features_neg": 301,
@@ -14,7 +14,7 @@
     "level1_authentic_standards": 414
   },
   "schymanski_compounds": {
-    "Level_5": 8747,
+    "Level_5": 8744,
     "Level_3": 1376,
     "Level_4": 358,
     "Level_2b": 202,
@@ -23,19 +23,19 @@
     "Unannotated_Paper_Discrepancy": 2
   },
   "schymanski_features": {
-    "Level_5": 9299,
+    "Level_5": 9290,
     "Level_3": 1619,
     "Level_4": 435,
-    "Level_2b": 358,
+    "Level_2b": 367,
     "Level_2a": 200,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
   },
   "schymanski_primary_ms2": {
-    "Level_5": 4340,
+    "Level_5": 4333,
     "Level_3": 1356,
     "Level_4": 390,
-    "Level_2b": 228,
+    "Level_2b": 235,
     "Level_2a": 200,
     "Level_1": 13,
     "Unannotated_Paper_Discrepancy": 2
@@ -47,13 +47,13 @@
     "D": 5397
   },
   "quality_grades_compounds": {
-    "A": 1297,
+    "A": 1295,
     "B": 2939,
-    "C": 1796,
+    "C": 1795,
     "D": 4762
   },
   "actions_compounds": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10606,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10603,
     "WARN_QUANT_INTERFERENCE": 78,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 70,
     "EXCLUDE_SOLVENT_BACKGROUND": 40
@@ -752,7 +752,213 @@
           ]
         }
       ]
-    }
+    },
+    "dual_polarity_merge": {
+      "merged_groups_count": 2,
+      "retired_compounds_count": 3,
+      "reparented_features_count": 9,
+      "retired_compound_ids": [
+        "LCAT_E_CMP_0032",
+        "LCAT_E_CMP_0037",
+        "LCAT_E_CMP_0112"
+      ],
+      "surviving_compound_ids": [
+        "LCAT_E_CMP_0141",
+        "LCAT_E_CMP_0144"
+      ],
+      "reparented_feature_ids": [
+        "LCAT_E_POS_0064",
+        "LCAT_E_POS_0065",
+        "LCAT_E_POS_0072",
+        "LCAT_E_POS_0170",
+        "LCAT_E_POS_0285",
+        "LCAT_E_POS_0341",
+        "LCAT_E_POS_0345",
+        "LCAT_E_POS_0801",
+        "LCAT_E_POS_0921"
+      ],
+      "manifest_rows": [
+        {
+          "feature_id": "LCAT_E_POS_0064",
+          "retired_compound_id": "LCAT_E_CMP_0032",
+          "surviving_compound_id": "LCAT_E_CMP_0141",
+          "structural_name": "Irganox 1010 TP1 [Pentaerythritol tris(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C56H84O10",
+          "polarity": "Pos",
+          "canonical_mz": 934.64079,
+          "old_adduct": "[M+NH4]+",
+          "new_adduct": "[M+NH4]+",
+          "ppm_vs_theory": 0.55,
+          "quality_grade": "A",
+          "n_spectra_AHigh": 5,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "P0041",
+          "containers_list": "Eppendorf;Fisher;Axygen",
+          "merge_reason": "dual_polarity_coelution_4adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0065",
+          "retired_compound_id": "LCAT_E_CMP_0032",
+          "surviving_compound_id": "LCAT_E_CMP_0141",
+          "structural_name": "Irganox 1010 TP1 [Pentaerythritol tris(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C56H84O10",
+          "polarity": "Pos",
+          "canonical_mz": 955.56976,
+          "old_adduct": "[M+K]+",
+          "new_adduct": "[M+K]+",
+          "ppm_vs_theory": 0.16,
+          "quality_grade": "B",
+          "n_spectra_AHigh": 2,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "P0041",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_4adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0345",
+          "retired_compound_id": "LCAT_E_CMP_0032",
+          "surviving_compound_id": "LCAT_E_CMP_0141",
+          "structural_name": "Irganox 1010 TP1 [Pentaerythritol tris(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C56H84O10",
+          "polarity": "Pos",
+          "canonical_mz": 975.66681,
+          "old_adduct": "[M+H]+",
+          "new_adduct": "[M+ACN+NH4]+",
+          "ppm_vs_theory": -0.01,
+          "quality_grade": "B",
+          "n_spectra_AHigh": 1,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_4adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0072",
+          "retired_compound_id": "LCAT_E_CMP_0037",
+          "surviving_compound_id": "LCAT_E_CMP_0141",
+          "structural_name": "Irganox 1010 TP1 [Pentaerythritol tris(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C56H84O10",
+          "polarity": "Pos",
+          "canonical_mz": 939.59555,
+          "old_adduct": "[M+H]+",
+          "new_adduct": "[M+Na]+",
+          "ppm_vs_theory": -0.13,
+          "quality_grade": "C",
+          "n_spectra_AHigh": 0,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "P0047",
+          "containers_list": "Eppendorf;Axygen",
+          "merge_reason": "dual_polarity_coelution_4adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0170",
+          "retired_compound_id": "LCAT_E_CMP_0112",
+          "surviving_compound_id": "LCAT_E_CMP_0144",
+          "structural_name": "Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C39H60O8",
+          "polarity": "Pos",
+          "canonical_mz": 674.46385,
+          "old_adduct": "[M+H]+",
+          "new_adduct": "[M+NH4]+",
+          "ppm_vs_theory": 1.79,
+          "quality_grade": "A",
+          "n_spectra_AHigh": 6,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "P0124",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_5adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0285",
+          "retired_compound_id": "LCAT_E_CMP_0112",
+          "surviving_compound_id": "LCAT_E_CMP_0144",
+          "structural_name": "Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C39H60O8",
+          "polarity": "Pos",
+          "canonical_mz": 679.41912,
+          "old_adduct": "[M+?]+",
+          "new_adduct": "[M+Na]+",
+          "ppm_vs_theory": 1.59,
+          "quality_grade": "C",
+          "n_spectra_AHigh": 0,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_5adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0341",
+          "retired_compound_id": "LCAT_E_CMP_0112",
+          "surviving_compound_id": "LCAT_E_CMP_0144",
+          "structural_name": "Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C39H60O8",
+          "polarity": "Pos",
+          "canonical_mz": 695.39295,
+          "old_adduct": "[M+?]+",
+          "new_adduct": "[M+K]+",
+          "ppm_vs_theory": 1.4,
+          "quality_grade": "A",
+          "n_spectra_AHigh": 2,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_5adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0801",
+          "retired_compound_id": "LCAT_E_CMP_0112",
+          "surviving_compound_id": "LCAT_E_CMP_0144",
+          "structural_name": "Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C39H60O8",
+          "polarity": "Pos",
+          "canonical_mz": 715.48966,
+          "old_adduct": "[M+?]+",
+          "new_adduct": "[M+ACN+NH4]+",
+          "ppm_vs_theory": 0.65,
+          "quality_grade": "D",
+          "n_spectra_AHigh": 0,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_5adduct_pos_ms2_gnps2"
+        },
+        {
+          "feature_id": "LCAT_E_POS_0921",
+          "retired_compound_id": "LCAT_E_CMP_0112",
+          "surviving_compound_id": "LCAT_E_CMP_0144",
+          "structural_name": "Irganox 1010 TP2 [Pentaerythritol bis(3,5-di-tert-butyl-4-hydroxyhydrocinnamate)]",
+          "formula": "C39H60O8",
+          "polarity": "Pos",
+          "canonical_mz": 657.4374,
+          "old_adduct": "[M+?]+",
+          "new_adduct": "[M+H]+",
+          "ppm_vs_theory": 1.98,
+          "quality_grade": "D",
+          "n_spectra_AHigh": 0,
+          "old_schymanski_level": "Level_5",
+          "new_schymanski_level": "Level_2b",
+          "paper_id": "",
+          "containers_list": "Eppendorf",
+          "merge_reason": "dual_polarity_coelution_5adduct_pos_ms2_gnps2"
+        }
+      ]
+    },
+    "rep_mz_overrides": [
+      {
+        "compound_id": "LCAT_E_CMP_0042",
+        "primary_feature_id": "LCAT_E_POS_0079",
+        "old_rep_mz": 253.21623,
+        "new_rep_mz": 310.23738
+      }
+    ]
   },
   "library_exports": {
     "Pos_Core_AHigh": 7027,
@@ -763,5 +969,5 @@
     "Level1_Authentic_Standards": 414
   },
   "removed_v031_artifacts": [],
-  "elapsed_sec": 7.8
+  "elapsed_sec": 12.79
 }
