@@ -4,7 +4,7 @@ import { Formula, Name } from '../components/FeatureParts';
 import { SpectrumPlot } from '../components/SpectrumPlot';
 import {
   Alert, Button, CancelButton, cx, DropZone, Empty, Field, FileBadge, Help, IconButton, PageHeader, ProgressBar, SaveButton, Segmented, Select, StepButton,
-  TextInput, useFieldId,
+  TextInput, Tip, useFieldId,
 } from '../components/ui';
 import { ResultTabs, VerdictPanel } from '../components/Verdict';
 import { call, CancelledError, type Progress } from '../engine/client';
@@ -238,7 +238,7 @@ export function SpectrumPage() {
               <Field label="Library">
                 <Select value={form.scope} onChange={(scope) => set({ scope })} options={[{ value: 'extended', label: 'All spectra' }, { value: 'core', label: CORE }]} />
               </Field>
-              <Field label="Precursor tolerance" error={problems.ppm}>
+              <Field label="Precursor tolerance" help="Default ± 10 ppm. Older or uncalibrated Q-TOF runs may need ± 20–25 ppm." error={problems.ppm}>
                 <TextInput inputMode="decimal" unit="ppm" value={form.ppm} invalid={!!problems.ppm} onChange={(e) => set({ ppm: e.target.value })} />
               </Field>
               <Field label="Fragment tolerance" error={problems.tol}>
@@ -386,7 +386,20 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
     },
     { key: 'cos', label: 'Cosine', num: true, cell: (h) => <strong className={cx(h.cosine < WEAK && 'muted')}>{cosineText(h.cosine)}</strong> },
     { key: 'ent', label: 'Entropy', num: true, drop: 1, cell: (h) => h.entropy.toFixed(2) },
-    { key: 'match', label: 'Matched peaks', num: true, drop: 1, cell: (h) => h.matched },
+    {
+      key: 'match',
+      label: 'Matched peaks',
+      num: true,
+      drop: 1,
+      cell: (h) =>
+        h.matched >= 1 && h.matched <= 2 && h.cosine >= WEAK ? (
+          <Tip text={`Matched on only ${plural(h.matched, 'fragment peak')}. Inspect the mirror plot before removing.`}>
+            <span className="caution">{h.matched}</span>
+          </Tip>
+        ) : (
+          h.matched
+        ),
+    },
     { key: 'ppm', label: 'Δ ppm', num: true, cell: (h) => signed(h.ppm, 1) },
     { key: 'adduct', label: 'Adduct', drop: 2, cell: (h) => hitAdduct(db, h) },
     { key: 'formula', label: 'Formula', drop: 1, cell: (h) => <Formula>{hitFormula(db, h)}</Formula> },
@@ -429,6 +442,11 @@ function Single({ query, result, options }: { query: QuerySpectrum; result: Quer
               <span className="num scores">
                 Entropy <strong>{hit.entropy.toFixed(2)}</strong>
               </span>
+              {hit.matched >= 1 && hit.matched <= 2 && hit.cosine >= WEAK && (
+                <Tip focusable text={`Matched on only ${plural(hit.matched, 'fragment peak')}. Inspect the mirror plot before removing.`}>
+                  <span className="low-peaks">{plural(hit.matched, 'peak')}</span>
+                </Tip>
+              )}
               {hit.kind === 'db' && <Button onClick={() => openFeature(db, hit.feat, { feats: dbFeats, at: dbHits.indexOf(hit) })}>View entry</Button>}
             </div>
             <SpectrumPlot
@@ -499,7 +517,25 @@ function Batch({ out }: { out: Results }) {
   if (tab !== 'keep') {
     columns.push(
       { key: 'hit', label: 'Match', width: '36%', value: (i) => hitName(db, best(i)), cell: (i) => <span className="name"><Name>{hitName(db, best(i))}</Name></span> },
-      { key: 'cos', label: 'Cosine', num: true, value: (i) => best(i).cosine, cell: (i) => cosineText(best(i).cosine) },
+      {
+        key: 'cos',
+        label: 'Cosine',
+        num: true,
+        value: (i) => best(i).cosine,
+        cell: (i) => {
+          const h = best(i);
+          return (
+            <>
+              {cosineText(h.cosine)}
+              {h.matched >= 1 && h.matched <= 2 && (
+                <Tip text={`Matched on only ${plural(h.matched, 'fragment peak')}. Inspect before removing.`}>
+                  <span className="low-peaks">{h.matched}p</span>
+                </Tip>
+              )}
+            </>
+          );
+        },
+      },
       {
         key: 'open',
         label: <span className="sr-only">Entry</span>,

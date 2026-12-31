@@ -198,9 +198,13 @@ describe('example table', () => {
       }
       if (verdict === 'remove') {
         expect(r.evidence[i]).toBe(EVIDENCE.msms);
+        expect(r.matched[i]).toBeGreaterThan(0);
         expect(db.feat.action[r.feat[i]]).not.toBe(ACTION.lipid);
       }
-      if (r.evidence[i] !== EVIDENCE.msms) expect(verdict).not.toBe('remove');
+      if (r.evidence[i] !== EVIDENCE.msms) {
+        expect(verdict).not.toBe('remove');
+        if (Number.isNaN(r.cosine[i])) expect(r.matched[i]).toBe(0);
+      }
     }
     expect(added).toBe(100);
     expect(caught).toBe(added);

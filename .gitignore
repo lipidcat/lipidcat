@@ -4,6 +4,7 @@ processed_data/
 literature/
 admin/
 target_lists/
+case_study/*/data/
 pipeline/build_db/public_run_codes.tsv
 
 # Python caches & temporary/backup artifacts

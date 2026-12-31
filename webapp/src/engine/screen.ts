@@ -24,6 +24,7 @@ interface Candidate {
   feat: number;
   ppm: number;
   cos: number;
+  matched: number;
   evidence: number;
   /** a lipid look-alike recorded for a container that the user did not choose */
   other: boolean;
@@ -105,6 +106,7 @@ export async function screen(
     mz: cols.mz,
     ppm: new Float32Array(n).fill(NaN),
     cosine: new Float32Array(n).fill(NaN),
+    matched: new Uint16Array(n),
     candidates: new Uint16Array(n),
     label: cols.label,
     name: cols.name,
@@ -142,6 +144,7 @@ export async function screen(
     r.evidence[i] = best.evidence;
     r.ppm[i] = best.ppm;
     r.cosine[i] = best.cos;
+    r.matched[i] = best.matched;
     const named = isNamed(cols.name[i]);
     let [verdict, reason, pick] = decide(lib, cands, named);
     // a natural lipid stays one, whatever container was used
@@ -153,6 +156,7 @@ export async function screen(
       r.evidence[i] = pick.evidence;
       r.ppm[i] = pick.ppm;
       r.cosine[i] = pick.cos;
+      r.matched[i] = pick.matched;
     }
   }
   chanceRate(lib, r, o);
@@ -174,12 +178,23 @@ function candidates(lib: Library, mz: number, vecs: Vec[], o: ScreenOptions): Ca
     if (Math.abs(ppm) > o.ppm) continue;
     const spectra = vecs.length ? lib.spectraOf(f).filter((e) => lib.vector(e, 85)) : [];
     let cos = spectra.length ? 0 : NaN;
-    for (const e of spectra) for (const v of vecs) cos = Math.max(cos, cosine(v, lib.vector(e, 85)).score);
+    let matched = 0;
+    for (const e of spectra) {
+      const ref = lib.vector(e, 85);
+      for (const v of vecs) {
+        const res = cosine(v, ref);
+        if (res.score > cos || (res.score === cos && res.matched > matched)) {
+          cos = res.score;
+          matched = res.matched;
+        }
+      }
+    }
     const evidence = cos >= MATCH ? EVIDENCE.msms : EVIDENCE.mz;
     out.push({
       feat: f,
       ppm,
       cos,
+      matched,
       evidence,
       other,
       blind: vecs.length > 0 && !spectra.length,

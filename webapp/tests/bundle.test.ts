@@ -70,6 +70,21 @@ describe('data bundle equals the DB tables', () => {
     expect(bad).toBe(0);
   });
 
+  it('case-study curation fixes: PDMS/ethoxylate labels and 1-deoxyceramide mimic protection', () => {
+    const { feat, comp, vocab, strings } = db;
+    const check = (fid: string, formula: string, category: string, action: string) => {
+      const i = feat.id.indexOf(fid);
+      expect(i, fid).toBeGreaterThanOrEqual(0);
+      const c = feat.comp[i];
+      expect(strings[comp.formula[c]], fid).toBe(formula);
+      expect(vocab.categories[comp.cat[c]].label, fid).toBe(category);
+      expect(vocab.actions[feat.action[i]], fid).toBe(action);
+    };
+    check('LCAT_MC_POS_1077', 'C9H26O5Si5', 'Siloxane (PDMS)', 'EXCLUDE_UNANNOTATED_LEACHABLE');
+    check('LCAT_E_POS_0084', 'C40H82O12', 'Polyether / surfactant', 'EXCLUDE_UNANNOTATED_LEACHABLE');
+    check('LCAT_MC_POS_0788', 'C34H69NO2', 'Fatty amide / slip agent', 'WARN_QUANT_INTERFERENCE');
+  });
+
   it('compounds: names, formulas and structures match compounds.csv', () => {
     const rows = table('compounds');
     const ix = new Map(db.comp.id.map((id, i) => [id, i]));

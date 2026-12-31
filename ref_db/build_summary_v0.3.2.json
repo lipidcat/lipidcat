@@ -53,20 +53,20 @@
     "D": 4762
   },
   "actions_compounds": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10603,
-    "WARN_QUANT_INTERFERENCE": 78,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10602,
+    "WARN_QUANT_INTERFERENCE": 79,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 70,
     "EXCLUDE_SOLVENT_BACKGROUND": 40
   },
   "actions_features": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 11543,
-    "WARN_QUANT_INTERFERENCE": 195,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 11542,
+    "WARN_QUANT_INTERFERENCE": 196,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 139,
     "EXCLUDE_SOLVENT_BACKGROUND": 49
   },
   "actions_spectra": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10090,
-    "WARN_QUANT_INTERFERENCE": 561,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10088,
+    "WARN_QUANT_INTERFERENCE": 563,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 399,
     "EXCLUDE_SOLVENT_BACKGROUND": 42
   },
@@ -78,8 +78,8 @@
     "chromatographic_peak": 5511,
     "continuous_bleed": 1018
   },
-  "sirius_canopus_annotated_features": 657,
-  "sirius_canopus_annotated_primary_ms2": 657,
+  "sirius_canopus_annotated_features": 655,
+  "sirius_canopus_annotated_primary_ms2": 655,
   "spectra_tiers": {
     "A_High": 7644,
     "B5_SinglePlat_Gt1000Da": 1617,
@@ -969,5 +969,5 @@
     "Level1_Authentic_Standards": 414
   },
   "removed_v031_artifacts": [],
-  "elapsed_sec": 12.79
+  "elapsed_sec": 13.37
 }

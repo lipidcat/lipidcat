@@ -448,6 +448,8 @@ export interface ScreenResult {
   mz: Float64Array;
   ppm: Float32Array;
   cosine: Float32Array;
+  /** matched MS/MS fragment peaks for the best hit, 0 if none */
+  matched: Uint16Array;
   candidates: Uint16Array;
   label: string[];
   name: string[];

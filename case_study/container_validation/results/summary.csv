@@ -1,0 +1,7 @@
+study_id,repository,stated_container,instrument,ms2_pos,ms2_neg,confirmed_scans_ge85,unique_hits,remove_hits,flag_hits,pos_eppendorf_pct,pos_eppendorf_fold_vs_db,blank_or_control_validation,wrong_remove_bio_lipids,protected_flag_bio_lipids,linked_bio_lipids
+ST004229,Metabolomics Workbench,Corning PYREX glass + PTFE caps (plastic plate/tips upstream),Thermo Q Exactive HF-X,53618,7041,4453,233,216,17,54.4,6.2,Blank 8.80% vs Sample 6.26% (1.41x),0,5,1011
+MTBLS291,MetaboLights,4 mL glass vials (MTBE),Bruker maXis UHR-Q-TOF,1341,1609,0,0,0,0,,,+21.5 ppm drift; 0 PP leachables @ +-50 ppm,0,0,2
+ST002283,Metabolomics Workbench,Eppendorf LoBind + fresh Eppendorf PP,Thermo Orbitrap ID-X (AcquireX),23438,20016,340,78,71,7,72.7,8.3,AcquireX blank-excluded; 78 hits in Sample+QC,0,4,826
+MTBLS13880,MetaboLights,Eppendorf PP tubes (MeOH/MTBE/CHCl3),Thermo Q Exactive HF,15539,6939,851,192,177,15,38.7,4.4,AB 4.10% > Sample 3.98% > Solvent1 3.29% (56 AB-specific),0,3,387
+MSV000088283,MassIVE / GNPS,Safe-Lock Eppendorf -> glass vials,AB Sciex TripleTOF 6600 Q-TOF,15013,6137,254,179,148,31,64.6,7.3,"Blank/Sample>=0.5: Pos 3.8x, Neg 3.6x; Live Web App 100% parity",0,0,0
+MSV000084102,MassIVE / GNPS,Thermo vial caps (++++ / ++ / + vs no_cap),Thermo Q Exactive,8912,0,680,30,30,0,37.0,4.2,"no_cap 0 PDMS (2 mp>=3) -> ++++ 5 PDMS + 3 Triton (12, 6x)",0,0,0

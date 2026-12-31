@@ -4,7 +4,7 @@
   "sqlite_size_mb": 30.14,
   "n_issues": 0,
   "issues": [],
-  "elapsed_sec": 34.6,
+  "elapsed_sec": 34.9,
   "table_counts": {
     "compounds": 10791,
     "features": 11926,
@@ -70,24 +70,24 @@
     "chromatographic_peak": 5511,
     "continuous_bleed": 1018
   },
-  "sirius_canopus_annotated_features": 657,
+  "sirius_canopus_annotated_features": 655,
   "compounds_with_smiles": 108,
   "compounds_with_formula": 1972,
   "recommended_action_compounds": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10603,
-    "WARN_QUANT_INTERFERENCE": 78,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10602,
+    "WARN_QUANT_INTERFERENCE": 79,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 70,
     "EXCLUDE_SOLVENT_BACKGROUND": 40
   },
   "recommended_action_features": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 11543,
-    "WARN_QUANT_INTERFERENCE": 195,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 11542,
+    "WARN_QUANT_INTERFERENCE": 196,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 139,
     "EXCLUDE_SOLVENT_BACKGROUND": 49
   },
   "recommended_action_spectra": {
-    "EXCLUDE_UNANNOTATED_LEACHABLE": 10090,
-    "WARN_QUANT_INTERFERENCE": 561,
+    "EXCLUDE_UNANNOTATED_LEACHABLE": 10088,
+    "WARN_QUANT_INTERFERENCE": 563,
     "EXCLUDE_CONFIRMED_EXOGENOUS": 399,
     "EXCLUDE_SOLVENT_BACKGROUND": 42
   },
@@ -152,8 +152,8 @@
       "unique_to_container": 7325,
       "cross_container": 1269,
       "actions": {
-        "EXCLUDE_UNANNOTATED_LEACHABLE": 8412,
-        "WARN_QUANT_INTERFERENCE": 96,
+        "EXCLUDE_UNANNOTATED_LEACHABLE": 8411,
+        "WARN_QUANT_INTERFERENCE": 97,
         "EXCLUDE_CONFIRMED_EXOGENOUS": 64,
         "EXCLUDE_SOLVENT_BACKGROUND": 22
       },

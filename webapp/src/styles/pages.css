@@ -649,6 +649,21 @@ html:has(dialog[open]) .app {
   color: var(--amber-ink);
 }
 
+.low-peaks {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--amber-ink);
+  background: var(--amber-bg);
+  border: 1px solid var(--amber-line);
+  vertical-align: middle;
+}
+
 .yes {
   color: var(--accent);
 }

@@ -1,0 +1,156 @@
+{
+  "dataset": {
+    "study_id": "MTBLS291",
+    "repository": "MetaboLights",
+    "title": "LipidFrag C. elegans Lipidome (Helmholtz Zentrum M\u00fcnchen, PLOS ONE 2017)",
+    "doi": "10.1371/journal.pone.0172311",
+    "stated_container": "4 mL Glass Vials (MTBE upper-phase extraction)",
+    "container_class": "Glass (4 mL Glass Vials)",
+    "extraction": "MTBE biphasic extraction into 4 mL glass vials",
+    "instrument": "Bruker maXis UHR-Q-TOF (Waters Cortecs C18 AutoMS/MS)",
+    "matrix": "C. elegans Total Lipid Extract"
+  },
+  "engine_version": "v0.3.2",
+  "parameters": {
+    "ppm": 10.0,
+    "tol_da": 0.02,
+    "primary_min_mz": 85,
+    "sensitivity_min_mz": 50,
+    "match_cosine": 0.7,
+    "weak_cosine": 0.5,
+    "scope": "extended",
+    "include_std": true
+  },
+  "runtime_sec": 0.07,
+  "spectra_summary": {
+    "total_ms2_spectra": 2950,
+    "pos_spectra": 1341,
+    "neg_spectra": 1609,
+    "unknown_pol_spectra": 0,
+    "usable_spectra_min85": 2702,
+    "usable_spectra_min50": 2702,
+    "sample_groups": {
+      "sample": 2950
+    }
+  },
+  "scan_level_hits": {
+    "min85_cos070": {
+      "keep": 2950
+    },
+    "min85_cos070_mp3": {
+      "keep": 2950
+    },
+    "min50_cos070": {
+      "keep": 2950
+    },
+    "min50_cos070_mp3": {
+      "keep": 2950
+    },
+    "confirmed_total_min85": 0,
+    "confirmed_rate_pct_of_usable85": 0.0,
+    "actions_min85": {},
+    "categories_min85": {},
+    "container_buckets_min85": {},
+    "container_marginal_min85": {}
+  },
+  "unique_feature_hits": {
+    "total_unique_confirmed_min85": 0,
+    "total_unique_confirmed_min85_mp3": 0,
+    "total_unique_confirmed_min50": 0,
+    "total_unique_confirmed_min50_mp3": 0,
+    "total_unique_weak_review_min85": 0,
+    "verdicts_min85": {},
+    "verdicts_min85_mp3": {},
+    "actions_min85": {},
+    "categories_min85": {},
+    "container_buckets_min85": {},
+    "container_buckets_min85_mp3": {},
+    "container_marginal_min85": {},
+    "low_peak_1_or_2_count": 0
+  },
+  "blank_vs_sample": null,
+  "forensic_top_annotated_and_multipeak": [],
+  "forensic_top_by_scan_frequency": [],
+  "forensic_low_peak_sample": [],
+  "all_unique_hits": [],
+  "file_parse_stats": [
+    {
+      "file": "Cel_Pos_01.mzML",
+      "format": "mzml",
+      "total_scans": 2209,
+      "ms1_scans": 760,
+      "ms2_scans": 1449,
+      "spectra_parsed": 674,
+      "ms2_empty": 775,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1449,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 674,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Cel_Pos_02.mzML",
+      "format": "mzml",
+      "total_scans": 2209,
+      "ms1_scans": 760,
+      "ms2_scans": 1449,
+      "spectra_parsed": 667,
+      "ms2_empty": 782,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1449,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 667,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Cel_Neg_01.mzML",
+      "format": "mzml",
+      "total_scans": 2173,
+      "ms1_scans": 763,
+      "ms2_scans": 1410,
+      "spectra_parsed": 794,
+      "ms2_empty": 616,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1410,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 0,
+      "neg": 794,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Cel_Neg_02.mzML",
+      "format": "mzml",
+      "total_scans": 2168,
+      "ms1_scans": 757,
+      "ms2_scans": 1411,
+      "spectra_parsed": 815,
+      "ms2_empty": 596,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1411,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 0,
+      "neg": 815,
+      "unknown_pol": 0
+    }
+  ],
+  "biolipid_safety_audit": {
+    "annotated_lipids_total": 117,
+    "annotated_lipids_linked_to_bio_ms2": 0,
+    "rt_scale_applied": 0.016666666666666666,
+    "rt_tol_min": 0.5,
+    "spectrum_search_verdicts_min85": {},
+    "table_screen_named_verdicts_min85": {},
+    "n_wrongly_marked_remove_in_spectrum_search": 0,
+    "n_protected_keep_and_flag": 0,
+    "n_weak_review": 0,
+    "removed_cases": [],
+    "flagged_cases": [],
+    "reviewed_cases_top10": []
+  }
+}

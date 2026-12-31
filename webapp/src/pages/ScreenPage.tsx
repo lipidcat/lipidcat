@@ -4,13 +4,13 @@ import { FeatureName } from '../components/FeatureParts';
 import { Icon } from '../components/Icon';
 import {
   Alert, Button, CancelButton, Checkbox, cx, DropZone, Empty, Field, FileBadge, Help, IconButton, PageHeader, ProgressBar, SaveButton,
-  Segmented, Select, Spinner, TextInput,
+  Segmented, Select, Spinner, TextInput, Tip,
 } from '../components/ui';
 import { ResultTabs } from '../components/Verdict';
 import { call, CancelledError, type Progress } from '../engine/client';
 import { counts, evidenceText } from '../engine/screen';
 import { parseNumber } from '../engine/table';
-import { VERDICTS, type ColumnMap, type Pol, type ScreenOptions, type ScreenResult, type TableInfo } from '../engine/types';
+import { EVIDENCE, VERDICTS, type ColumnMap, type Pol, type ScreenOptions, type ScreenResult, type TableInfo } from '../engine/types';
 import { useDb } from '../lib/db';
 import { exampleTable } from '../lib/example';
 import { openFeature } from '../lib/features';
@@ -249,7 +249,7 @@ function Setup({ table, config, msms, busy, error, set, change, onLink, onRemove
         <Field label="Polarity" group hint={table.pol === null && 'Not in the file'}>
           <Segmented block value={config.pol} onChange={(pol) => change({ pol })} options={[{ value: 0, label: 'Positive' }, { value: 1, label: 'Negative' }]} />
         </Field>
-        <Field label="m/z tolerance" error={problems.ppm}>
+        <Field label="m/z tolerance" help="Default ± 10 ppm. Older or uncalibrated Q-TOF runs may need ± 20–25 ppm." error={problems.ppm}>
           <TextInput inputMode="decimal" unit="ppm" value={config.ppm} invalid={!!problems.ppm} onChange={(e) => set({ ppm: e.target.value })} />
         </Field>
       </div>
@@ -395,7 +395,25 @@ function Results({ done }: { done: Done }) {
       { key: 'evidence', label: 'Evidence', drop: tab === 'review' ? 1 : undefined, value: (i) => r.evidence[i], cell: (i) => evidenceText(r, i) },
       { key: 'ppm', label: 'Δ ppm', num: true, drop: 1, value: (i) => r.ppm[i], cell: (i) => signed(r.ppm[i], 1) },
     );
-    if (r.withMs2) columns.push({ key: 'cosine', label: 'Cosine', num: true, drop: 1, value: (i) => r.cosine[i], cell: (i) => cosineText(r.cosine[i]) });
+    if (r.withMs2) {
+      columns.push({
+        key: 'cosine',
+        label: 'Cosine',
+        num: true,
+        drop: 1,
+        value: (i) => r.cosine[i],
+        cell: (i) => (
+          <>
+            {cosineText(r.cosine[i])}
+            {r.evidence[i] === EVIDENCE.msms && r.matched[i] >= 1 && r.matched[i] <= 2 && (
+              <Tip text={`Matched on only ${plural(r.matched[i], 'fragment peak')}. Inspect before removing.`}>
+                <span className="low-peaks">{r.matched[i]}p</span>
+              </Tip>
+            )}
+          </>
+        ),
+      });
+    }
     // in the other lists it would repeat the evidence
     if (tab === 'review') columns.push(reason);
   }

@@ -2424,6 +2424,57 @@ def main():
         )
 
     # ------------------------------------------------------------------
+    # STAGE 3.7: External Case-Study Audit Curation Fixes (3 Entries)
+    # ------------------------------------------------------------------
+    # 1) LCAT_MC_CMP_1074 / LCAT_MC_POS_1077: SIRIUS CANOPUS Carboline alkaloids mislabel -> PDMS siloxane ion
+    if "LCAT_MC_CMP_1074" in comp_records and "LCAT_MC_POS_1077" in feat_records:
+        c1074 = comp_records["LCAT_MC_CMP_1074"]
+        f1077 = feat_records["LCAT_MC_POS_1077"]
+        c1074["structural_name"] = "PDMS siloxane fragment ion ([D5-CH3]+ / siloxane oligomer)"
+        c1074["formula"] = "C9H26O5Si5"
+        c1074["chemical_class"] = "polymer_PDMS_linear_ISF"
+        c1074["sirius_canopus_class"] = ""
+        c1074["annotation_source"] = "Manual_Audit_CaseStudy_v032"
+        c1074["annotation_rationale"] = (
+            "Corrected from SIRIUS CANOPUS Carboline alkaloids mislabel (default formula alphabet excluded Si): "
+            "exact m/z 355.0702 (+0.8 ppm for C9H27O5Si5+), canonical PDMS fragments 285.01/91.06/73.05/268.98, "
+            "KMD_PDMS_POS_005(Me2SiO), confirmed in PTFE/silicone septum positive control."
+        )
+        f1077["sirius_canopus_class"] = ""
+        f1077["annotation_source"] = "Manual_Audit_CaseStudy_v032"
+        f1077["annotation_rationale"] = c1074["annotation_rationale"]
+
+    # 2) LCAT_E_CMP_0045 / LCAT_E_POS_0084: SIRIUS CANOPUS Cyclic peptides mislabel -> PPG-PEG ethoxylate surfactant
+    if "LCAT_E_CMP_0045" in comp_records and "LCAT_E_POS_0084" in feat_records:
+        c0045 = comp_records["LCAT_E_CMP_0045"]
+        f0084 = feat_records["LCAT_E_POS_0084"]
+        c0045["structural_name"] = "Fatty-alcohol PPG-PEG ethoxylate surfactant (C40H82O12)"
+        c0045["formula"] = "C40H82O12"
+        c0045["chemical_class"] = "surfactant_fatty_alcohol_ethoxylate"
+        c0045["sirius_canopus_class"] = ""
+        c0045["annotation_source"] = "Manual_Audit_CaseStudy_v032"
+        c0045["annotation_rationale"] = (
+            "Corrected from SIRIUS CANOPUS Cyclic peptides mislabel: exact m/z 772.6152 (+0.95 ppm for C40H82O12 "
+            "[M+NH4]+; [M+H]+ 755.588), canonical PEG/ethoxylate ladder 89.06/133.09/177.11 and 341.34/385.37 "
+            "(+44.026 Da), KMD_PEG_POS_072(C2H4O)."
+        )
+        f0084["sirius_canopus_class"] = ""
+        f0084["annotation_source"] = "Manual_Audit_CaseStudy_v032"
+        f0084["annotation_rationale"] = c0045["annotation_rationale"]
+
+    # 3) LCAT_MC_CMP_0785 / LCAT_MC_POS_0788: 1-deoxyceramide Cer(m18:0_16:0) C34H69NO2 isomerism -> WARN_QUANT_INTERFERENCE
+    if "LCAT_MC_CMP_0785" in comp_records and "LCAT_MC_POS_0788" in feat_records:
+        c0785 = comp_records["LCAT_MC_CMP_0785"]
+        c0785["is_endogenous_lipid_mimic"] = 1
+        c0785["recommended_action"] = "WARN_QUANT_INTERFERENCE"
+        c0785["endogenous_analogue_status"] = "CONFIRMED_ENDOGENOUS_MIMIC"
+        base_rat = clean_str(c0785.get("annotation_rationale", ""))
+        c0785["annotation_rationale"] = (
+            f"{base_rat} Promoted to WARN_QUANT_INTERFERENCE: genuine C34H69NO2 isomerism with endogenous "
+            "1-deoxyceramide Cer(m18:0_16:0) sharing diagnostic m/z 268.30/286.31 fragments."
+        ).strip()
+
+    # ------------------------------------------------------------------
     # STAGE 4: Reconcile Compounds, Enforce Hard Invariants & Export
     # ------------------------------------------------------------------
     feats_by_cid = defaultdict(list)

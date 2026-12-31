@@ -1,0 +1,28 @@
+## MTBLS13880 — B Cell PexRAP Ether Lipidomics (Vanderbilt / WashU, eLife 2026)
+- **Stated Container**: Eppendorf Tubes (MeOH/MTBE/CHCl3 1.3:1:1; supernatant dried under N2 in clean Eppendorf tube)
+- **Instrument / Polarity**: Thermo Q Exactive HF Orbitrap (Vanquish BEH C18) | Pos=15539, Neg=6939 (Total MS2=22478, Usable >=85 Da=22478)
+- **Confirmed MS/MS Hits (minMz=85, cos>=0.70, +-10 ppm)**: 851 scans (3.786%) -> **192 unique Lipid CAT entries** (Remove=177, Keep & flag=15; Weak Review=61)
+- **Sensitivity**: minMz=85 & matched>=3: **156** unique (550 scans); minMz=50: **220** unique (matched>=3: **199**)
+- **Container Provenance (unique minMz=85)**: {'Axygen-only': 24, 'Cross-container (>=2)': 62, 'Eppendorf-only': 33, 'Fisherbrand-only': 69, 'Corning-only': 4}
+- **Container Provenance (unique minMz=85, mp>=3)**: {'Axygen-only': 23, 'Cross-container (>=2)': 53, 'Eppendorf-only': 25, 'Fisherbrand-only': 55}
+- **Categories (unique)**: {'Plasticizer': 7, 'Predicted class only': 10, 'Fatty amide / slip agent': 16, 'Polyether / surfactant': 23, 'Polyolefin oligomer': 5, 'Unknown': 56, 'Antioxidant': 20, 'Other': 1, 'Fatty acid / glyceride': 10, 'Siloxane (PDMS)': 5, 'Salt cluster': 4, 'UV stabilizer (HALS)': 3, 'Clarifier': 7, 'Alkylamine / antistatic': 25}
+- **Blank vs Sample**: Blank=296/7225 (4.1%) vs Sample=305/7662 (3.98%), enrichment=1.03x; unique features: Blank-only=32, Shared=72, Sample-only=82
+
+### Top Forensic Hits (Annotated & Multi-Peak Priority)
+| # | Query m/z | RT | Lipid CAT ID | Name | Category | Verdict / Action | dppm | Cos85 (mp) | Cos50 (mp) | Scans | DB Containers | Top Overlapping m/z (q/ref) | Flags |
+|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|---|---|---|
+| 1 | 344.2295 | 13.91 | LCAT_E_POS_0773 | C12-LAS / DBSA | Polyether / surfactant | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +8.63 | 0.855 (5) | 0.848 (5) | 48 | Eppendorf | 327.20(1.00/1.00), 133.09(0.33/0.12), 89.06(0.56/0.07), 123.08(0.10/0.07) | OK |
+| 2 | 311.2954 | 5.78 | LCAT_E_POS_0316 | Oxidized polypropylene oligomer | Polyolefin oligomer | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +2.65 | 0.924 (24) | 0.947 (31) | 32 | Eppendorf+Fisher+Axygen | 109.10(1.00/1.00), 95.09(0.71/0.64), 151.15(0.49/0.45), 123.12(0.42/0.43) | OK |
+| 3 | 338.3429 | 7.89 | LCAT_MC_POS_0352 | NAH 22:1 (Erucamide) | Fatty acid / glyceride | flag (WARN_QUANT_INTERFERENCE) | +2.13 | 0.918 (27) | 0.940 (36) | 29 | Fisher | 97.10(0.81/1.00), 95.09(0.81/0.71), 321.32(1.00/0.48), 303.31(0.52/0.49) | OK |
+| 4 | 388.2561 | 12.58 | LCAT_E_POS_0692 | Octaethylene glycol | Polyether / surfactant | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +4.91 | 0.828 (4) | 0.823 (4) | 28 | Eppendorf+Axygen | 371.23(1.00/1.00), 133.09(0.36/0.09), 89.06(0.59/0.05), 177.11(0.17/0.04) | OK |
+| 5 | 239.1496 | 1.43 | LCAT_MC_POS_3526 | PEG oligomer (in-source fragment) | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +1.52 | 0.933 (6) | 0.933 (6) | 18 | Axygen | 89.06(1.00/1.00), 133.09(0.49/0.13), 107.07(0.03/0.01), 151.10(0.04/0.01) | OK |
+| 6 | 338.3427 | 8.14 | LCAT_E_POS_0010 | NAH 22:1 (Erucamide) | Fatty amide / slip agent | flag (WARN_QUANT_INTERFERENCE) | +3.25 | 0.951 (38) | 0.967 (51) | 13 | Eppendorf+Fisher+Axygen | 97.10(0.97/1.00), 321.32(1.00/0.55), 95.09(0.75/0.61), 303.30(0.57/0.58) | OK |
+| 7 | 468.3909 | 5.72 | LCAT_MC_POS_1172 | Fatty alcohol ethoxylate | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +1.95 | 0.824 (5) | 0.805 (5) | 10 | Axygen | 283.18(0.79/1.00), 89.06(1.00/0.73), 133.09(0.53/0.66), 177.11(0.19/0.27) | OK |
+| 8 | 353.3426 | 6.49 | LCAT_E_POS_0313 | Oxidized polypropylene oligomer | Polyolefin oligomer | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +3.33 | 0.915 (31) | 0.942 (39) | 9 | Eppendorf+Fisher+Axygen | 109.10(1.00/1.00), 123.12(0.60/0.69), 95.09(0.63/0.60), 97.10(0.46/0.60) | OK |
+| 9 | 394.3541 | 6.27 | LCAT_MC_POS_3692 | Fatty alcohol ethoxylate | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +2.59 | 0.852 (6) | 0.835 (8) | 9 | Axygen | 195.12(1.00/1.00), 89.06(0.74/0.74), 133.09(0.27/0.47), 151.10(0.07/0.07) | OK |
+| 10 | 300.2030 | 14.17 | LCAT_E_POS_0812 | Hexaethylene glycol | Polyether / surfactant | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +3.68 | 0.732 (4) | 0.730 (4) | 9 | Eppendorf+Axygen | 89.06(1.00/1.00), 133.09(0.41/0.43), 283.18(1.00/0.09), 177.11(0.13/0.08) | OK |
+| 11 | 482.4063 | 6.41 | LCAT_MC_POS_1177 | Fatty alcohol ethoxylate | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +1.05 | 0.891 (7) | 0.874 (7) | 8 | Axygen | 283.18(1.00/1.00), 89.06(0.83/0.63), 133.09(0.44/0.62), 177.11(0.12/0.25) | OK |
+| 12 | 526.4312 | 6.19 | LCAT_MC_POS_1199 | PEG / PEGylated surfactant | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -1.89 | 0.887 (6) | 0.874 (6) | 8 | Axygen | 327.20(0.83/1.00), 89.06(1.00/0.58), 133.09(0.71/0.74), 177.11(0.17/0.27) | OK |
+| 13 | 371.3164 | 7.43 | LCAT_E_POS_0197 | DEHA | Plasticizer | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +2.53 | 0.816 (6) | 0.794 (8) | 7 | Eppendorf+Fisher | 129.05(0.73/1.00), 147.07(1.00/0.38), 101.06(0.51/0.27), 111.04(0.36/0.25) | DB_MS2_CONFLICT |
+| 14 | 395.3896 | 7.17 | LCAT_E_POS_0371 | Oxidized polypropylene oligomer | Polyolefin oligomer | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +3.13 | 0.963 (25) | 0.960 (33) | 6 | Eppendorf+Fisher+Axygen | 109.10(1.00/1.00), 97.10(0.68/0.70), 123.12(0.64/0.65), 111.12(0.52/0.69) | OK |
+| 15 | 447.3481 | 8.39 | LCAT_MC_POS_0646 | Didecyl phthalate / Diisodecyl phthalate | Plasticizer | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +0.91 | 0.940 (5) | 0.877 (7) | 6 | Fisher | 149.02(1.00/1.00), 85.10(0.40/0.09), 167.03(0.17/0.19), 141.16(0.07/0.01) | OK |

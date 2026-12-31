@@ -1,0 +1,74 @@
+[
+  {
+    "study_id": "ST004229",
+    "repository": "Metabolomics Workbench",
+    "url": "https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?Mode=Study&StudyID=ST004229",
+    "doi": "10.1016/j.celrep.2025.116749",
+    "journal": "Cell Reports (2026)",
+    "instrument": "Thermo Q Exactive HF-X Orbitrap",
+    "polarity": "Pos+Neg",
+    "matrix": "Mouse BMDMs + Extraction blanks",
+    "stated_container": "Corning PYREX 10 mL borosilicate glass tubes (99502-10) + PTFE-lined caps (999815); plastic culture plates/tips upstream",
+    "verbatim_quote": "Ice-cold methanol (OmniSolv, EMD Millipore, part # MMX04801) was used to quench and harvest the cells, which were subsequently transferred into glass tubes with PTFE-lined caps (Fisher Scientific 99502-10 and 999815)."
+  },
+  {
+    "study_id": "MTBLS291",
+    "repository": "MetaboLights",
+    "url": "https://www.ebi.ac.uk/metabolights/MTBLS291",
+    "doi": "10.1371/journal.pone.0172311",
+    "journal": "PLOS ONE (2017)",
+    "instrument": "Bruker maXis UHR-Q-TOF",
+    "polarity": "Pos+Neg",
+    "matrix": "C. elegans lipidome",
+    "stated_container": "4 mL glass vials (MTBE biphasic extraction)",
+    "verbatim_quote": "The upper organic phase was transferred to a 4 ml glass vial and the remaining lower phase was re-extracted with additional 650 uL MTBE for 15 min."
+  },
+  {
+    "study_id": "ST002283",
+    "repository": "Metabolomics Workbench",
+    "url": "https://www.metabolomicsworkbench.org/data/DRCCMetadata.php?Mode=Study&StudyID=ST002283",
+    "doi": "10.7554/elife.83658",
+    "journal": "eLife (2022)",
+    "instrument": "Thermo Orbitrap ID-X Tribrid (AcquireX)",
+    "polarity": "Pos+Neg",
+    "matrix": "Human bone + QC",
+    "stated_container": "Eppendorf 2 mL Protein LoBind + fresh Eppendorf polypropylene tubes (2:1 CHCl3:MeOH)",
+    "verbatim_quote": "The collected powder was homogenised and stored in 2 mL protein LoBind tubes (Eppendorf UK Limited, Stevenage, UK)... The respective upper and lower fractions were collected and transferred to fresh Eppendorf tubes and the samples were re-extracted..."
+  },
+  {
+    "study_id": "MTBLS13880",
+    "repository": "MetaboLights",
+    "url": "https://www.ebi.ac.uk/metabolights/MTBLS13880",
+    "doi": "10.7554/eLife.104580",
+    "journal": "eLife (2026)",
+    "instrument": "Thermo Q Exactive HF Orbitrap",
+    "polarity": "Pos+Neg",
+    "matrix": "Mouse B cells + Process blank (AB) + Solvent blank (Solvent1)",
+    "stated_container": "Eppendorf polypropylene tubes (MeOH/MTBE/CHCl3 1.3:1:1)",
+    "verbatim_quote": "The supernatant was transferred to a clean Eppendorf tube, evaporated under a gentle stream of N2 gas, and resuspended in 100 uL methanol/CHCl3 (9:1)..."
+  },
+  {
+    "study_id": "MSV000088283",
+    "repository": "MassIVE / GNPS",
+    "url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000088283",
+    "doi": "10.1128/msystems.00949-22",
+    "journal": "mSystems (2023)",
+    "instrument": "AB Sciex TripleTOF 6600 Q-TOF (out-of-platform)",
+    "polarity": "Pos+Neg",
+    "matrix": "Aligned MZmine Pos/Neg features + blanks",
+    "stated_container": "Safe-Lock Eppendorf tubes (EtOH + 2x IPA) -> glass LC-MS vials",
+    "verbatim_quote": "Samples were extracted in Safe-Lock Eppendorf tubes with ethanol and isopropanol and transferred to glass vials for LC-MS/MS."
+  },
+  {
+    "study_id": "MSV000084102",
+    "repository": "MassIVE / GNPS",
+    "url": "https://massive.ucsd.edu/ProteoSAFe/dataset.jsp?accession=MSV000084102",
+    "doi": "",
+    "journal": "GNPS Reference Study (Dorrestein Lab)",
+    "instrument": "Thermo Q Exactive Orbitrap",
+    "polarity": "Pos",
+    "matrix": "Pure solvent exposed to graded Thermo vial caps vs no_cap",
+    "stated_container": "Thermo Scientific PTFE/silicone vial caps (C4000-53G ++++, 54G/54A ++, 54Y +) vs no_cap",
+    "verbatim_quote": "The following vials were tested, and were found to release contaminants: C5000-44B: ++++ / C4000-53G: ++++ / C4000-54A: ++ / C4000-54G: ++ / C5000-54Y: +"
+  }
+]

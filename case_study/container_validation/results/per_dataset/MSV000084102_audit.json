@@ -1,0 +1,6002 @@
+{
+  "dataset": {
+    "study_id": "MSV000084102",
+    "repository": "MassIVE / GNPS",
+    "title": "GNPS ThermoFisher Vial Caps/Septa Leachables Positive Control (Dorrestein Lab)",
+    "doi": "MSV000084102",
+    "stated_container": "Thermo Scientific National Vial Caps/Septa: C4000-53G (++++), C4000-54G/54A (++), C5000-54Y (+) vs no_cap Controls",
+    "container_class": "Positive Control (Vial Caps/Septa vs no_cap)",
+    "extraction": "Pure solvent exposed to graded PTFE/silicone vial caps vs no_cap",
+    "instrument": "Thermo Q Exactive Orbitrap (Pos DDA)",
+    "matrix": "Pure Solvent + Vial Cap Leachables (Zero Biological Matrix)"
+  },
+  "engine_version": "v0.3.2",
+  "parameters": {
+    "ppm": 10.0,
+    "tol_da": 0.02,
+    "primary_min_mz": 85,
+    "sensitivity_min_mz": 50,
+    "match_cosine": 0.7,
+    "weak_cosine": 0.5,
+    "scope": "extended",
+    "include_std": true
+  },
+  "runtime_sec": 0.34,
+  "spectra_summary": {
+    "total_ms2_spectra": 8912,
+    "pos_spectra": 8912,
+    "neg_spectra": 0,
+    "unknown_pol_spectra": 0,
+    "usable_spectra_min85": 8896,
+    "usable_spectra_min50": 8912,
+    "sample_groups": {
+      "cap_high": 2702,
+      "cap_med": 2388,
+      "cap_low": 1200,
+      "no_cap": 2622
+    }
+  },
+  "scan_level_hits": {
+    "min85_cos070": {
+      "keep": 8170,
+      "remove": 680,
+      "review": 62
+    },
+    "min85_cos070_mp3": {
+      "keep": 8170,
+      "low_peak_demoted": 644,
+      "review": 62,
+      "remove": 36
+    },
+    "min50_cos070": {
+      "keep": 8168,
+      "remove": 666,
+      "review": 76,
+      "flag": 2
+    },
+    "min50_cos070_mp3": {
+      "keep": 8168,
+      "low_peak_demoted": 624,
+      "review": 76,
+      "remove": 43,
+      "flag": 1
+    },
+    "confirmed_total_min85": 680,
+    "confirmed_rate_pct_of_usable85": 7.644,
+    "actions_min85": {
+      "EXCLUDE_CONFIRMED_EXOGENOUS": 361,
+      "EXCLUDE_UNANNOTATED_LEACHABLE": 319
+    },
+    "categories_min85": {
+      "Salt cluster": 507,
+      "Plasticizer": 6,
+      "Antioxidant": 11,
+      "Unknown": 62,
+      "Predicted class only": 76,
+      "Siloxane (PDMS)": 14,
+      "Polyether / surfactant": 1,
+      "Authentic Standard (L1)": 3
+    },
+    "container_buckets_min85": {
+      "Corning-only": 339,
+      "Fisherbrand-only": 234,
+      "Cross-container (>=2)": 97,
+      "Axygen-only": 7,
+      "AuthenticStandard": 3
+    },
+    "container_marginal_min85": {
+      "Corning": 342,
+      "Fisher": 331,
+      "Eppendorf": 95,
+      "Axygen": 23,
+      "AuthenticStandard": 3
+    }
+  },
+  "unique_feature_hits": {
+    "total_unique_confirmed_min85": 30,
+    "total_unique_confirmed_min85_mp3": 15,
+    "total_unique_confirmed_min50": 31,
+    "total_unique_confirmed_min50_mp3": 22,
+    "total_unique_weak_review_min85": 16,
+    "verdicts_min85": {
+      "remove": 30
+    },
+    "verdicts_min85_mp3": {
+      "remove": 15
+    },
+    "actions_min85": {
+      "EXCLUDE_CONFIRMED_EXOGENOUS": 11,
+      "EXCLUDE_UNANNOTATED_LEACHABLE": 19
+    },
+    "categories_min85": {
+      "Salt cluster": 4,
+      "Plasticizer": 2,
+      "Antioxidant": 4,
+      "Unknown": 8,
+      "Predicted class only": 3,
+      "Siloxane (PDMS)": 5,
+      "Polyether / surfactant": 1,
+      "Authentic Standard (L1)": 3
+    },
+    "container_buckets_min85": {
+      "Corning-only": 1,
+      "Fisherbrand-only": 12,
+      "Cross-container (>=2)": 11,
+      "Axygen-only": 3,
+      "AuthenticStandard": 3
+    },
+    "container_buckets_min85_mp3": {
+      "Cross-container (>=2)": 6,
+      "Fisherbrand-only": 4,
+      "Axygen-only": 2,
+      "AuthenticStandard": 3
+    },
+    "container_marginal_min85": {
+      "Corning": 2,
+      "Fisher": 23,
+      "Eppendorf": 10,
+      "Axygen": 9,
+      "AuthenticStandard": 3
+    },
+    "low_peak_1_or_2_count": 17
+  },
+  "blank_vs_sample": null,
+  "forensic_top_annotated_and_multipeak": [
+    {
+      "query_idx": 1146,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2023",
+      "query_key": "2023",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 663.45276,
+      "query_rt": 6.937,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0004",
+      "spectrum_id": "LCAT_MC_SPEC_02637",
+      "name": "Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",
+      "short_name": "Oxidized Irgafos 168",
+      "formula": "C42H63O4P",
+      "adduct": "[M+H]+",
+      "category": "Antioxidant",
+      "chemical_class": "plastic_stabilizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 663.45391,
+      "db_rt": 13.746,
+      "ppm": -1.73,
+      "cosine_85": 0.9513,
+      "entropy_85": 0.8353,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.9411,
+      "matched_peaks_50": 5,
+      "top_fragments": [
+        {
+          "q_mz": 495.268,
+          "ref_mz": 495.2654,
+          "dmz_mda": 2.61,
+          "q_rel": 0.86,
+          "ref_rel": 1.0,
+          "contrib": 0.3768
+        },
+        {
+          "q_mz": 439.2041,
+          "ref_mz": 439.203,
+          "dmz_mda": 1.14,
+          "q_rel": 1.0,
+          "ref_rel": 0.801,
+          "contrib": 0.3509
+        },
+        {
+          "q_mz": 383.1434,
+          "ref_mz": 383.1404,
+          "dmz_mda": 2.96,
+          "q_rel": 0.547,
+          "ref_rel": 0.643,
+          "contrib": 0.1539
+        },
+        {
+          "q_mz": 327.0808,
+          "ref_mz": 327.0779,
+          "dmz_mda": 2.94,
+          "q_rel": 0.342,
+          "ref_rel": 0.465,
+          "contrib": 0.0697
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 6,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 6,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2414,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1948",
+      "query_key": "1948",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 536.16516,
+      "query_rt": 6.603,
+      "query_usable_peaks_85": 27,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_3905",
+      "spectrum_id": "LCAT_MC_SPEC_06326",
+      "name": "Polydimethylsiloxane siloxane isomer / ISF (NOT Cyclic D7)",
+      "short_name": "PDMS oligomer",
+      "formula": "C14H42O7Si7",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_unassigned",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Axygen"
+      ],
+      "containers_str": "Axygen",
+      "container_bucket": "Axygen-only",
+      "db_mz": 536.16534,
+      "db_rt": 13.858,
+      "ppm": -0.33,
+      "cosine_85": 0.8953,
+      "entropy_85": 0.8432,
+      "matched_peaks_85": 11,
+      "cosine_50": 0.8427,
+      "matched_peaks_50": 12,
+      "top_fragments": [
+        {
+          "q_mz": 299.0626,
+          "ref_mz": 299.0614,
+          "dmz_mda": 1.17,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.5128
+        },
+        {
+          "q_mz": 167.0559,
+          "ref_mz": 167.0554,
+          "dmz_mda": 0.51,
+          "q_rel": 0.548,
+          "ref_rel": 0.539,
+          "contrib": 0.1516
+        },
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0573,
+          "dmz_mda": 0.23,
+          "q_rel": 0.312,
+          "ref_rel": 0.595,
+          "contrib": 0.0953
+        },
+        {
+          "q_mz": 149.0451,
+          "ref_mz": 149.0448,
+          "dmz_mda": 0.32,
+          "q_rel": 0.172,
+          "ref_rel": 0.616,
+          "contrib": 0.0543
+        },
+        {
+          "q_mz": 344.9766,
+          "ref_mz": 344.9761,
+          "dmz_mda": 0.54,
+          "q_rel": 0.162,
+          "ref_rel": 0.404,
+          "contrib": 0.0336
+        },
+        {
+          "q_mz": 281.0512,
+          "ref_mz": 281.0509,
+          "dmz_mda": 0.25,
+          "q_rel": 0.154,
+          "ref_rel": 0.314,
+          "contrib": 0.0249
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 5,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1
+      },
+      "n_files_detected": 5,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2486,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2088",
+      "query_key": "2088",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 684.20288,
+      "query_rt": 7.084,
+      "query_usable_peaks_85": 30,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_2920",
+      "spectrum_id": "LCAT_MC_SPEC_05266",
+      "name": "Cyclic PDMS D9 [Poly(dimethylsiloxane) cyclic 9-mer]",
+      "short_name": "Cyclic PDMS D9",
+      "formula": "C18H54O9Si9",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_cyclic",
+      "level": "Level_1",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 684.20232,
+      "db_rt": 14.437,
+      "ppm": 0.82,
+      "cosine_85": 0.8959,
+      "entropy_85": 0.8321,
+      "matched_peaks_85": 17,
+      "cosine_50": 0.8416,
+      "matched_peaks_50": 18,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0574,
+          "dmz_mda": 0.25,
+          "q_rel": 1.0,
+          "ref_rel": 0.917,
+          "contrib": 0.3613
+        },
+        {
+          "q_mz": 359.0297,
+          "ref_mz": 359.0283,
+          "dmz_mda": 1.32,
+          "q_rel": 0.591,
+          "ref_rel": 1.0,
+          "contrib": 0.2331
+        },
+        {
+          "q_mz": 225.0437,
+          "ref_mz": 225.0429,
+          "dmz_mda": 0.84,
+          "q_rel": 0.322,
+          "ref_rel": 0.609,
+          "contrib": 0.0772
+        },
+        {
+          "q_mz": 167.0559,
+          "ref_mz": 167.0554,
+          "dmz_mda": 0.5,
+          "q_rel": 0.425,
+          "ref_rel": 0.347,
+          "contrib": 0.0582
+        },
+        {
+          "q_mz": 239.0958,
+          "ref_mz": 239.0949,
+          "dmz_mda": 0.92,
+          "q_rel": 0.332,
+          "ref_rel": 0.299,
+          "contrib": 0.0392
+        },
+        {
+          "q_mz": 285.0104,
+          "ref_mz": 285.0096,
+          "dmz_mda": 0.8,
+          "q_rel": 0.204,
+          "ref_rel": 0.446,
+          "contrib": 0.0359
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 4,
+      "group_scan_counts": {
+        "cap_high": 1,
+        "cap_med": 2,
+        "cap_low": 1
+      },
+      "n_files_detected": 4,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2069,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1428",
+      "query_key": "1428",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 371.10088,
+      "query_rt": 4.751,
+      "query_usable_peaks_85": 17,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0447",
+      "spectrum_id": "LCAT_MC_SPEC_03895",
+      "name": "Linear PDMS L7 in-source fragment [M+H-H2O-D2]+ (NOT Cyclic D5)",
+      "short_name": "Linear PDMS L7 in-source fragment",
+      "formula": "C10H30O5Si5",
+      "adduct": "[M+H]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_linear_ISF",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 371.10112,
+      "db_rt": 5.412,
+      "ppm": -0.66,
+      "cosine_85": 0.897,
+      "entropy_85": 0.8223,
+      "matched_peaks_85": 11,
+      "cosine_50": 0.8635,
+      "matched_peaks_50": 15,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0575,
+          "dmz_mda": 0.1,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7629
+        },
+        {
+          "q_mz": 285.0106,
+          "ref_mz": 285.0101,
+          "dmz_mda": 0.49,
+          "q_rel": 0.347,
+          "ref_rel": 0.272,
+          "contrib": 0.0721
+        },
+        {
+          "q_mz": 268.9792,
+          "ref_mz": 268.9786,
+          "dmz_mda": 0.67,
+          "q_rel": 0.112,
+          "ref_rel": 0.589,
+          "contrib": 0.0505
+        },
+        {
+          "q_mz": 299.0628,
+          "ref_mz": 299.0625,
+          "dmz_mda": 0.27,
+          "q_rel": 0.052,
+          "ref_rel": 0.069,
+          "contrib": 0.0027
+        },
+        {
+          "q_mz": 114.0736,
+          "ref_mz": 114.0737,
+          "dmz_mda": -0.03,
+          "q_rel": 0.137,
+          "ref_rel": 0.023,
+          "contrib": 0.0024
+        },
+        {
+          "q_mz": 267.0007,
+          "ref_mz": 266.9993,
+          "dmz_mda": 1.4,
+          "q_rel": 0.022,
+          "ref_rel": 0.137,
+          "contrib": 0.0023
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 3
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 3
+      }
+    },
+    {
+      "query_idx": 2074,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1435",
+      "query_key": "1435",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 355.06924,
+      "query_rt": 4.778,
+      "query_usable_peaks_85": 13,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1077",
+      "spectrum_id": "LCAT_MC_SPEC_02897",
+      "name": "Carboline alkaloids [C19H12F2N2OS]",
+      "short_name": "Carboline alkaloids",
+      "formula": "C19H12F2N2OS",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Carboline alkaloids | Anthranilic acid alkaloids",
+      "level": "Level_3",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 355.07021,
+      "db_rt": 12.546,
+      "ppm": -2.72,
+      "cosine_85": 0.917,
+      "entropy_85": 0.7317,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.8496,
+      "matched_peaks_50": 6,
+      "top_fragments": [
+        {
+          "q_mz": 91.0577,
+          "ref_mz": 91.0573,
+          "dmz_mda": 0.33,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8368
+        },
+        {
+          "q_mz": 268.982,
+          "ref_mz": 268.978,
+          "dmz_mda": 4.08,
+          "q_rel": 0.121,
+          "ref_rel": 0.396,
+          "contrib": 0.04
+        },
+        {
+          "q_mz": 285.012,
+          "ref_mz": 285.0095,
+          "dmz_mda": 2.52,
+          "q_rel": 0.345,
+          "ref_rel": 0.126,
+          "contrib": 0.0365
+        },
+        {
+          "q_mz": 114.0741,
+          "ref_mz": 114.0733,
+          "dmz_mda": 0.84,
+          "q_rel": 0.126,
+          "ref_rel": 0.036,
+          "contrib": 0.0038
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 2,
+      "group_scan_counts": {
+        "cap_high": 2
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 2
+      }
+    },
+    {
+      "query_idx": 2073,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1433",
+      "query_key": "1433",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 519.13792,
+      "query_rt": 4.772,
+      "query_usable_peaks_85": 10,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_3883",
+      "spectrum_id": "LCAT_MC_SPEC_06301",
+      "name": "Cyclic PDMS D7 [Poly(dimethylsiloxane) cyclic 7-mer]",
+      "short_name": "Cyclic PDMS D7",
+      "formula": "C14H42O7Si7",
+      "adduct": "[M+H]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_cyclic",
+      "level": "Level_1",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Axygen"
+      ],
+      "containers_str": "Axygen",
+      "container_bucket": "Axygen-only",
+      "db_mz": 519.13981,
+      "db_rt": 11.353,
+      "ppm": -3.65,
+      "cosine_85": 0.8535,
+      "entropy_85": 0.7519,
+      "matched_peaks_85": 6,
+      "cosine_50": 0.8526,
+      "matched_peaks_50": 7,
+      "top_fragments": [
+        {
+          "q_mz": 299.0625,
+          "ref_mz": 299.0624,
+          "dmz_mda": 0.07,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.6788
+        },
+        {
+          "q_mz": 167.0558,
+          "ref_mz": 167.0558,
+          "dmz_mda": -0.02,
+          "q_rel": 0.608,
+          "ref_rel": 0.238,
+          "contrib": 0.0983
+        },
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0575,
+          "dmz_mda": 0.14,
+          "q_rel": 0.495,
+          "ref_rel": 0.067,
+          "contrib": 0.0227
+        },
+        {
+          "q_mz": 281.0534,
+          "ref_mz": 281.0516,
+          "dmz_mda": 1.85,
+          "q_rel": 0.174,
+          "ref_rel": 0.184,
+          "contrib": 0.0217
+        },
+        {
+          "q_mz": 149.0462,
+          "ref_mz": 149.0451,
+          "dmz_mda": 1.12,
+          "q_rel": 0.203,
+          "ref_rel": 0.129,
+          "contrib": 0.0178
+        },
+        {
+          "q_mz": 344.9778,
+          "ref_mz": 344.977,
+          "dmz_mda": 0.77,
+          "q_rel": 0.112,
+          "ref_rel": 0.188,
+          "contrib": 0.0142
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 7066,
+      "query_title": "Blank_RB8_Blank_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1653",
+      "query_key": "1653",
+      "source_file": "Blank_RB8_Blank_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 430.9136,
+      "query_rt": 5.494,
+      "query_usable_peaks_85": 10,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0621",
+      "spectrum_id": "LCAT_MC_SPEC_01710",
+      "name": "Sodium formate inorganic ESI cluster [Na(HCOONa)6]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C6H6Na7O12",
+      "adduct": "[Na7(HCOO)6]+",
+      "category": "Salt cluster",
+      "chemical_class": "inorganic_salt_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91446,
+      "db_rt": 20.297,
+      "ppm": -1.98,
+      "cosine_85": 0.7948,
+      "entropy_85": 0.6,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.7355,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 90.9773,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.5,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7442
+        },
+        {
+          "q_mz": 158.965,
+          "ref_mz": 158.9644,
+          "dmz_mda": 0.66,
+          "q_rel": 0.54,
+          "ref_rel": 0.087,
+          "contrib": 0.0351
+        },
+        {
+          "q_mz": 213.1052,
+          "ref_mz": 213.1207,
+          "dmz_mda": -15.56,
+          "q_rel": 0.266,
+          "ref_rel": 0.079,
+          "contrib": 0.0156
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "no_cap": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB8_Blank_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1816,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=932",
+      "query_key": "932",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 356.27994,
+      "query_rt": 3.052,
+      "query_usable_peaks_85": 6,
+      "verdict": "remove",
+      "hit_kind": "std",
+      "feature_id": "LCAT_STD_L1_0373",
+      "spectrum_id": "LCAT_STD_L1_0373",
+      "name": "Triton X-100 EO(3) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=3] [Level 1 Standard]",
+      "short_name": "Triton X-100 EO(3) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=3]",
+      "formula": "C20H34O4",
+      "adduct": "[M+NH4]+",
+      "category": "Authentic Standard (L1)",
+      "chemical_class": "Level1_Authentic_Standard",
+      "level": "Level_1",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "AuthenticStandard"
+      ],
+      "containers_str": "AuthenticStandard",
+      "container_bucket": "AuthenticStandard",
+      "db_mz": 356.27954,
+      "db_rt": 3.686,
+      "ppm": 1.12,
+      "cosine_85": 0.7595,
+      "entropy_85": 0.6166,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.7511,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 121.0658,
+          "ref_mz": 121.0672,
+          "dmz_mda": -1.43,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.4839
+        },
+        {
+          "q_mz": 165.0922,
+          "ref_mz": 165.0939,
+          "dmz_mda": -1.75,
+          "q_rel": 0.521,
+          "ref_rel": 0.739,
+          "contrib": 0.1861
+        },
+        {
+          "q_mz": 89.0598,
+          "ref_mz": 89.0615,
+          "dmz_mda": -1.75,
+          "q_rel": 0.346,
+          "ref_rel": 0.535,
+          "contrib": 0.0896
+        }
+      ],
+      "audit_flags": [
+        "LEVEL1_STANDARD_MATCH"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2342,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1843",
+      "query_key": "1843",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 776.23273,
+      "query_rt": 6.222,
+      "query_usable_peaks_85": 30,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0490",
+      "spectrum_id": "LCAT_MC_SPEC_05514",
+      "name": "Linear PDMS L10 [alpha,omega-Dihydroxypolydimethylsiloxane 10-mer]",
+      "short_name": "Linear PDMS L10",
+      "formula": "C20H62O11Si10",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_linear",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 776.23329,
+      "db_rt": 8.626,
+      "ppm": -0.73,
+      "cosine_85": 0.7332,
+      "entropy_85": 0.7691,
+      "matched_peaks_85": 16,
+      "cosine_50": 0.7273,
+      "matched_peaks_50": 17,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0572,
+          "dmz_mda": 0.37,
+          "q_rel": 1.0,
+          "ref_rel": 0.536,
+          "contrib": 0.2327
+        },
+        {
+          "q_mz": 299.0626,
+          "ref_mz": 299.0612,
+          "dmz_mda": 1.38,
+          "q_rel": 0.504,
+          "ref_rel": 0.697,
+          "contrib": 0.1526
+        },
+        {
+          "q_mz": 285.0104,
+          "ref_mz": 285.0092,
+          "dmz_mda": 1.19,
+          "q_rel": 0.413,
+          "ref_rel": 0.721,
+          "contrib": 0.1291
+        },
+        {
+          "q_mz": 359.0296,
+          "ref_mz": 359.0279,
+          "dmz_mda": 1.72,
+          "q_rel": 0.272,
+          "ref_rel": 0.567,
+          "contrib": 0.0669
+        },
+        {
+          "q_mz": 355.0714,
+          "ref_mz": 355.0693,
+          "dmz_mda": 2.06,
+          "q_rel": 0.138,
+          "ref_rel": 1.0,
+          "contrib": 0.0599
+        },
+        {
+          "q_mz": 225.0435,
+          "ref_mz": 225.0426,
+          "dmz_mda": 0.85,
+          "q_rel": 0.25,
+          "ref_rel": 0.28,
+          "contrib": 0.0304
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1822,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=940",
+      "query_key": "940",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 444.33179,
+      "query_rt": 3.081,
+      "query_usable_peaks_85": 11,
+      "verdict": "remove",
+      "hit_kind": "std",
+      "feature_id": "LCAT_STD_L1_0380",
+      "spectrum_id": "LCAT_STD_L1_0380",
+      "name": "Triton X-100 EO(5) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=5] [Level 1 Standard]",
+      "short_name": "Triton X-100 EO(5) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=5]",
+      "formula": "C24H42O6",
+      "adduct": "[M+NH4]+",
+      "category": "Authentic Standard (L1)",
+      "chemical_class": "Level1_Authentic_Standard",
+      "level": "Level_1",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "AuthenticStandard"
+      ],
+      "containers_str": "AuthenticStandard",
+      "container_bucket": "AuthenticStandard",
+      "db_mz": 444.33196,
+      "db_rt": 3.742,
+      "ppm": -0.38,
+      "cosine_85": 0.7061,
+      "entropy_85": 0.4663,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.746,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 121.0659,
+          "ref_mz": 121.0669,
+          "dmz_mda": -0.95,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.4781
+        },
+        {
+          "q_mz": 89.0601,
+          "ref_mz": 89.0612,
+          "dmz_mda": -1.13,
+          "q_rel": 0.536,
+          "ref_rel": 0.815,
+          "contrib": 0.2089
+        },
+        {
+          "q_mz": 165.0921,
+          "ref_mz": 165.0928,
+          "dmz_mda": -0.73,
+          "q_rel": 0.414,
+          "ref_rel": 0.097,
+          "contrib": 0.0191
+        }
+      ],
+      "audit_flags": [
+        "LEVEL1_STANDARD_MATCH"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1818,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=935",
+      "query_key": "935",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 400.30557,
+      "query_rt": 3.063,
+      "query_usable_peaks_85": 13,
+      "verdict": "remove",
+      "hit_kind": "std",
+      "feature_id": "LCAT_STD_L1_0377",
+      "spectrum_id": "LCAT_STD_L1_0377",
+      "name": "Triton X-100 EO(4) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=4] [Level 1 Standard]",
+      "short_name": "Triton X-100 EO(4) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=4]",
+      "formula": "C22H38O5",
+      "adduct": "[M+NH4]+",
+      "category": "Authentic Standard (L1)",
+      "chemical_class": "Level1_Authentic_Standard",
+      "level": "Level_1",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "AuthenticStandard"
+      ],
+      "containers_str": "AuthenticStandard",
+      "container_bucket": "AuthenticStandard",
+      "db_mz": 400.30575,
+      "db_rt": 3.682,
+      "ppm": -0.44,
+      "cosine_85": 0.7043,
+      "entropy_85": 0.4695,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.76,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 121.0654,
+          "ref_mz": 121.0669,
+          "dmz_mda": -1.52,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.5205
+        },
+        {
+          "q_mz": 89.0604,
+          "ref_mz": 89.0608,
+          "dmz_mda": -0.43,
+          "q_rel": 0.821,
+          "ref_rel": 0.398,
+          "contrib": 0.1701
+        },
+        {
+          "q_mz": 233.192,
+          "ref_mz": 233.1926,
+          "dmz_mda": -0.61,
+          "q_rel": 0.381,
+          "ref_rel": 0.069,
+          "contrib": 0.0137
+        }
+      ],
+      "audit_flags": [
+        "LEVEL1_STANDARD_MATCH"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 4944,
+      "query_title": "Blank_RB6_C4000-54A.mzML | controllerType=0 controllerNumber=1 scan=2362",
+      "query_key": "2362",
+      "source_file": "Blank_RB6_C4000-54A.mzML",
+      "sample_group": "cap_med",
+      "query_pol": "Pos",
+      "query_mz": 565.56589,
+      "query_rt": 7.766,
+      "query_usable_peaks_85": 8,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0276",
+      "spectrum_id": "LCAT_MC_SPEC_02322",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "C36H72N2O2",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Ceramides | Sphingolipids",
+      "level": "Level_4",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 565.56767,
+      "db_rt": 15.662,
+      "ppm": -3.14,
+      "cosine_85": 0.9842,
+      "entropy_85": 0.8924,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.9764,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 282.2795,
+          "ref_mz": 282.2795,
+          "dmz_mda": 0.02,
+          "q_rel": 1.0,
+          "ref_rel": 0.989,
+          "contrib": 0.4877
+        },
+        {
+          "q_mz": 310.312,
+          "ref_mz": 310.3108,
+          "dmz_mda": 1.15,
+          "q_rel": 0.959,
+          "ref_rel": 1.0,
+          "contrib": 0.4728
+        },
+        {
+          "q_mz": 281.2957,
+          "ref_mz": 281.2957,
+          "dmz_mda": 0.1,
+          "q_rel": 0.196,
+          "ref_rel": 0.145,
+          "contrib": 0.014
+        },
+        {
+          "q_mz": 309.3307,
+          "ref_mz": 309.3271,
+          "dmz_mda": 3.59,
+          "q_rel": 0.136,
+          "ref_rel": 0.146,
+          "contrib": 0.0098
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 25,
+      "group_scan_counts": {
+        "cap_high": 9,
+        "cap_med": 6,
+        "cap_low": 2,
+        "no_cap": 8
+      },
+      "n_files_detected": 6,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 9,
+        "Blank_RB5_C4000-54G.mzML": 3,
+        "Blank_RB6_C4000-54A.mzML": 3,
+        "Blank_RB4_C5000-54Y.mzML": 2,
+        "Blank_RB8_Blank_no_cap.mzML": 3,
+        "Blank_RB2_10_2_no_cap.mzML": 5
+      }
+    },
+    {
+      "query_idx": 2265,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1735",
+      "query_key": "1735",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 429.08963,
+      "query_rt": 5.835,
+      "query_usable_peaks_85": 14,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1989",
+      "spectrum_id": "LCAT_MC_SPEC_04198",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 429.08917,
+      "db_rt": 13.873,
+      "ppm": 1.07,
+      "cosine_85": 0.9175,
+      "entropy_85": 0.6801,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.8585,
+      "matched_peaks_50": 5,
+      "top_fragments": [
+        {
+          "q_mz": 91.0577,
+          "ref_mz": 91.0576,
+          "dmz_mda": 0.09,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.746
+        },
+        {
+          "q_mz": 167.0566,
+          "ref_mz": 167.0559,
+          "dmz_mda": 0.75,
+          "q_rel": 0.476,
+          "ref_rel": 0.409,
+          "contrib": 0.1451
+        },
+        {
+          "q_mz": 149.0454,
+          "ref_mz": 149.0452,
+          "dmz_mda": 0.26,
+          "q_rel": 0.124,
+          "ref_rel": 0.227,
+          "contrib": 0.021
+        },
+        {
+          "q_mz": 359.0273,
+          "ref_mz": 359.0286,
+          "dmz_mda": -1.32,
+          "q_rel": 0.185,
+          "ref_rel": 0.039,
+          "contrib": 0.0053
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 8551,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1856",
+      "query_key": "1856",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 226.95181,
+      "query_rt": 6.278,
+      "query_usable_peaks_85": 7,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0015",
+      "spectrum_id": "LCAT_MC_SPEC_00041",
+      "name": "Sodium formate cluster [Na4(HCOO)3]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C3H3Na4O6+",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "Inorganic borosilicate sodium formate cluster",
+      "level": "Level_2b",
+      "grade": "C",
+      "spec_tier": "B3_UnverifiedPurity_2023CSV",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Corning"
+      ],
+      "containers_str": "Corning",
+      "container_bucket": "Corning-only",
+      "db_mz": 226.9502,
+      "db_rt": 1.06,
+      "ppm": 7.11,
+      "cosine_85": 0.9714,
+      "entropy_85": 0.8944,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9713,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.977,
+          "dmz_mda": -0.11,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9676
+        },
+        {
+          "q_mz": 158.9647,
+          "ref_mz": 158.964,
+          "dmz_mda": 0.68,
+          "q_rel": 0.015,
+          "ref_rel": 0.259,
+          "contrib": 0.0039
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 339,
+      "group_scan_counts": {
+        "cap_high": 107,
+        "cap_med": 91,
+        "cap_low": 47,
+        "no_cap": 94
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 59,
+        "Blank_RB2_10_2_C4000-53G.mzML": 48,
+        "Blank_RB5_C4000-54G.mzML": 46,
+        "Blank_RB6_C4000-54A.mzML": 45,
+        "Blank_RB4_C5000-54Y.mzML": 47,
+        "Blank_RB8_Blank_no_cap.mzML": 45,
+        "Blank_RB2_10_2_no_cap.mzML": 49
+      }
+    },
+    {
+      "query_idx": 2333,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1831",
+      "query_key": "1831",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92679,
+      "query_rt": 6.181,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0419",
+      "spectrum_id": "LCAT_MC_SPEC_01196",
+      "name": "Calcium/Sodium stearate-formate ESI cluster [5*HCOONa + Na]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C5H5Na6O10",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "plastic_stearate_salt_adduct_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92666,
+      "db_rt": 19.203,
+      "ppm": 0.35,
+      "cosine_85": 0.9885,
+      "entropy_85": 0.9049,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9362,
+      "matched_peaks_50": 1,
+      "top_fragments": [
+        {
+          "q_mz": 90.9771,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.23,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9885
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 86,
+      "group_scan_counts": {
+        "cap_high": 28,
+        "cap_med": 21,
+        "cap_low": 10,
+        "no_cap": 27
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 15,
+        "Blank_RB2_10_2_C4000-53G.mzML": 13,
+        "Blank_RB5_C4000-54G.mzML": 11,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 10,
+        "Blank_RB8_Blank_no_cap.mzML": 13,
+        "Blank_RB2_10_2_no_cap.mzML": 14
+      }
+    }
+  ],
+  "forensic_top_by_scan_frequency": [
+    {
+      "query_idx": 8551,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1856",
+      "query_key": "1856",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 226.95181,
+      "query_rt": 6.278,
+      "query_usable_peaks_85": 7,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0015",
+      "spectrum_id": "LCAT_MC_SPEC_00041",
+      "name": "Sodium formate cluster [Na4(HCOO)3]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C3H3Na4O6+",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "Inorganic borosilicate sodium formate cluster",
+      "level": "Level_2b",
+      "grade": "C",
+      "spec_tier": "B3_UnverifiedPurity_2023CSV",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Corning"
+      ],
+      "containers_str": "Corning",
+      "container_bucket": "Corning-only",
+      "db_mz": 226.9502,
+      "db_rt": 1.06,
+      "ppm": 7.11,
+      "cosine_85": 0.9714,
+      "entropy_85": 0.8944,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9713,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.977,
+          "dmz_mda": -0.11,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9676
+        },
+        {
+          "q_mz": 158.9647,
+          "ref_mz": 158.964,
+          "dmz_mda": 0.68,
+          "q_rel": 0.015,
+          "ref_rel": 0.259,
+          "contrib": 0.0039
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 339,
+      "group_scan_counts": {
+        "cap_high": 107,
+        "cap_med": 91,
+        "cap_low": 47,
+        "no_cap": 94
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 59,
+        "Blank_RB2_10_2_C4000-53G.mzML": 48,
+        "Blank_RB5_C4000-54G.mzML": 46,
+        "Blank_RB6_C4000-54A.mzML": 45,
+        "Blank_RB4_C5000-54Y.mzML": 47,
+        "Blank_RB8_Blank_no_cap.mzML": 45,
+        "Blank_RB2_10_2_no_cap.mzML": 49
+      }
+    },
+    {
+      "query_idx": 2333,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1831",
+      "query_key": "1831",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92679,
+      "query_rt": 6.181,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0419",
+      "spectrum_id": "LCAT_MC_SPEC_01196",
+      "name": "Calcium/Sodium stearate-formate ESI cluster [5*HCOONa + Na]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C5H5Na6O10",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "plastic_stearate_salt_adduct_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92666,
+      "db_rt": 19.203,
+      "ppm": 0.35,
+      "cosine_85": 0.9885,
+      "entropy_85": 0.9049,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9362,
+      "matched_peaks_50": 1,
+      "top_fragments": [
+        {
+          "q_mz": 90.9771,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.23,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9885
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 86,
+      "group_scan_counts": {
+        "cap_high": 28,
+        "cap_med": 21,
+        "cap_low": 10,
+        "no_cap": 27
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 15,
+        "Blank_RB2_10_2_C4000-53G.mzML": 13,
+        "Blank_RB5_C4000-54G.mzML": 11,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 10,
+        "Blank_RB8_Blank_no_cap.mzML": 13,
+        "Blank_RB2_10_2_no_cap.mzML": 14
+      }
+    },
+    {
+      "query_idx": 2746,
+      "query_title": "Blank_RB5_C4000-54G.mzML | controllerType=0 controllerNumber=1 scan=81",
+      "query_key": "81",
+      "source_file": "Blank_RB5_C4000-54G.mzML",
+      "sample_group": "cap_med",
+      "query_pol": "Pos",
+      "query_mz": 430.91354,
+      "query_rt": 0.278,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0619",
+      "spectrum_id": "LCAT_MC_SPEC_01706",
+      "name": "Sodium formate inorganic ESI cluster [Na(HCOONa)6]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C6H6Na7O12",
+      "adduct": "[Na7(HCOO)6]+",
+      "category": "Salt cluster",
+      "chemical_class": "inorganic_salt_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91432,
+      "db_rt": 17.253,
+      "ppm": -1.8,
+      "cosine_85": 0.9221,
+      "entropy_85": 0.7515,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9109,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.04,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8803
+        },
+        {
+          "q_mz": 158.9643,
+          "ref_mz": 158.9644,
+          "dmz_mda": -0.06,
+          "q_rel": 0.455,
+          "ref_rel": 0.104,
+          "contrib": 0.0417
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 81,
+      "group_scan_counts": {
+        "cap_high": 26,
+        "cap_med": 20,
+        "cap_low": 11,
+        "no_cap": 24
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 16,
+        "Blank_RB2_10_2_C4000-53G.mzML": 10,
+        "Blank_RB5_C4000-54G.mzML": 10,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 11,
+        "Blank_RB8_Blank_no_cap.mzML": 11,
+        "Blank_RB2_10_2_no_cap.mzML": 13
+      }
+    },
+    {
+      "query_idx": 8539,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1839",
+      "query_key": "1839",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 537.53532,
+      "query_rt": 6.217,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0297",
+      "spectrum_id": "LCAT_MC_SPEC_02230",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "C34H68N2O2",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Ceramides | Sphingolipids",
+      "level": "Level_4",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 537.53522,
+      "db_rt": 13.94,
+      "ppm": 0.19,
+      "cosine_85": 0.9986,
+      "entropy_85": 0.9756,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9948,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 282.2802,
+          "ref_mz": 282.2795,
+          "dmz_mda": 0.73,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9764
+        },
+        {
+          "q_mz": 281.2978,
+          "ref_mz": 281.2957,
+          "dmz_mda": 2.06,
+          "q_rel": 0.163,
+          "ref_rel": 0.14,
+          "contrib": 0.0223
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 49,
+      "group_scan_counts": {
+        "cap_high": 10,
+        "cap_med": 15,
+        "cap_low": 7,
+        "no_cap": 17
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 6,
+        "Blank_RB2_10_2_C4000-53G.mzML": 4,
+        "Blank_RB5_C4000-54G.mzML": 7,
+        "Blank_RB6_C4000-54A.mzML": 8,
+        "Blank_RB4_C5000-54Y.mzML": 7,
+        "Blank_RB8_Blank_no_cap.mzML": 7,
+        "Blank_RB2_10_2_no_cap.mzML": 10
+      }
+    },
+    {
+      "query_idx": 5866,
+      "query_title": "Blank_RB4_C5000-54Y.mzML | controllerType=0 controllerNumber=1 scan=1671",
+      "query_key": "1671",
+      "source_file": "Blank_RB4_C5000-54Y.mzML",
+      "sample_group": "cap_low",
+      "query_pol": "Pos",
+      "query_mz": 430.91293,
+      "query_rt": 5.493,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0618",
+      "spectrum_id": "LCAT_MC_SPEC_01705",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91415,
+      "db_rt": 18.941,
+      "ppm": -2.82,
+      "cosine_85": 0.9439,
+      "entropy_85": 0.8185,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9162,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9768,
+          "ref_mz": 90.9766,
+          "dmz_mda": 0.17,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9237
+        },
+        {
+          "q_mz": 158.9651,
+          "ref_mz": 158.964,
+          "dmz_mda": 1.05,
+          "q_rel": 0.354,
+          "ref_rel": 0.062,
+          "contrib": 0.0202
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 26,
+      "group_scan_counts": {
+        "cap_high": 10,
+        "cap_med": 7,
+        "cap_low": 3,
+        "no_cap": 6
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 4,
+        "Blank_RB2_10_2_C4000-53G.mzML": 6,
+        "Blank_RB5_C4000-54G.mzML": 4,
+        "Blank_RB6_C4000-54A.mzML": 3,
+        "Blank_RB4_C5000-54Y.mzML": 3,
+        "Blank_RB8_Blank_no_cap.mzML": 3,
+        "Blank_RB2_10_2_no_cap.mzML": 3
+      }
+    },
+    {
+      "query_idx": 4944,
+      "query_title": "Blank_RB6_C4000-54A.mzML | controllerType=0 controllerNumber=1 scan=2362",
+      "query_key": "2362",
+      "source_file": "Blank_RB6_C4000-54A.mzML",
+      "sample_group": "cap_med",
+      "query_pol": "Pos",
+      "query_mz": 565.56589,
+      "query_rt": 7.766,
+      "query_usable_peaks_85": 8,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0276",
+      "spectrum_id": "LCAT_MC_SPEC_02322",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "C36H72N2O2",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Ceramides | Sphingolipids",
+      "level": "Level_4",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 565.56767,
+      "db_rt": 15.662,
+      "ppm": -3.14,
+      "cosine_85": 0.9842,
+      "entropy_85": 0.8924,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.9764,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 282.2795,
+          "ref_mz": 282.2795,
+          "dmz_mda": 0.02,
+          "q_rel": 1.0,
+          "ref_rel": 0.989,
+          "contrib": 0.4877
+        },
+        {
+          "q_mz": 310.312,
+          "ref_mz": 310.3108,
+          "dmz_mda": 1.15,
+          "q_rel": 0.959,
+          "ref_rel": 1.0,
+          "contrib": 0.4728
+        },
+        {
+          "q_mz": 281.2957,
+          "ref_mz": 281.2957,
+          "dmz_mda": 0.1,
+          "q_rel": 0.196,
+          "ref_rel": 0.145,
+          "contrib": 0.014
+        },
+        {
+          "q_mz": 309.3307,
+          "ref_mz": 309.3271,
+          "dmz_mda": 3.59,
+          "q_rel": 0.136,
+          "ref_rel": 0.146,
+          "contrib": 0.0098
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 25,
+      "group_scan_counts": {
+        "cap_high": 9,
+        "cap_med": 6,
+        "cap_low": 2,
+        "no_cap": 8
+      },
+      "n_files_detected": 6,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 9,
+        "Blank_RB5_C4000-54G.mzML": 3,
+        "Blank_RB6_C4000-54A.mzML": 3,
+        "Blank_RB4_C5000-54Y.mzML": 2,
+        "Blank_RB8_Blank_no_cap.mzML": 3,
+        "Blank_RB2_10_2_no_cap.mzML": 5
+      }
+    },
+    {
+      "query_idx": 968,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1702",
+      "query_key": "1702",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 420.88425,
+      "query_rt": 5.816,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1946",
+      "spectrum_id": "LCAT_MC_SPEC_04145",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 420.88563,
+      "db_rt": 18.618,
+      "ppm": -3.29,
+      "cosine_85": 0.8338,
+      "entropy_85": 0.5446,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.786,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9769,
+          "dmz_mda": 0.06,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8338
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 19,
+      "group_scan_counts": {
+        "cap_high": 9,
+        "cap_med": 4,
+        "cap_low": 1,
+        "no_cap": 5
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 8,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 2,
+        "Blank_RB6_C4000-54A.mzML": 2,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB8_Blank_no_cap.mzML": 2,
+        "Blank_RB2_10_2_no_cap.mzML": 3
+      }
+    },
+    {
+      "query_idx": 831,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1497",
+      "query_key": "1497",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92557,
+      "query_rt": 5.064,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0420",
+      "spectrum_id": "LCAT_MC_SPEC_01199",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92672,
+      "db_rt": 17.413,
+      "ppm": -3.18,
+      "cosine_85": 0.9381,
+      "entropy_85": 0.7911,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9139,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9769,
+          "dmz_mda": 0.06,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7856
+        },
+        {
+          "q_mz": 158.9655,
+          "ref_mz": 158.9643,
+          "dmz_mda": 1.24,
+          "q_rel": 0.352,
+          "ref_rel": 0.552,
+          "contrib": 0.1524
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 7,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1,
+        "no_cap": 2
+      },
+      "n_files_detected": 5,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 2,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 2
+      }
+    },
+    {
+      "query_idx": 1146,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2023",
+      "query_key": "2023",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 663.45276,
+      "query_rt": 6.937,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0004",
+      "spectrum_id": "LCAT_MC_SPEC_02637",
+      "name": "Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",
+      "short_name": "Oxidized Irgafos 168",
+      "formula": "C42H63O4P",
+      "adduct": "[M+H]+",
+      "category": "Antioxidant",
+      "chemical_class": "plastic_stabilizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 663.45391,
+      "db_rt": 13.746,
+      "ppm": -1.73,
+      "cosine_85": 0.9513,
+      "entropy_85": 0.8353,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.9411,
+      "matched_peaks_50": 5,
+      "top_fragments": [
+        {
+          "q_mz": 495.268,
+          "ref_mz": 495.2654,
+          "dmz_mda": 2.61,
+          "q_rel": 0.86,
+          "ref_rel": 1.0,
+          "contrib": 0.3768
+        },
+        {
+          "q_mz": 439.2041,
+          "ref_mz": 439.203,
+          "dmz_mda": 1.14,
+          "q_rel": 1.0,
+          "ref_rel": 0.801,
+          "contrib": 0.3509
+        },
+        {
+          "q_mz": 383.1434,
+          "ref_mz": 383.1404,
+          "dmz_mda": 2.96,
+          "q_rel": 0.547,
+          "ref_rel": 0.643,
+          "contrib": 0.1539
+        },
+        {
+          "q_mz": 327.0808,
+          "ref_mz": 327.0779,
+          "dmz_mda": 2.94,
+          "q_rel": 0.342,
+          "ref_rel": 0.465,
+          "contrib": 0.0697
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 6,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 6,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 971,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1706",
+      "query_key": "1706",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 352.89777,
+      "query_rt": 5.831,
+      "query_usable_peaks_85": 6,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1642",
+      "spectrum_id": "LCAT_MC_SPEC_03772",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 352.89798,
+      "db_rt": 18.627,
+      "ppm": -0.61,
+      "cosine_85": 0.8095,
+      "entropy_85": 0.5968,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.7724,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 90.9774,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.59,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7081
+        },
+        {
+          "q_mz": 158.9654,
+          "ref_mz": 158.9643,
+          "dmz_mda": 1.09,
+          "q_rel": 0.385,
+          "ref_rel": 0.372,
+          "contrib": 0.1014
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 6,
+      "group_scan_counts": {
+        "cap_high": 4,
+        "cap_med": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 4,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2414,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1948",
+      "query_key": "1948",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 536.16516,
+      "query_rt": 6.603,
+      "query_usable_peaks_85": 27,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_3905",
+      "spectrum_id": "LCAT_MC_SPEC_06326",
+      "name": "Polydimethylsiloxane siloxane isomer / ISF (NOT Cyclic D7)",
+      "short_name": "PDMS oligomer",
+      "formula": "C14H42O7Si7",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_unassigned",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Axygen"
+      ],
+      "containers_str": "Axygen",
+      "container_bucket": "Axygen-only",
+      "db_mz": 536.16534,
+      "db_rt": 13.858,
+      "ppm": -0.33,
+      "cosine_85": 0.8953,
+      "entropy_85": 0.8432,
+      "matched_peaks_85": 11,
+      "cosine_50": 0.8427,
+      "matched_peaks_50": 12,
+      "top_fragments": [
+        {
+          "q_mz": 299.0626,
+          "ref_mz": 299.0614,
+          "dmz_mda": 1.17,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.5128
+        },
+        {
+          "q_mz": 167.0559,
+          "ref_mz": 167.0554,
+          "dmz_mda": 0.51,
+          "q_rel": 0.548,
+          "ref_rel": 0.539,
+          "contrib": 0.1516
+        },
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0573,
+          "dmz_mda": 0.23,
+          "q_rel": 0.312,
+          "ref_rel": 0.595,
+          "contrib": 0.0953
+        },
+        {
+          "q_mz": 149.0451,
+          "ref_mz": 149.0448,
+          "dmz_mda": 0.32,
+          "q_rel": 0.172,
+          "ref_rel": 0.616,
+          "contrib": 0.0543
+        },
+        {
+          "q_mz": 344.9766,
+          "ref_mz": 344.9761,
+          "dmz_mda": 0.54,
+          "q_rel": 0.162,
+          "ref_rel": 0.404,
+          "contrib": 0.0336
+        },
+        {
+          "q_mz": 281.0512,
+          "ref_mz": 281.0509,
+          "dmz_mda": 0.25,
+          "q_rel": 0.154,
+          "ref_rel": 0.314,
+          "contrib": 0.0249
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 5,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1
+      },
+      "n_files_detected": 5,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2486,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2088",
+      "query_key": "2088",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 684.20288,
+      "query_rt": 7.084,
+      "query_usable_peaks_85": 30,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_2920",
+      "spectrum_id": "LCAT_MC_SPEC_05266",
+      "name": "Cyclic PDMS D9 [Poly(dimethylsiloxane) cyclic 9-mer]",
+      "short_name": "Cyclic PDMS D9",
+      "formula": "C18H54O9Si9",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_cyclic",
+      "level": "Level_1",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 684.20232,
+      "db_rt": 14.437,
+      "ppm": 0.82,
+      "cosine_85": 0.8959,
+      "entropy_85": 0.8321,
+      "matched_peaks_85": 17,
+      "cosine_50": 0.8416,
+      "matched_peaks_50": 18,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0574,
+          "dmz_mda": 0.25,
+          "q_rel": 1.0,
+          "ref_rel": 0.917,
+          "contrib": 0.3613
+        },
+        {
+          "q_mz": 359.0297,
+          "ref_mz": 359.0283,
+          "dmz_mda": 1.32,
+          "q_rel": 0.591,
+          "ref_rel": 1.0,
+          "contrib": 0.2331
+        },
+        {
+          "q_mz": 225.0437,
+          "ref_mz": 225.0429,
+          "dmz_mda": 0.84,
+          "q_rel": 0.322,
+          "ref_rel": 0.609,
+          "contrib": 0.0772
+        },
+        {
+          "q_mz": 167.0559,
+          "ref_mz": 167.0554,
+          "dmz_mda": 0.5,
+          "q_rel": 0.425,
+          "ref_rel": 0.347,
+          "contrib": 0.0582
+        },
+        {
+          "q_mz": 239.0958,
+          "ref_mz": 239.0949,
+          "dmz_mda": 0.92,
+          "q_rel": 0.332,
+          "ref_rel": 0.299,
+          "contrib": 0.0392
+        },
+        {
+          "q_mz": 285.0104,
+          "ref_mz": 285.0096,
+          "dmz_mda": 0.8,
+          "q_rel": 0.204,
+          "ref_rel": 0.446,
+          "contrib": 0.0359
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 4,
+      "group_scan_counts": {
+        "cap_high": 1,
+        "cap_med": 2,
+        "cap_low": 1
+      },
+      "n_files_detected": 4,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1
+      }
+    },
+    {
+      "query_idx": 532,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=983",
+      "query_key": "983",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 279.15881,
+      "query_rt": 3.27,
+      "query_usable_peaks_85": 11,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0250",
+      "spectrum_id": "LCAT_MC_SPEC_05943",
+      "name": "Dibutyl phthalate",
+      "short_name": "Dibutyl phthalate",
+      "formula": "C16H22O4",
+      "adduct": "[M+H]+",
+      "category": "Plasticizer",
+      "chemical_class": "Phthalate plasticizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen",
+        "Corning"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen+Corning",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 279.15861,
+      "db_rt": 3.244,
+      "ppm": 0.73,
+      "cosine_85": 0.9792,
+      "entropy_85": 0.7769,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9651,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 149.0238,
+          "ref_mz": 149.0236,
+          "dmz_mda": 0.21,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9792
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 7983,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=991",
+      "query_key": "991",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 205.08603,
+      "query_rt": 3.245,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0230",
+      "spectrum_id": "LCAT_MC_SPEC_03222",
+      "name": "Monobutyl phthalate (DBP in-source fragment)",
+      "short_name": "Monobutyl phthalate",
+      "formula": "C12H14O4",
+      "adduct": "[M-H2O+H]+",
+      "category": "Plasticizer",
+      "chemical_class": "Phthalate plasticizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 205.08571,
+      "db_rt": 3.289,
+      "ppm": 1.56,
+      "cosine_85": 0.9787,
+      "entropy_85": 0.8732,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9726,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 149.0238,
+          "ref_mz": 149.0236,
+          "dmz_mda": 0.3,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9787
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2069,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1428",
+      "query_key": "1428",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 371.10088,
+      "query_rt": 4.751,
+      "query_usable_peaks_85": 17,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0447",
+      "spectrum_id": "LCAT_MC_SPEC_03895",
+      "name": "Linear PDMS L7 in-source fragment [M+H-H2O-D2]+ (NOT Cyclic D5)",
+      "short_name": "Linear PDMS L7 in-source fragment",
+      "formula": "C10H30O5Si5",
+      "adduct": "[M+H]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_linear_ISF",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 371.10112,
+      "db_rt": 5.412,
+      "ppm": -0.66,
+      "cosine_85": 0.897,
+      "entropy_85": 0.8223,
+      "matched_peaks_85": 11,
+      "cosine_50": 0.8635,
+      "matched_peaks_50": 15,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0575,
+          "dmz_mda": 0.1,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7629
+        },
+        {
+          "q_mz": 285.0106,
+          "ref_mz": 285.0101,
+          "dmz_mda": 0.49,
+          "q_rel": 0.347,
+          "ref_rel": 0.272,
+          "contrib": 0.0721
+        },
+        {
+          "q_mz": 268.9792,
+          "ref_mz": 268.9786,
+          "dmz_mda": 0.67,
+          "q_rel": 0.112,
+          "ref_rel": 0.589,
+          "contrib": 0.0505
+        },
+        {
+          "q_mz": 299.0628,
+          "ref_mz": 299.0625,
+          "dmz_mda": 0.27,
+          "q_rel": 0.052,
+          "ref_rel": 0.069,
+          "contrib": 0.0027
+        },
+        {
+          "q_mz": 114.0736,
+          "ref_mz": 114.0737,
+          "dmz_mda": -0.03,
+          "q_rel": 0.137,
+          "ref_rel": 0.023,
+          "contrib": 0.0024
+        },
+        {
+          "q_mz": 267.0007,
+          "ref_mz": 266.9993,
+          "dmz_mda": 1.4,
+          "q_rel": 0.022,
+          "ref_rel": 0.137,
+          "contrib": 0.0023
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 3
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 3
+      }
+    }
+  ],
+  "forensic_low_peak_sample": [
+    {
+      "query_idx": 8551,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1856",
+      "query_key": "1856",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 226.95181,
+      "query_rt": 6.278,
+      "query_usable_peaks_85": 7,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0015",
+      "spectrum_id": "LCAT_MC_SPEC_00041",
+      "name": "Sodium formate cluster [Na4(HCOO)3]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C3H3Na4O6+",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "Inorganic borosilicate sodium formate cluster",
+      "level": "Level_2b",
+      "grade": "C",
+      "spec_tier": "B3_UnverifiedPurity_2023CSV",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Corning"
+      ],
+      "containers_str": "Corning",
+      "container_bucket": "Corning-only",
+      "db_mz": 226.9502,
+      "db_rt": 1.06,
+      "ppm": 7.11,
+      "cosine_85": 0.9714,
+      "entropy_85": 0.8944,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9713,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.977,
+          "dmz_mda": -0.11,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9676
+        },
+        {
+          "q_mz": 158.9647,
+          "ref_mz": 158.964,
+          "dmz_mda": 0.68,
+          "q_rel": 0.015,
+          "ref_rel": 0.259,
+          "contrib": 0.0039
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 339,
+      "group_scan_counts": {
+        "cap_high": 107,
+        "cap_med": 91,
+        "cap_low": 47,
+        "no_cap": 94
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 59,
+        "Blank_RB2_10_2_C4000-53G.mzML": 48,
+        "Blank_RB5_C4000-54G.mzML": 46,
+        "Blank_RB6_C4000-54A.mzML": 45,
+        "Blank_RB4_C5000-54Y.mzML": 47,
+        "Blank_RB8_Blank_no_cap.mzML": 45,
+        "Blank_RB2_10_2_no_cap.mzML": 49
+      }
+    },
+    {
+      "query_idx": 2333,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1831",
+      "query_key": "1831",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92679,
+      "query_rt": 6.181,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0419",
+      "spectrum_id": "LCAT_MC_SPEC_01196",
+      "name": "Calcium/Sodium stearate-formate ESI cluster [5*HCOONa + Na]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C5H5Na6O10",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "plastic_stearate_salt_adduct_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92666,
+      "db_rt": 19.203,
+      "ppm": 0.35,
+      "cosine_85": 0.9885,
+      "entropy_85": 0.9049,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9362,
+      "matched_peaks_50": 1,
+      "top_fragments": [
+        {
+          "q_mz": 90.9771,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.23,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9885
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 86,
+      "group_scan_counts": {
+        "cap_high": 28,
+        "cap_med": 21,
+        "cap_low": 10,
+        "no_cap": 27
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 15,
+        "Blank_RB2_10_2_C4000-53G.mzML": 13,
+        "Blank_RB5_C4000-54G.mzML": 11,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 10,
+        "Blank_RB8_Blank_no_cap.mzML": 13,
+        "Blank_RB2_10_2_no_cap.mzML": 14
+      }
+    },
+    {
+      "query_idx": 2746,
+      "query_title": "Blank_RB5_C4000-54G.mzML | controllerType=0 controllerNumber=1 scan=81",
+      "query_key": "81",
+      "source_file": "Blank_RB5_C4000-54G.mzML",
+      "sample_group": "cap_med",
+      "query_pol": "Pos",
+      "query_mz": 430.91354,
+      "query_rt": 0.278,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0619",
+      "spectrum_id": "LCAT_MC_SPEC_01706",
+      "name": "Sodium formate inorganic ESI cluster [Na(HCOONa)6]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C6H6Na7O12",
+      "adduct": "[Na7(HCOO)6]+",
+      "category": "Salt cluster",
+      "chemical_class": "inorganic_salt_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91432,
+      "db_rt": 17.253,
+      "ppm": -1.8,
+      "cosine_85": 0.9221,
+      "entropy_85": 0.7515,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9109,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.04,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8803
+        },
+        {
+          "q_mz": 158.9643,
+          "ref_mz": 158.9644,
+          "dmz_mda": -0.06,
+          "q_rel": 0.455,
+          "ref_rel": 0.104,
+          "contrib": 0.0417
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 81,
+      "group_scan_counts": {
+        "cap_high": 26,
+        "cap_med": 20,
+        "cap_low": 11,
+        "no_cap": 24
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 16,
+        "Blank_RB2_10_2_C4000-53G.mzML": 10,
+        "Blank_RB5_C4000-54G.mzML": 10,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 11,
+        "Blank_RB8_Blank_no_cap.mzML": 11,
+        "Blank_RB2_10_2_no_cap.mzML": 13
+      }
+    },
+    {
+      "query_idx": 8539,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1839",
+      "query_key": "1839",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 537.53532,
+      "query_rt": 6.217,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0297",
+      "spectrum_id": "LCAT_MC_SPEC_02230",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "C34H68N2O2",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Ceramides | Sphingolipids",
+      "level": "Level_4",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 537.53522,
+      "db_rt": 13.94,
+      "ppm": 0.19,
+      "cosine_85": 0.9986,
+      "entropy_85": 0.9756,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9948,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 282.2802,
+          "ref_mz": 282.2795,
+          "dmz_mda": 0.73,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9764
+        },
+        {
+          "q_mz": 281.2978,
+          "ref_mz": 281.2957,
+          "dmz_mda": 2.06,
+          "q_rel": 0.163,
+          "ref_rel": 0.14,
+          "contrib": 0.0223
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 49,
+      "group_scan_counts": {
+        "cap_high": 10,
+        "cap_med": 15,
+        "cap_low": 7,
+        "no_cap": 17
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 6,
+        "Blank_RB2_10_2_C4000-53G.mzML": 4,
+        "Blank_RB5_C4000-54G.mzML": 7,
+        "Blank_RB6_C4000-54A.mzML": 8,
+        "Blank_RB4_C5000-54Y.mzML": 7,
+        "Blank_RB8_Blank_no_cap.mzML": 7,
+        "Blank_RB2_10_2_no_cap.mzML": 10
+      }
+    },
+    {
+      "query_idx": 5866,
+      "query_title": "Blank_RB4_C5000-54Y.mzML | controllerType=0 controllerNumber=1 scan=1671",
+      "query_key": "1671",
+      "source_file": "Blank_RB4_C5000-54Y.mzML",
+      "sample_group": "cap_low",
+      "query_pol": "Pos",
+      "query_mz": 430.91293,
+      "query_rt": 5.493,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0618",
+      "spectrum_id": "LCAT_MC_SPEC_01705",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91415,
+      "db_rt": 18.941,
+      "ppm": -2.82,
+      "cosine_85": 0.9439,
+      "entropy_85": 0.8185,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9162,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9768,
+          "ref_mz": 90.9766,
+          "dmz_mda": 0.17,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9237
+        },
+        {
+          "q_mz": 158.9651,
+          "ref_mz": 158.964,
+          "dmz_mda": 1.05,
+          "q_rel": 0.354,
+          "ref_rel": 0.062,
+          "contrib": 0.0202
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 26,
+      "group_scan_counts": {
+        "cap_high": 10,
+        "cap_med": 7,
+        "cap_low": 3,
+        "no_cap": 6
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 4,
+        "Blank_RB2_10_2_C4000-53G.mzML": 6,
+        "Blank_RB5_C4000-54G.mzML": 4,
+        "Blank_RB6_C4000-54A.mzML": 3,
+        "Blank_RB4_C5000-54Y.mzML": 3,
+        "Blank_RB8_Blank_no_cap.mzML": 3,
+        "Blank_RB2_10_2_no_cap.mzML": 3
+      }
+    },
+    {
+      "query_idx": 968,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1702",
+      "query_key": "1702",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 420.88425,
+      "query_rt": 5.816,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1946",
+      "spectrum_id": "LCAT_MC_SPEC_04145",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 420.88563,
+      "db_rt": 18.618,
+      "ppm": -3.29,
+      "cosine_85": 0.8338,
+      "entropy_85": 0.5446,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.786,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9769,
+          "dmz_mda": 0.06,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8338
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 19,
+      "group_scan_counts": {
+        "cap_high": 9,
+        "cap_med": 4,
+        "cap_low": 1,
+        "no_cap": 5
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 8,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 2,
+        "Blank_RB6_C4000-54A.mzML": 2,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB8_Blank_no_cap.mzML": 2,
+        "Blank_RB2_10_2_no_cap.mzML": 3
+      }
+    },
+    {
+      "query_idx": 831,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1497",
+      "query_key": "1497",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92557,
+      "query_rt": 5.064,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0420",
+      "spectrum_id": "LCAT_MC_SPEC_01199",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92672,
+      "db_rt": 17.413,
+      "ppm": -3.18,
+      "cosine_85": 0.9381,
+      "entropy_85": 0.7911,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9139,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9769,
+          "dmz_mda": 0.06,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7856
+        },
+        {
+          "q_mz": 158.9655,
+          "ref_mz": 158.9643,
+          "dmz_mda": 1.24,
+          "q_rel": 0.352,
+          "ref_rel": 0.552,
+          "contrib": 0.1524
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 7,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1,
+        "no_cap": 2
+      },
+      "n_files_detected": 5,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 2,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 2
+      }
+    },
+    {
+      "query_idx": 971,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1706",
+      "query_key": "1706",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 352.89777,
+      "query_rt": 5.831,
+      "query_usable_peaks_85": 6,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1642",
+      "spectrum_id": "LCAT_MC_SPEC_03772",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 352.89798,
+      "db_rt": 18.627,
+      "ppm": -0.61,
+      "cosine_85": 0.8095,
+      "entropy_85": 0.5968,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.7724,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 90.9774,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.59,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7081
+        },
+        {
+          "q_mz": 158.9654,
+          "ref_mz": 158.9643,
+          "dmz_mda": 1.09,
+          "q_rel": 0.385,
+          "ref_rel": 0.372,
+          "contrib": 0.1014
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 6,
+      "group_scan_counts": {
+        "cap_high": 4,
+        "cap_med": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 4,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 532,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=983",
+      "query_key": "983",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 279.15881,
+      "query_rt": 3.27,
+      "query_usable_peaks_85": 11,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0250",
+      "spectrum_id": "LCAT_MC_SPEC_05943",
+      "name": "Dibutyl phthalate",
+      "short_name": "Dibutyl phthalate",
+      "formula": "C16H22O4",
+      "adduct": "[M+H]+",
+      "category": "Plasticizer",
+      "chemical_class": "Phthalate plasticizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen",
+        "Corning"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen+Corning",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 279.15861,
+      "db_rt": 3.244,
+      "ppm": 0.73,
+      "cosine_85": 0.9792,
+      "entropy_85": 0.7769,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9651,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 149.0238,
+          "ref_mz": 149.0236,
+          "dmz_mda": 0.21,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9792
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 7983,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=991",
+      "query_key": "991",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 205.08603,
+      "query_rt": 3.245,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0230",
+      "spectrum_id": "LCAT_MC_SPEC_03222",
+      "name": "Monobutyl phthalate (DBP in-source fragment)",
+      "short_name": "Monobutyl phthalate",
+      "formula": "C12H14O4",
+      "adduct": "[M-H2O+H]+",
+      "category": "Plasticizer",
+      "chemical_class": "Phthalate plasticizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 205.08571,
+      "db_rt": 3.289,
+      "ppm": 1.56,
+      "cosine_85": 0.9787,
+      "entropy_85": 0.8732,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9726,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 149.0238,
+          "ref_mz": 149.0236,
+          "dmz_mda": 0.3,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9787
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    }
+  ],
+  "all_unique_hits": [
+    {
+      "query_idx": 8539,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1839",
+      "query_key": "1839",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 537.53532,
+      "query_rt": 6.217,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0297",
+      "spectrum_id": "LCAT_MC_SPEC_02230",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "C34H68N2O2",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Ceramides | Sphingolipids",
+      "level": "Level_4",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 537.53522,
+      "db_rt": 13.94,
+      "ppm": 0.19,
+      "cosine_85": 0.9986,
+      "entropy_85": 0.9756,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9948,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 282.2802,
+          "ref_mz": 282.2795,
+          "dmz_mda": 0.73,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9764
+        },
+        {
+          "q_mz": 281.2978,
+          "ref_mz": 281.2957,
+          "dmz_mda": 2.06,
+          "q_rel": 0.163,
+          "ref_rel": 0.14,
+          "contrib": 0.0223
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 49,
+      "group_scan_counts": {
+        "cap_high": 10,
+        "cap_med": 15,
+        "cap_low": 7,
+        "no_cap": 17
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 6,
+        "Blank_RB2_10_2_C4000-53G.mzML": 4,
+        "Blank_RB5_C4000-54G.mzML": 7,
+        "Blank_RB6_C4000-54A.mzML": 8,
+        "Blank_RB4_C5000-54Y.mzML": 7,
+        "Blank_RB8_Blank_no_cap.mzML": 7,
+        "Blank_RB2_10_2_no_cap.mzML": 10
+      }
+    },
+    {
+      "query_idx": 2333,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1831",
+      "query_key": "1831",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92679,
+      "query_rt": 6.181,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0419",
+      "spectrum_id": "LCAT_MC_SPEC_01196",
+      "name": "Calcium/Sodium stearate-formate ESI cluster [5*HCOONa + Na]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C5H5Na6O10",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "plastic_stearate_salt_adduct_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92666,
+      "db_rt": 19.203,
+      "ppm": 0.35,
+      "cosine_85": 0.9885,
+      "entropy_85": 0.9049,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9362,
+      "matched_peaks_50": 1,
+      "top_fragments": [
+        {
+          "q_mz": 90.9771,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.23,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9885
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 86,
+      "group_scan_counts": {
+        "cap_high": 28,
+        "cap_med": 21,
+        "cap_low": 10,
+        "no_cap": 27
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 15,
+        "Blank_RB2_10_2_C4000-53G.mzML": 13,
+        "Blank_RB5_C4000-54G.mzML": 11,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 10,
+        "Blank_RB8_Blank_no_cap.mzML": 13,
+        "Blank_RB2_10_2_no_cap.mzML": 14
+      }
+    },
+    {
+      "query_idx": 4944,
+      "query_title": "Blank_RB6_C4000-54A.mzML | controllerType=0 controllerNumber=1 scan=2362",
+      "query_key": "2362",
+      "source_file": "Blank_RB6_C4000-54A.mzML",
+      "sample_group": "cap_med",
+      "query_pol": "Pos",
+      "query_mz": 565.56589,
+      "query_rt": 7.766,
+      "query_usable_peaks_85": 8,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0276",
+      "spectrum_id": "LCAT_MC_SPEC_02322",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "C36H72N2O2",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Ceramides | Sphingolipids",
+      "level": "Level_4",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 565.56767,
+      "db_rt": 15.662,
+      "ppm": -3.14,
+      "cosine_85": 0.9842,
+      "entropy_85": 0.8924,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.9764,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 282.2795,
+          "ref_mz": 282.2795,
+          "dmz_mda": 0.02,
+          "q_rel": 1.0,
+          "ref_rel": 0.989,
+          "contrib": 0.4877
+        },
+        {
+          "q_mz": 310.312,
+          "ref_mz": 310.3108,
+          "dmz_mda": 1.15,
+          "q_rel": 0.959,
+          "ref_rel": 1.0,
+          "contrib": 0.4728
+        },
+        {
+          "q_mz": 281.2957,
+          "ref_mz": 281.2957,
+          "dmz_mda": 0.1,
+          "q_rel": 0.196,
+          "ref_rel": 0.145,
+          "contrib": 0.014
+        },
+        {
+          "q_mz": 309.3307,
+          "ref_mz": 309.3271,
+          "dmz_mda": 3.59,
+          "q_rel": 0.136,
+          "ref_rel": 0.146,
+          "contrib": 0.0098
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 25,
+      "group_scan_counts": {
+        "cap_high": 9,
+        "cap_med": 6,
+        "cap_low": 2,
+        "no_cap": 8
+      },
+      "n_files_detected": 6,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 9,
+        "Blank_RB5_C4000-54G.mzML": 3,
+        "Blank_RB6_C4000-54A.mzML": 3,
+        "Blank_RB4_C5000-54Y.mzML": 2,
+        "Blank_RB8_Blank_no_cap.mzML": 3,
+        "Blank_RB2_10_2_no_cap.mzML": 5
+      }
+    },
+    {
+      "query_idx": 532,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=983",
+      "query_key": "983",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 279.15881,
+      "query_rt": 3.27,
+      "query_usable_peaks_85": 11,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0250",
+      "spectrum_id": "LCAT_MC_SPEC_05943",
+      "name": "Dibutyl phthalate",
+      "short_name": "Dibutyl phthalate",
+      "formula": "C16H22O4",
+      "adduct": "[M+H]+",
+      "category": "Plasticizer",
+      "chemical_class": "Phthalate plasticizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen",
+        "Corning"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen+Corning",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 279.15861,
+      "db_rt": 3.244,
+      "ppm": 0.73,
+      "cosine_85": 0.9792,
+      "entropy_85": 0.7769,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9651,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 149.0238,
+          "ref_mz": 149.0236,
+          "dmz_mda": 0.21,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9792
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 7983,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=991",
+      "query_key": "991",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 205.08603,
+      "query_rt": 3.245,
+      "query_usable_peaks_85": 2,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0230",
+      "spectrum_id": "LCAT_MC_SPEC_03222",
+      "name": "Monobutyl phthalate (DBP in-source fragment)",
+      "short_name": "Monobutyl phthalate",
+      "formula": "C12H14O4",
+      "adduct": "[M-H2O+H]+",
+      "category": "Plasticizer",
+      "chemical_class": "Phthalate plasticizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 205.08571,
+      "db_rt": 3.289,
+      "ppm": 1.56,
+      "cosine_85": 0.9787,
+      "entropy_85": 0.8732,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.9726,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 149.0238,
+          "ref_mz": 149.0236,
+          "dmz_mda": 0.3,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9787
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 8551,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1856",
+      "query_key": "1856",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 226.95181,
+      "query_rt": 6.278,
+      "query_usable_peaks_85": 7,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0015",
+      "spectrum_id": "LCAT_MC_SPEC_00041",
+      "name": "Sodium formate cluster [Na4(HCOO)3]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C3H3Na4O6+",
+      "adduct": "[M]+",
+      "category": "Salt cluster",
+      "chemical_class": "Inorganic borosilicate sodium formate cluster",
+      "level": "Level_2b",
+      "grade": "C",
+      "spec_tier": "B3_UnverifiedPurity_2023CSV",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Corning"
+      ],
+      "containers_str": "Corning",
+      "container_bucket": "Corning-only",
+      "db_mz": 226.9502,
+      "db_rt": 1.06,
+      "ppm": 7.11,
+      "cosine_85": 0.9714,
+      "entropy_85": 0.8944,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9713,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.977,
+          "dmz_mda": -0.11,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9676
+        },
+        {
+          "q_mz": 158.9647,
+          "ref_mz": 158.964,
+          "dmz_mda": 0.68,
+          "q_rel": 0.015,
+          "ref_rel": 0.259,
+          "contrib": 0.0039
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 339,
+      "group_scan_counts": {
+        "cap_high": 107,
+        "cap_med": 91,
+        "cap_low": 47,
+        "no_cap": 94
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 59,
+        "Blank_RB2_10_2_C4000-53G.mzML": 48,
+        "Blank_RB5_C4000-54G.mzML": 46,
+        "Blank_RB6_C4000-54A.mzML": 45,
+        "Blank_RB4_C5000-54Y.mzML": 47,
+        "Blank_RB8_Blank_no_cap.mzML": 45,
+        "Blank_RB2_10_2_no_cap.mzML": 49
+      }
+    },
+    {
+      "query_idx": 2371,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1887",
+      "query_key": "1887",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 531.40758,
+      "query_rt": 6.378,
+      "query_usable_peaks_85": 10,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0258",
+      "spectrum_id": "LCAT_E_SPEC_02049",
+      "name": "Didodecyl 3,3'-thiodipropionate sulfoxide (Oxidized DLTDP / Irganox PS 800 sulfoxide)",
+      "short_name": "Oxidized DLTDP",
+      "formula": "C30H58O5S",
+      "adduct": "[M+H]+",
+      "category": "Antioxidant",
+      "chemical_class": "plastic_stabilizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 531.40862,
+      "db_rt": 10.343,
+      "ppm": -1.96,
+      "cosine_85": 0.9702,
+      "entropy_85": 0.6847,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.8746,
+      "matched_peaks_50": 5,
+      "top_fragments": [
+        {
+          "q_mz": 105.0007,
+          "ref_mz": 105.0006,
+          "dmz_mda": 0.16,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9648
+        },
+        {
+          "q_mz": 85.1016,
+          "ref_mz": 85.1037,
+          "dmz_mda": -2.02,
+          "q_rel": 0.094,
+          "ref_rel": 0.059,
+          "contrib": 0.0054
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1146,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2023",
+      "query_key": "2023",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 663.45276,
+      "query_rt": 6.937,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0004",
+      "spectrum_id": "LCAT_MC_SPEC_02637",
+      "name": "Alcanox 240 / Oxidized Irgafos 168 [Tris(2,4-di-tert-butylphenyl) phosphate]",
+      "short_name": "Oxidized Irgafos 168",
+      "formula": "C42H63O4P",
+      "adduct": "[M+H]+",
+      "category": "Antioxidant",
+      "chemical_class": "plastic_stabilizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 663.45391,
+      "db_rt": 13.746,
+      "ppm": -1.73,
+      "cosine_85": 0.9513,
+      "entropy_85": 0.8353,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.9411,
+      "matched_peaks_50": 5,
+      "top_fragments": [
+        {
+          "q_mz": 495.268,
+          "ref_mz": 495.2654,
+          "dmz_mda": 2.61,
+          "q_rel": 0.86,
+          "ref_rel": 1.0,
+          "contrib": 0.3768
+        },
+        {
+          "q_mz": 439.2041,
+          "ref_mz": 439.203,
+          "dmz_mda": 1.14,
+          "q_rel": 1.0,
+          "ref_rel": 0.801,
+          "contrib": 0.3509
+        },
+        {
+          "q_mz": 383.1434,
+          "ref_mz": 383.1404,
+          "dmz_mda": 2.96,
+          "q_rel": 0.547,
+          "ref_rel": 0.643,
+          "contrib": 0.1539
+        },
+        {
+          "q_mz": 327.0808,
+          "ref_mz": 327.0779,
+          "dmz_mda": 2.94,
+          "q_rel": 0.342,
+          "ref_rel": 0.465,
+          "contrib": 0.0697
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 6,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 6,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1394,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=101",
+      "query_key": "101",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 239.14882,
+      "query_rt": 0.345,
+      "query_usable_peaks_85": 6,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_3527",
+      "spectrum_id": "LCAT_MC_SPEC_05903",
+      "name": "Ethoxylate-derived PEG oligomer / in-source fragment (C10H22O6, elutes ~5.0m)",
+      "short_name": "PEG oligomer (in-source fragment)",
+      "formula": "C10H22O6",
+      "adduct": "[M+H]+",
+      "category": "Polyether / surfactant",
+      "chemical_class": "surfactant_alkyl_ethoxylate_ISF",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Axygen"
+      ],
+      "containers_str": "Axygen",
+      "container_bucket": "Axygen-only",
+      "db_mz": 239.14929,
+      "db_rt": 5.564,
+      "ppm": -1.97,
+      "cosine_85": 0.9507,
+      "entropy_85": 0.7187,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9259,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 89.0599,
+          "ref_mz": 89.0599,
+          "dmz_mda": 0.01,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9305
+        },
+        {
+          "q_mz": 133.0871,
+          "ref_mz": 133.086,
+          "dmz_mda": 1.09,
+          "q_rel": 0.208,
+          "ref_rel": 0.105,
+          "contrib": 0.0203
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 5866,
+      "query_title": "Blank_RB4_C5000-54Y.mzML | controllerType=0 controllerNumber=1 scan=1671",
+      "query_key": "1671",
+      "source_file": "Blank_RB4_C5000-54Y.mzML",
+      "sample_group": "cap_low",
+      "query_pol": "Pos",
+      "query_mz": 430.91293,
+      "query_rt": 5.493,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0618",
+      "spectrum_id": "LCAT_MC_SPEC_01705",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91415,
+      "db_rt": 18.941,
+      "ppm": -2.82,
+      "cosine_85": 0.9439,
+      "entropy_85": 0.8185,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9162,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9768,
+          "ref_mz": 90.9766,
+          "dmz_mda": 0.17,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.9237
+        },
+        {
+          "q_mz": 158.9651,
+          "ref_mz": 158.964,
+          "dmz_mda": 1.05,
+          "q_rel": 0.354,
+          "ref_rel": 0.062,
+          "contrib": 0.0202
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 26,
+      "group_scan_counts": {
+        "cap_high": 10,
+        "cap_med": 7,
+        "cap_low": 3,
+        "no_cap": 6
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 4,
+        "Blank_RB2_10_2_C4000-53G.mzML": 6,
+        "Blank_RB5_C4000-54G.mzML": 4,
+        "Blank_RB6_C4000-54A.mzML": 3,
+        "Blank_RB4_C5000-54Y.mzML": 3,
+        "Blank_RB8_Blank_no_cap.mzML": 3,
+        "Blank_RB2_10_2_no_cap.mzML": 3
+      }
+    },
+    {
+      "query_idx": 831,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1497",
+      "query_key": "1497",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 362.92557,
+      "query_rt": 5.064,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0420",
+      "spectrum_id": "LCAT_MC_SPEC_01199",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 362.92672,
+      "db_rt": 17.413,
+      "ppm": -3.18,
+      "cosine_85": 0.9381,
+      "entropy_85": 0.7911,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9139,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9769,
+          "dmz_mda": 0.06,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7856
+        },
+        {
+          "q_mz": 158.9655,
+          "ref_mz": 158.9643,
+          "dmz_mda": 1.24,
+          "q_rel": 0.352,
+          "ref_rel": 0.552,
+          "contrib": 0.1524
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 7,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1,
+        "no_cap": 2
+      },
+      "n_files_detected": 5,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 2,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 2
+      }
+    },
+    {
+      "query_idx": 2746,
+      "query_title": "Blank_RB5_C4000-54G.mzML | controllerType=0 controllerNumber=1 scan=81",
+      "query_key": "81",
+      "source_file": "Blank_RB5_C4000-54G.mzML",
+      "sample_group": "cap_med",
+      "query_pol": "Pos",
+      "query_mz": 430.91354,
+      "query_rt": 0.278,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0619",
+      "spectrum_id": "LCAT_MC_SPEC_01706",
+      "name": "Sodium formate inorganic ESI cluster [Na(HCOONa)6]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C6H6Na7O12",
+      "adduct": "[Na7(HCOO)6]+",
+      "category": "Salt cluster",
+      "chemical_class": "inorganic_salt_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91432,
+      "db_rt": 17.253,
+      "ppm": -1.8,
+      "cosine_85": 0.9221,
+      "entropy_85": 0.7515,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.9109,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.04,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8803
+        },
+        {
+          "q_mz": 158.9643,
+          "ref_mz": 158.9644,
+          "dmz_mda": -0.06,
+          "q_rel": 0.455,
+          "ref_rel": 0.104,
+          "contrib": 0.0417
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 81,
+      "group_scan_counts": {
+        "cap_high": 26,
+        "cap_med": 20,
+        "cap_low": 11,
+        "no_cap": 24
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 16,
+        "Blank_RB2_10_2_C4000-53G.mzML": 10,
+        "Blank_RB5_C4000-54G.mzML": 10,
+        "Blank_RB6_C4000-54A.mzML": 10,
+        "Blank_RB4_C5000-54Y.mzML": 11,
+        "Blank_RB8_Blank_no_cap.mzML": 11,
+        "Blank_RB2_10_2_no_cap.mzML": 13
+      }
+    },
+    {
+      "query_idx": 2265,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1735",
+      "query_key": "1735",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 429.08963,
+      "query_rt": 5.835,
+      "query_usable_peaks_85": 14,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1989",
+      "spectrum_id": "LCAT_MC_SPEC_04198",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 429.08917,
+      "db_rt": 13.873,
+      "ppm": 1.07,
+      "cosine_85": 0.9175,
+      "entropy_85": 0.6801,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.8585,
+      "matched_peaks_50": 5,
+      "top_fragments": [
+        {
+          "q_mz": 91.0577,
+          "ref_mz": 91.0576,
+          "dmz_mda": 0.09,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.746
+        },
+        {
+          "q_mz": 167.0566,
+          "ref_mz": 167.0559,
+          "dmz_mda": 0.75,
+          "q_rel": 0.476,
+          "ref_rel": 0.409,
+          "contrib": 0.1451
+        },
+        {
+          "q_mz": 149.0454,
+          "ref_mz": 149.0452,
+          "dmz_mda": 0.26,
+          "q_rel": 0.124,
+          "ref_rel": 0.227,
+          "contrib": 0.021
+        },
+        {
+          "q_mz": 359.0273,
+          "ref_mz": 359.0286,
+          "dmz_mda": -1.32,
+          "q_rel": 0.185,
+          "ref_rel": 0.039,
+          "contrib": 0.0053
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2074,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1435",
+      "query_key": "1435",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 355.06924,
+      "query_rt": 4.778,
+      "query_usable_peaks_85": 13,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1077",
+      "spectrum_id": "LCAT_MC_SPEC_02897",
+      "name": "Carboline alkaloids [C19H12F2N2OS]",
+      "short_name": "Carboline alkaloids",
+      "formula": "C19H12F2N2OS",
+      "adduct": "[M+H]+",
+      "category": "Predicted class only",
+      "chemical_class": "Carboline alkaloids | Anthranilic acid alkaloids",
+      "level": "Level_3",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 355.07021,
+      "db_rt": 12.546,
+      "ppm": -2.72,
+      "cosine_85": 0.917,
+      "entropy_85": 0.7317,
+      "matched_peaks_85": 4,
+      "cosine_50": 0.8496,
+      "matched_peaks_50": 6,
+      "top_fragments": [
+        {
+          "q_mz": 91.0577,
+          "ref_mz": 91.0573,
+          "dmz_mda": 0.33,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8368
+        },
+        {
+          "q_mz": 268.982,
+          "ref_mz": 268.978,
+          "dmz_mda": 4.08,
+          "q_rel": 0.121,
+          "ref_rel": 0.396,
+          "contrib": 0.04
+        },
+        {
+          "q_mz": 285.012,
+          "ref_mz": 285.0095,
+          "dmz_mda": 2.52,
+          "q_rel": 0.345,
+          "ref_rel": 0.126,
+          "contrib": 0.0365
+        },
+        {
+          "q_mz": 114.0741,
+          "ref_mz": 114.0733,
+          "dmz_mda": 0.84,
+          "q_rel": 0.126,
+          "ref_rel": 0.036,
+          "contrib": 0.0038
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 2,
+      "group_scan_counts": {
+        "cap_high": 2
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 2
+      }
+    },
+    {
+      "query_idx": 2069,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1428",
+      "query_key": "1428",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 371.10088,
+      "query_rt": 4.751,
+      "query_usable_peaks_85": 17,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0447",
+      "spectrum_id": "LCAT_MC_SPEC_03895",
+      "name": "Linear PDMS L7 in-source fragment [M+H-H2O-D2]+ (NOT Cyclic D5)",
+      "short_name": "Linear PDMS L7 in-source fragment",
+      "formula": "C10H30O5Si5",
+      "adduct": "[M+H]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_linear_ISF",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 371.10112,
+      "db_rt": 5.412,
+      "ppm": -0.66,
+      "cosine_85": 0.897,
+      "entropy_85": 0.8223,
+      "matched_peaks_85": 11,
+      "cosine_50": 0.8635,
+      "matched_peaks_50": 15,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0575,
+          "dmz_mda": 0.1,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7629
+        },
+        {
+          "q_mz": 285.0106,
+          "ref_mz": 285.0101,
+          "dmz_mda": 0.49,
+          "q_rel": 0.347,
+          "ref_rel": 0.272,
+          "contrib": 0.0721
+        },
+        {
+          "q_mz": 268.9792,
+          "ref_mz": 268.9786,
+          "dmz_mda": 0.67,
+          "q_rel": 0.112,
+          "ref_rel": 0.589,
+          "contrib": 0.0505
+        },
+        {
+          "q_mz": 299.0628,
+          "ref_mz": 299.0625,
+          "dmz_mda": 0.27,
+          "q_rel": 0.052,
+          "ref_rel": 0.069,
+          "contrib": 0.0027
+        },
+        {
+          "q_mz": 114.0736,
+          "ref_mz": 114.0737,
+          "dmz_mda": -0.03,
+          "q_rel": 0.137,
+          "ref_rel": 0.023,
+          "contrib": 0.0024
+        },
+        {
+          "q_mz": 267.0007,
+          "ref_mz": 266.9993,
+          "dmz_mda": 1.4,
+          "q_rel": 0.022,
+          "ref_rel": 0.137,
+          "contrib": 0.0023
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 3
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 3
+      }
+    },
+    {
+      "query_idx": 2486,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2088",
+      "query_key": "2088",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 684.20288,
+      "query_rt": 7.084,
+      "query_usable_peaks_85": 30,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_2920",
+      "spectrum_id": "LCAT_MC_SPEC_05266",
+      "name": "Cyclic PDMS D9 [Poly(dimethylsiloxane) cyclic 9-mer]",
+      "short_name": "Cyclic PDMS D9",
+      "formula": "C18H54O9Si9",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_cyclic",
+      "level": "Level_1",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 684.20232,
+      "db_rt": 14.437,
+      "ppm": 0.82,
+      "cosine_85": 0.8959,
+      "entropy_85": 0.8321,
+      "matched_peaks_85": 17,
+      "cosine_50": 0.8416,
+      "matched_peaks_50": 18,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0574,
+          "dmz_mda": 0.25,
+          "q_rel": 1.0,
+          "ref_rel": 0.917,
+          "contrib": 0.3613
+        },
+        {
+          "q_mz": 359.0297,
+          "ref_mz": 359.0283,
+          "dmz_mda": 1.32,
+          "q_rel": 0.591,
+          "ref_rel": 1.0,
+          "contrib": 0.2331
+        },
+        {
+          "q_mz": 225.0437,
+          "ref_mz": 225.0429,
+          "dmz_mda": 0.84,
+          "q_rel": 0.322,
+          "ref_rel": 0.609,
+          "contrib": 0.0772
+        },
+        {
+          "q_mz": 167.0559,
+          "ref_mz": 167.0554,
+          "dmz_mda": 0.5,
+          "q_rel": 0.425,
+          "ref_rel": 0.347,
+          "contrib": 0.0582
+        },
+        {
+          "q_mz": 239.0958,
+          "ref_mz": 239.0949,
+          "dmz_mda": 0.92,
+          "q_rel": 0.332,
+          "ref_rel": 0.299,
+          "contrib": 0.0392
+        },
+        {
+          "q_mz": 285.0104,
+          "ref_mz": 285.0096,
+          "dmz_mda": 0.8,
+          "q_rel": 0.204,
+          "ref_rel": 0.446,
+          "contrib": 0.0359
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 4,
+      "group_scan_counts": {
+        "cap_high": 1,
+        "cap_med": 2,
+        "cap_low": 1
+      },
+      "n_files_detected": 4,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2414,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1948",
+      "query_key": "1948",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 536.16516,
+      "query_rt": 6.603,
+      "query_usable_peaks_85": 27,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_3905",
+      "spectrum_id": "LCAT_MC_SPEC_06326",
+      "name": "Polydimethylsiloxane siloxane isomer / ISF (NOT Cyclic D7)",
+      "short_name": "PDMS oligomer",
+      "formula": "C14H42O7Si7",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_unassigned",
+      "level": "Level_3",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Axygen"
+      ],
+      "containers_str": "Axygen",
+      "container_bucket": "Axygen-only",
+      "db_mz": 536.16534,
+      "db_rt": 13.858,
+      "ppm": -0.33,
+      "cosine_85": 0.8953,
+      "entropy_85": 0.8432,
+      "matched_peaks_85": 11,
+      "cosine_50": 0.8427,
+      "matched_peaks_50": 12,
+      "top_fragments": [
+        {
+          "q_mz": 299.0626,
+          "ref_mz": 299.0614,
+          "dmz_mda": 1.17,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.5128
+        },
+        {
+          "q_mz": 167.0559,
+          "ref_mz": 167.0554,
+          "dmz_mda": 0.51,
+          "q_rel": 0.548,
+          "ref_rel": 0.539,
+          "contrib": 0.1516
+        },
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0573,
+          "dmz_mda": 0.23,
+          "q_rel": 0.312,
+          "ref_rel": 0.595,
+          "contrib": 0.0953
+        },
+        {
+          "q_mz": 149.0451,
+          "ref_mz": 149.0448,
+          "dmz_mda": 0.32,
+          "q_rel": 0.172,
+          "ref_rel": 0.616,
+          "contrib": 0.0543
+        },
+        {
+          "q_mz": 344.9766,
+          "ref_mz": 344.9761,
+          "dmz_mda": 0.54,
+          "q_rel": 0.162,
+          "ref_rel": 0.404,
+          "contrib": 0.0336
+        },
+        {
+          "q_mz": 281.0512,
+          "ref_mz": 281.0509,
+          "dmz_mda": 0.25,
+          "q_rel": 0.154,
+          "ref_rel": 0.314,
+          "contrib": 0.0249
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 5,
+      "group_scan_counts": {
+        "cap_high": 2,
+        "cap_med": 2,
+        "cap_low": 1
+      },
+      "n_files_detected": 5,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB4_C5000-54Y.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2073,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1433",
+      "query_key": "1433",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 519.13792,
+      "query_rt": 4.772,
+      "query_usable_peaks_85": 10,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_3883",
+      "spectrum_id": "LCAT_MC_SPEC_06301",
+      "name": "Cyclic PDMS D7 [Poly(dimethylsiloxane) cyclic 7-mer]",
+      "short_name": "Cyclic PDMS D7",
+      "formula": "C14H42O7Si7",
+      "adduct": "[M+H]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_cyclic",
+      "level": "Level_1",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Axygen"
+      ],
+      "containers_str": "Axygen",
+      "container_bucket": "Axygen-only",
+      "db_mz": 519.13981,
+      "db_rt": 11.353,
+      "ppm": -3.65,
+      "cosine_85": 0.8535,
+      "entropy_85": 0.7519,
+      "matched_peaks_85": 6,
+      "cosine_50": 0.8526,
+      "matched_peaks_50": 7,
+      "top_fragments": [
+        {
+          "q_mz": 299.0625,
+          "ref_mz": 299.0624,
+          "dmz_mda": 0.07,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.6788
+        },
+        {
+          "q_mz": 167.0558,
+          "ref_mz": 167.0558,
+          "dmz_mda": -0.02,
+          "q_rel": 0.608,
+          "ref_rel": 0.238,
+          "contrib": 0.0983
+        },
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0575,
+          "dmz_mda": 0.14,
+          "q_rel": 0.495,
+          "ref_rel": 0.067,
+          "contrib": 0.0227
+        },
+        {
+          "q_mz": 281.0534,
+          "ref_mz": 281.0516,
+          "dmz_mda": 1.85,
+          "q_rel": 0.174,
+          "ref_rel": 0.184,
+          "contrib": 0.0217
+        },
+        {
+          "q_mz": 149.0462,
+          "ref_mz": 149.0451,
+          "dmz_mda": 1.12,
+          "q_rel": 0.203,
+          "ref_rel": 0.129,
+          "contrib": 0.0178
+        },
+        {
+          "q_mz": 344.9778,
+          "ref_mz": 344.977,
+          "dmz_mda": 0.77,
+          "q_rel": 0.112,
+          "ref_rel": 0.188,
+          "contrib": 0.0142
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 968,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1702",
+      "query_key": "1702",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 420.88425,
+      "query_rt": 5.816,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1946",
+      "spectrum_id": "LCAT_MC_SPEC_04145",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 420.88563,
+      "db_rt": 18.618,
+      "ppm": -3.29,
+      "cosine_85": 0.8338,
+      "entropy_85": 0.5446,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.786,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 90.9769,
+          "ref_mz": 90.9769,
+          "dmz_mda": 0.06,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.8338
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 19,
+      "group_scan_counts": {
+        "cap_high": 9,
+        "cap_med": 4,
+        "cap_low": 1,
+        "no_cap": 5
+      },
+      "n_files_detected": 7,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 8,
+        "Blank_RB2_10_2_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 2,
+        "Blank_RB6_C4000-54A.mzML": 2,
+        "Blank_RB4_C5000-54Y.mzML": 1,
+        "Blank_RB8_Blank_no_cap.mzML": 2,
+        "Blank_RB2_10_2_no_cap.mzML": 3
+      }
+    },
+    {
+      "query_idx": 2272,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1745",
+      "query_key": "1745",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 355.06879,
+      "query_rt": 5.871,
+      "query_usable_peaks_85": 5,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1658",
+      "spectrum_id": "LCAT_MC_SPEC_03796",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 355.07018,
+      "db_rt": 5.399,
+      "ppm": -3.92,
+      "cosine_85": 0.8285,
+      "entropy_85": 0.7048,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.7194,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 91.0579,
+          "ref_mz": 91.0576,
+          "dmz_mda": 0.37,
+          "q_rel": 1.0,
+          "ref_rel": 0.81,
+          "contrib": 0.5062
+        },
+        {
+          "q_mz": 285.0121,
+          "ref_mz": 285.01,
+          "dmz_mda": 2.11,
+          "q_rel": 0.515,
+          "ref_rel": 1.0,
+          "contrib": 0.3223
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 8156,
+      "query_title": "Blank_RB2_10_2_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1279",
+      "query_key": "1279",
+      "source_file": "Blank_RB2_10_2_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 475.29715,
+      "query_rt": 4.234,
+      "query_usable_peaks_85": 3,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0735",
+      "spectrum_id": "LCAT_MC_SPEC_01937",
+      "name": "Bis(2,4-di-tert-butylphenyl) hydrogen phosphate (Irgafos 168 hydrolysis product)",
+      "short_name": "Bis(2,4-di-tert-butylphenyl) hydrogen phosphate",
+      "formula": "C28H43O4P",
+      "adduct": "[M+H]+",
+      "category": "Antioxidant",
+      "chemical_class": "plastic_organophosphate_and_irgafos_antioxidant",
+      "level": "Level_2b",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 475.29729,
+      "db_rt": 8.814,
+      "ppm": -0.3,
+      "cosine_85": 0.8115,
+      "entropy_85": 0.8087,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.6476,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 251.048,
+          "ref_mz": 251.0469,
+          "dmz_mda": 1.11,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.6556
+        },
+        {
+          "q_mz": 307.11,
+          "ref_mz": 307.1098,
+          "dmz_mda": 0.27,
+          "q_rel": 1.0,
+          "ref_rel": 0.238,
+          "contrib": 0.1559
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 3,
+      "group_scan_counts": {
+        "cap_high": 1,
+        "cap_med": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1,
+        "Blank_RB5_C4000-54G.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 971,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1706",
+      "query_key": "1706",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 352.89777,
+      "query_rt": 5.831,
+      "query_usable_peaks_85": 6,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1642",
+      "spectrum_id": "LCAT_MC_SPEC_03772",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 352.89798,
+      "db_rt": 18.627,
+      "ppm": -0.61,
+      "cosine_85": 0.8095,
+      "entropy_85": 0.5968,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.7724,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 90.9774,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.59,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7081
+        },
+        {
+          "q_mz": 158.9654,
+          "ref_mz": 158.9643,
+          "dmz_mda": 1.09,
+          "q_rel": 0.385,
+          "ref_rel": 0.372,
+          "contrib": 0.1014
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2",
+        "SINGLE_PEAK_DOMINATED"
+      ],
+      "n_matched_scans": 6,
+      "group_scan_counts": {
+        "cap_high": 4,
+        "cap_med": 1,
+        "no_cap": 1
+      },
+      "n_files_detected": 3,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 4,
+        "Blank_RB6_C4000-54A.mzML": 1,
+        "Blank_RB2_10_2_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 7066,
+      "query_title": "Blank_RB8_Blank_no_cap.mzML | controllerType=0 controllerNumber=1 scan=1653",
+      "query_key": "1653",
+      "source_file": "Blank_RB8_Blank_no_cap.mzML",
+      "sample_group": "no_cap",
+      "query_pol": "Pos",
+      "query_mz": 430.9136,
+      "query_rt": 5.494,
+      "query_usable_peaks_85": 10,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_0621",
+      "spectrum_id": "LCAT_MC_SPEC_01710",
+      "name": "Sodium formate inorganic ESI cluster [Na(HCOONa)6]+",
+      "short_name": "Sodium formate cluster",
+      "formula": "C6H6Na7O12",
+      "adduct": "[Na7(HCOO)6]+",
+      "category": "Salt cluster",
+      "chemical_class": "inorganic_salt_cluster",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 430.91446,
+      "db_rt": 20.297,
+      "ppm": -1.98,
+      "cosine_85": 0.7948,
+      "entropy_85": 0.6,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.7355,
+      "matched_peaks_50": 3,
+      "top_fragments": [
+        {
+          "q_mz": 90.9773,
+          "ref_mz": 90.9768,
+          "dmz_mda": 0.5,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7442
+        },
+        {
+          "q_mz": 158.965,
+          "ref_mz": 158.9644,
+          "dmz_mda": 0.66,
+          "q_rel": 0.54,
+          "ref_rel": 0.087,
+          "contrib": 0.0351
+        },
+        {
+          "q_mz": 213.1052,
+          "ref_mz": 213.1207,
+          "dmz_mda": -15.56,
+          "q_rel": 0.266,
+          "ref_rel": 0.079,
+          "contrib": 0.0156
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "no_cap": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB8_Blank_no_cap.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1147,
+      "query_title": "Blank_RB2_10_1_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=2025",
+      "query_key": "2025",
+      "source_file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 706.49471,
+      "query_rt": 6.944,
+      "query_usable_peaks_85": 7,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_2984",
+      "spectrum_id": "LCAT_MC_SPEC_05332",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 706.49375,
+      "db_rt": 14.065,
+      "ppm": 1.35,
+      "cosine_85": 0.7841,
+      "entropy_85": 0.5745,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.7257,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 495.2686,
+          "ref_mz": 495.2654,
+          "dmz_mda": 3.2,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.5292
+        },
+        {
+          "q_mz": 439.2048,
+          "ref_mz": 439.203,
+          "dmz_mda": 1.81,
+          "q_rel": 0.795,
+          "ref_rel": 0.606,
+          "contrib": 0.2549
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_1_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2369,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1885",
+      "query_key": "1885",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 553.38929,
+      "query_rt": 6.37,
+      "query_usable_peaks_85": 8,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0296",
+      "spectrum_id": "LCAT_E_SPEC_02111",
+      "name": "Didodecyl 3,3'-thiodipropionate sulfoxide (Oxidized DLTDP / Irganox PS 800 sulfoxide)",
+      "short_name": "Oxidized DLTDP",
+      "formula": "C30H58O5S",
+      "adduct": "[M+Na]+",
+      "category": "Antioxidant",
+      "chemical_class": "plastic_stabilizer",
+      "level": "Level_2a",
+      "grade": "A",
+      "spec_tier": "B2_LowFrag",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "Eppendorf",
+        "Fisher"
+      ],
+      "containers_str": "Eppendorf+Fisher",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 553.39057,
+      "db_rt": 10.345,
+      "ppm": -2.31,
+      "cosine_85": 0.7733,
+      "entropy_85": 0.5155,
+      "matched_peaks_85": 1,
+      "cosine_50": 0.7412,
+      "matched_peaks_50": 1,
+      "top_fragments": [
+        {
+          "q_mz": 313.1827,
+          "ref_mz": 313.18,
+          "dmz_mda": 2.68,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.7733
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_1",
+        "SINGLE_PEAK_DOMINATED",
+        "DB_TIER_B2_LOWFRAG"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1971,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1237",
+      "query_key": "1237",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 429.08881,
+      "query_rt": 4.081,
+      "query_usable_peaks_85": 9,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_MC_POS_1990",
+      "spectrum_id": "LCAT_MC_SPEC_04200",
+      "name": "Unknown",
+      "short_name": "Unknown",
+      "formula": "",
+      "adduct": "[M+H]+",
+      "category": "Unknown",
+      "chemical_class": "Unannotated Fisher leachable",
+      "level": "Level_5",
+      "grade": "B",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Fisher"
+      ],
+      "containers_str": "Fisher",
+      "container_bucket": "Fisherbrand-only",
+      "db_mz": 429.08942,
+      "db_rt": 14.428,
+      "ppm": -1.43,
+      "cosine_85": 0.7687,
+      "entropy_85": 0.5349,
+      "matched_peaks_85": 2,
+      "cosine_50": 0.609,
+      "matched_peaks_50": 2,
+      "top_fragments": [
+        {
+          "q_mz": 91.058,
+          "ref_mz": 91.0576,
+          "dmz_mda": 0.46,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.6066
+        },
+        {
+          "q_mz": 167.0562,
+          "ref_mz": 167.0557,
+          "dmz_mda": 0.54,
+          "q_rel": 0.577,
+          "ref_rel": 0.463,
+          "contrib": 0.1621
+        }
+      ],
+      "audit_flags": [
+        "LOW_PEAKS_2"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1816,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=932",
+      "query_key": "932",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 356.27994,
+      "query_rt": 3.052,
+      "query_usable_peaks_85": 6,
+      "verdict": "remove",
+      "hit_kind": "std",
+      "feature_id": "LCAT_STD_L1_0373",
+      "spectrum_id": "LCAT_STD_L1_0373",
+      "name": "Triton X-100 EO(3) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=3] [Level 1 Standard]",
+      "short_name": "Triton X-100 EO(3) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=3]",
+      "formula": "C20H34O4",
+      "adduct": "[M+NH4]+",
+      "category": "Authentic Standard (L1)",
+      "chemical_class": "Level1_Authentic_Standard",
+      "level": "Level_1",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "AuthenticStandard"
+      ],
+      "containers_str": "AuthenticStandard",
+      "container_bucket": "AuthenticStandard",
+      "db_mz": 356.27954,
+      "db_rt": 3.686,
+      "ppm": 1.12,
+      "cosine_85": 0.7595,
+      "entropy_85": 0.6166,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.7511,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 121.0658,
+          "ref_mz": 121.0672,
+          "dmz_mda": -1.43,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.4839
+        },
+        {
+          "q_mz": 165.0922,
+          "ref_mz": 165.0939,
+          "dmz_mda": -1.75,
+          "q_rel": 0.521,
+          "ref_rel": 0.739,
+          "contrib": 0.1861
+        },
+        {
+          "q_mz": 89.0598,
+          "ref_mz": 89.0615,
+          "dmz_mda": -1.75,
+          "q_rel": 0.346,
+          "ref_rel": 0.535,
+          "contrib": 0.0896
+        }
+      ],
+      "audit_flags": [
+        "LEVEL1_STANDARD_MATCH"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 2342,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=1843",
+      "query_key": "1843",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 776.23273,
+      "query_rt": 6.222,
+      "query_usable_peaks_85": 30,
+      "verdict": "remove",
+      "hit_kind": "db",
+      "feature_id": "LCAT_E_POS_0490",
+      "spectrum_id": "LCAT_MC_SPEC_05514",
+      "name": "Linear PDMS L10 [alpha,omega-Dihydroxypolydimethylsiloxane 10-mer]",
+      "short_name": "Linear PDMS L10",
+      "formula": "C20H62O11Si10",
+      "adduct": "[M+NH4]+",
+      "category": "Siloxane (PDMS)",
+      "chemical_class": "polymer_PDMS_linear",
+      "level": "Level_2b",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_UNANNOTATED_LEACHABLE",
+      "containers": [
+        "Eppendorf",
+        "Fisher",
+        "Axygen"
+      ],
+      "containers_str": "Eppendorf+Fisher+Axygen",
+      "container_bucket": "Cross-container (>=2)",
+      "db_mz": 776.23329,
+      "db_rt": 8.626,
+      "ppm": -0.73,
+      "cosine_85": 0.7332,
+      "entropy_85": 0.7691,
+      "matched_peaks_85": 16,
+      "cosine_50": 0.7273,
+      "matched_peaks_50": 17,
+      "top_fragments": [
+        {
+          "q_mz": 91.0576,
+          "ref_mz": 91.0572,
+          "dmz_mda": 0.37,
+          "q_rel": 1.0,
+          "ref_rel": 0.536,
+          "contrib": 0.2327
+        },
+        {
+          "q_mz": 299.0626,
+          "ref_mz": 299.0612,
+          "dmz_mda": 1.38,
+          "q_rel": 0.504,
+          "ref_rel": 0.697,
+          "contrib": 0.1526
+        },
+        {
+          "q_mz": 285.0104,
+          "ref_mz": 285.0092,
+          "dmz_mda": 1.19,
+          "q_rel": 0.413,
+          "ref_rel": 0.721,
+          "contrib": 0.1291
+        },
+        {
+          "q_mz": 359.0296,
+          "ref_mz": 359.0279,
+          "dmz_mda": 1.72,
+          "q_rel": 0.272,
+          "ref_rel": 0.567,
+          "contrib": 0.0669
+        },
+        {
+          "q_mz": 355.0714,
+          "ref_mz": 355.0693,
+          "dmz_mda": 2.06,
+          "q_rel": 0.138,
+          "ref_rel": 1.0,
+          "contrib": 0.0599
+        },
+        {
+          "q_mz": 225.0435,
+          "ref_mz": 225.0426,
+          "dmz_mda": 0.85,
+          "q_rel": 0.25,
+          "ref_rel": 0.28,
+          "contrib": 0.0304
+        }
+      ],
+      "audit_flags": [],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1822,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=940",
+      "query_key": "940",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 444.33179,
+      "query_rt": 3.081,
+      "query_usable_peaks_85": 11,
+      "verdict": "remove",
+      "hit_kind": "std",
+      "feature_id": "LCAT_STD_L1_0380",
+      "spectrum_id": "LCAT_STD_L1_0380",
+      "name": "Triton X-100 EO(5) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=5] [Level 1 Standard]",
+      "short_name": "Triton X-100 EO(5) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=5]",
+      "formula": "C24H42O6",
+      "adduct": "[M+NH4]+",
+      "category": "Authentic Standard (L1)",
+      "chemical_class": "Level1_Authentic_Standard",
+      "level": "Level_1",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "AuthenticStandard"
+      ],
+      "containers_str": "AuthenticStandard",
+      "container_bucket": "AuthenticStandard",
+      "db_mz": 444.33196,
+      "db_rt": 3.742,
+      "ppm": -0.38,
+      "cosine_85": 0.7061,
+      "entropy_85": 0.4663,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.746,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 121.0659,
+          "ref_mz": 121.0669,
+          "dmz_mda": -0.95,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.4781
+        },
+        {
+          "q_mz": 89.0601,
+          "ref_mz": 89.0612,
+          "dmz_mda": -1.13,
+          "q_rel": 0.536,
+          "ref_rel": 0.815,
+          "contrib": 0.2089
+        },
+        {
+          "q_mz": 165.0921,
+          "ref_mz": 165.0928,
+          "dmz_mda": -0.73,
+          "q_rel": 0.414,
+          "ref_rel": 0.097,
+          "contrib": 0.0191
+        }
+      ],
+      "audit_flags": [
+        "LEVEL1_STANDARD_MATCH"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    },
+    {
+      "query_idx": 1818,
+      "query_title": "Blank_RB2_10_2_C4000-53G.mzML | controllerType=0 controllerNumber=1 scan=935",
+      "query_key": "935",
+      "source_file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "sample_group": "cap_high",
+      "query_pol": "Pos",
+      "query_mz": 400.30557,
+      "query_rt": 3.063,
+      "query_usable_peaks_85": 13,
+      "verdict": "remove",
+      "hit_kind": "std",
+      "feature_id": "LCAT_STD_L1_0377",
+      "spectrum_id": "LCAT_STD_L1_0377",
+      "name": "Triton X-100 EO(4) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=4] [Level 1 Standard]",
+      "short_name": "Triton X-100 EO(4) [4-(1,1,3,3-Tetramethylbutyl)phenyl-polyethylene glycol n=4]",
+      "formula": "C22H38O5",
+      "adduct": "[M+NH4]+",
+      "category": "Authentic Standard (L1)",
+      "chemical_class": "Level1_Authentic_Standard",
+      "level": "Level_1",
+      "grade": "A",
+      "spec_tier": "A_High",
+      "action": "EXCLUDE_CONFIRMED_EXOGENOUS",
+      "containers": [
+        "AuthenticStandard"
+      ],
+      "containers_str": "AuthenticStandard",
+      "container_bucket": "AuthenticStandard",
+      "db_mz": 400.30575,
+      "db_rt": 3.682,
+      "ppm": -0.44,
+      "cosine_85": 0.7043,
+      "entropy_85": 0.4695,
+      "matched_peaks_85": 3,
+      "cosine_50": 0.76,
+      "matched_peaks_50": 4,
+      "top_fragments": [
+        {
+          "q_mz": 121.0654,
+          "ref_mz": 121.0669,
+          "dmz_mda": -1.52,
+          "q_rel": 1.0,
+          "ref_rel": 1.0,
+          "contrib": 0.5205
+        },
+        {
+          "q_mz": 89.0604,
+          "ref_mz": 89.0608,
+          "dmz_mda": -0.43,
+          "q_rel": 0.821,
+          "ref_rel": 0.398,
+          "contrib": 0.1701
+        },
+        {
+          "q_mz": 233.192,
+          "ref_mz": 233.1926,
+          "dmz_mda": -0.61,
+          "q_rel": 0.381,
+          "ref_rel": 0.069,
+          "contrib": 0.0137
+        }
+      ],
+      "audit_flags": [
+        "LEVEL1_STANDARD_MATCH"
+      ],
+      "n_matched_scans": 1,
+      "group_scan_counts": {
+        "cap_high": 1
+      },
+      "n_files_detected": 1,
+      "files_detected": {
+        "Blank_RB2_10_2_C4000-53G.mzML": 1
+      }
+    }
+  ],
+  "file_parse_stats": [
+    {
+      "file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "format": "mzml",
+      "total_scans": 2505,
+      "ms1_scans": 1170,
+      "ms2_scans": 1335,
+      "spectra_parsed": 1335,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1335,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1335,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "format": "mzml",
+      "total_scans": 2507,
+      "ms1_scans": 1140,
+      "ms2_scans": 1367,
+      "spectra_parsed": 1367,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1367,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1367,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Blank_RB5_C4000-54G.mzML",
+      "format": "mzml",
+      "total_scans": 2557,
+      "ms1_scans": 1351,
+      "ms2_scans": 1206,
+      "spectra_parsed": 1206,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1206,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1206,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Blank_RB6_C4000-54A.mzML",
+      "format": "mzml",
+      "total_scans": 2570,
+      "ms1_scans": 1388,
+      "ms2_scans": 1182,
+      "spectra_parsed": 1182,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1182,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1182,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Blank_RB4_C5000-54Y.mzML",
+      "format": "mzml",
+      "total_scans": 2566,
+      "ms1_scans": 1366,
+      "ms2_scans": 1200,
+      "spectra_parsed": 1200,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1200,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1200,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Blank_RB8_Blank_no_cap.mzML",
+      "format": "mzml",
+      "total_scans": 2552,
+      "ms1_scans": 1375,
+      "ms2_scans": 1177,
+      "spectra_parsed": 1177,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1177,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1177,
+      "neg": 0,
+      "unknown_pol": 0
+    },
+    {
+      "file": "Blank_RB2_10_2_no_cap.mzML",
+      "format": "mzml",
+      "total_scans": 2501,
+      "ms1_scans": 1056,
+      "ms2_scans": 1445,
+      "spectra_parsed": 1445,
+      "ms2_empty": 0,
+      "ms2_no_prec": 0,
+      "centroid_ms2": 1445,
+      "profile_ms2": 0,
+      "numpress_errors": 0,
+      "pos": 1445,
+      "neg": 0,
+      "unknown_pol": 0
+    }
+  ],
+  "per_cap_dose_response": [
+    {
+      "label": "C4000-53G (++++) rep1",
+      "file": "Blank_RB2_10_1_C4000-53G.mzML",
+      "group": "cap_high",
+      "ms2_total": 1335,
+      "usable_85": 1334,
+      "confirmed_scans_85": 120,
+      "confirmed_rate_pct": 8.996,
+      "unique_features_85": 14,
+      "unique_features_85_mp3": 3,
+      "categories": {
+        "Salt cluster": 3,
+        "Plasticizer": 2,
+        "Antioxidant": 2,
+        "Unknown": 5,
+        "Predicted class only": 1,
+        "Siloxane (PDMS)": 1
+      },
+      "top_hits": [
+        "Oxidized Irgafos 168 (LCAT_E_POS_0004, cos=0.95, mp=4, n=1)",
+        "PDMS oligomer (LCAT_MC_POS_3905, cos=0.84, mp=7, n=1)",
+        "Bis(2,4-di-tert-butylphenyl) hydrogen phosphate (LCAT_E_POS_0735, cos=0.81, mp=3, n=1)",
+        "Sodium formate cluster (LCAT_MC_POS_0015, cos=0.97, mp=2, n=59)",
+        "Sodium formate cluster (LCAT_MC_POS_0619, cos=0.90, mp=2, n=16)"
+      ]
+    },
+    {
+      "label": "C4000-53G (++++) rep2",
+      "file": "Blank_RB2_10_2_C4000-53G.mzML",
+      "group": "cap_high",
+      "ms2_total": 1367,
+      "usable_85": 1364,
+      "confirmed_scans_85": 112,
+      "confirmed_rate_pct": 8.211,
+      "unique_features_85": 25,
+      "unique_features_85_mp3": 12,
+      "categories": {
+        "Salt cluster": 3,
+        "Polyether / surfactant": 1,
+        "Authentic Standard (L1)": 3,
+        "Plasticizer": 2,
+        "Siloxane (PDMS)": 5,
+        "Unknown": 5,
+        "Predicted class only": 3,
+        "Antioxidant": 3
+      },
+      "top_hits": [
+        "Linear PDMS L7 in-source fragment (LCAT_E_POS_0447, cos=0.90, mp=11, n=3)",
+        "Carboline alkaloids (LCAT_MC_POS_1077, cos=0.92, mp=4, n=2)",
+        "Oxidized Irgafos 168 (LCAT_E_POS_0004, cos=0.92, mp=4, n=1)",
+        "Cyclic PDMS D9 (LCAT_MC_POS_2920, cos=0.90, mp=17, n=1)",
+        "PDMS oligomer (LCAT_MC_POS_3905, cos=0.90, mp=11, n=1)"
+      ]
+    },
+    {
+      "label": "C4000-54G (++)",
+      "file": "Blank_RB5_C4000-54G.mzML",
+      "group": "cap_med",
+      "ms2_total": 1206,
+      "usable_85": 1205,
+      "confirmed_scans_85": 88,
+      "confirmed_rate_pct": 7.303,
+      "unique_features_85": 12,
+      "unique_features_85_mp3": 4,
+      "categories": {
+        "Salt cluster": 3,
+        "Antioxidant": 2,
+        "Unknown": 3,
+        "Predicted class only": 2,
+        "Siloxane (PDMS)": 2
+      },
+      "top_hits": [
+        "PDMS oligomer (LCAT_MC_POS_3905, cos=0.89, mp=11, n=1)",
+        "Oxidized Irgafos 168 (LCAT_E_POS_0004, cos=0.88, mp=4, n=1)",
+        "Cyclic PDMS D9 (LCAT_MC_POS_2920, cos=0.87, mp=10, n=1)",
+        "Unknown (LCAT_E_POS_0276, cos=0.95, mp=3, n=3)",
+        "Sodium formate cluster (LCAT_MC_POS_0015, cos=0.97, mp=1, n=46)"
+      ]
+    },
+    {
+      "label": "C4000-54A (++)",
+      "file": "Blank_RB6_C4000-54A.mzML",
+      "group": "cap_med",
+      "ms2_total": 1182,
+      "usable_85": 1180,
+      "confirmed_scans_85": 86,
+      "confirmed_rate_pct": 7.288,
+      "unique_features_85": 12,
+      "unique_features_85_mp3": 4,
+      "categories": {
+        "Salt cluster": 3,
+        "Unknown": 4,
+        "Predicted class only": 2,
+        "Siloxane (PDMS)": 2,
+        "Antioxidant": 1
+      },
+      "top_hits": [
+        "PDMS oligomer (LCAT_MC_POS_3905, cos=0.89, mp=10, n=1)",
+        "Oxidized Irgafos 168 (LCAT_E_POS_0004, cos=0.86, mp=3, n=1)",
+        "Cyclic PDMS D9 (LCAT_MC_POS_2920, cos=0.77, mp=8, n=1)",
+        "Unknown (LCAT_E_POS_0276, cos=0.98, mp=4, n=3)",
+        "Sodium formate cluster (LCAT_MC_POS_0015, cos=0.97, mp=1, n=45)"
+      ]
+    },
+    {
+      "label": "C5000-54Y (+)",
+      "file": "Blank_RB4_C5000-54Y.mzML",
+      "group": "cap_low",
+      "ms2_total": 1200,
+      "usable_85": 1197,
+      "confirmed_scans_85": 85,
+      "confirmed_rate_pct": 7.101,
+      "unique_features_85": 11,
+      "unique_features_85_mp3": 4,
+      "categories": {
+        "Salt cluster": 3,
+        "Unknown": 3,
+        "Predicted class only": 2,
+        "Siloxane (PDMS)": 2,
+        "Antioxidant": 1
+      },
+      "top_hits": [
+        "Oxidized Irgafos 168 (LCAT_E_POS_0004, cos=0.89, mp=3, n=1)",
+        "PDMS oligomer (LCAT_MC_POS_3905, cos=0.89, mp=10, n=1)",
+        "Cyclic PDMS D9 (LCAT_MC_POS_2920, cos=0.83, mp=9, n=1)",
+        "Unknown (LCAT_E_POS_0276, cos=0.96, mp=3, n=2)",
+        "Sodium formate cluster (LCAT_MC_POS_0015, cos=0.97, mp=1, n=47)"
+      ]
+    },
+    {
+      "label": "no_cap control 1",
+      "file": "Blank_RB8_Blank_no_cap.mzML",
+      "group": "no_cap",
+      "ms2_total": 1177,
+      "usable_85": 1174,
+      "confirmed_scans_85": 85,
+      "confirmed_rate_pct": 7.24,
+      "unique_features_85": 8,
+      "unique_features_85_mp3": 2,
+      "categories": {
+        "Salt cluster": 4,
+        "Unknown": 2,
+        "Predicted class only": 2
+      },
+      "top_hits": [
+        "Sodium formate cluster (LCAT_MC_POS_0621, cos=0.79, mp=3, n=1)",
+        "Unknown (LCAT_E_POS_0276, cos=0.95, mp=3, n=3)",
+        "Sodium formate cluster (LCAT_MC_POS_0015, cos=0.97, mp=1, n=45)",
+        "Sodium formate cluster (LCAT_MC_POS_0419, cos=0.96, mp=1, n=13)",
+        "Sodium formate cluster (LCAT_MC_POS_0619, cos=0.88, mp=2, n=11)"
+      ]
+    },
+    {
+      "label": "no_cap control 2",
+      "file": "Blank_RB2_10_2_no_cap.mzML",
+      "group": "no_cap",
+      "ms2_total": 1445,
+      "usable_85": 1442,
+      "confirmed_scans_85": 104,
+      "confirmed_rate_pct": 7.212,
+      "unique_features_85": 13,
+      "unique_features_85_mp3": 2,
+      "categories": {
+        "Salt cluster": 3,
+        "Plasticizer": 2,
+        "Antioxidant": 2,
+        "Unknown": 4,
+        "Predicted class only": 2
+      },
+      "top_hits": [
+        "Oxidized Irgafos 168 (LCAT_E_POS_0004, cos=0.89, mp=3, n=1)",
+        "Unknown (LCAT_E_POS_0276, cos=0.97, mp=3, n=5)",
+        "Sodium formate cluster (LCAT_MC_POS_0015, cos=0.97, mp=2, n=49)",
+        "Sodium formate cluster (LCAT_MC_POS_0419, cos=0.98, mp=1, n=14)",
+        "Sodium formate cluster (LCAT_MC_POS_0619, cos=0.91, mp=2, n=13)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+## ST002283 — ForensOMICS Human Bone Lipidomics (UCLan / Northumbria, eLife 2022)
+- **Stated Container**: Eppendorf 2 mL Protein LoBind + Fresh Eppendorf PP Tubes -> Glass Autosampler Vials
+- **Instrument / Polarity**: Thermo Orbitrap ID-X Tribrid (Vanquish AcquireX DDA) | Pos=23438, Neg=20016 (Total MS2=43454, Usable >=85 Da=43454)
+- **Confirmed MS/MS Hits (minMz=85, cos>=0.70, +-10 ppm)**: 340 scans (0.782%) -> **78 unique Lipid CAT entries** (Remove=71, Keep & flag=7; Weak Review=97)
+- **Sensitivity**: minMz=85 & matched>=3: **59** unique (230 scans); minMz=50: **67** unique (matched>=3: **50**)
+- **Container Provenance (unique minMz=85)**: {'Axygen-only': 10, 'Cross-container (>=2)': 26, 'Eppendorf-only': 33, 'Fisherbrand-only': 8, 'AuthenticStandard': 1}
+- **Container Provenance (unique minMz=85, mp>=3)**: {'Axygen-only': 7, 'Cross-container (>=2)': 22, 'Eppendorf-only': 21, 'Fisherbrand-only': 8, 'AuthenticStandard': 1}
+- **Categories (unique)**: {'Unknown': 33, 'Polyether / surfactant': 12, 'Siloxane (PDMS)': 4, 'Predicted class only': 8, 'Plasticizer': 3, 'Antioxidant': 9, 'Fatty acid / glyceride': 6, 'Authentic Standard (L1)': 1, 'Fatty amide / slip agent': 2}
+
+### Top Forensic Hits (Annotated & Multi-Peak Priority)
+| # | Query m/z | RT | Lipid CAT ID | Name | Category | Verdict / Action | dppm | Cos85 (mp) | Cos50 (mp) | Scans | DB Containers | Top Overlapping m/z (q/ref) | Flags |
+|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|---|---|---|
+| 1 | 369.3517 | 10.47 | LCAT_E_POS_0825 | Cholesterol fragment | Fatty acid / glyceride | flag (WARN_QUANT_INTERFERENCE) | +1.04 | 0.887 (30) | 0.857 (31) | 20 | Eppendorf | 147.12(1.00/0.74), 95.09(0.64/1.00), 109.10(0.69/0.69), 161.13(0.75/0.55) | DB_TIER_B2_LOWFRAG |
+| 2 | 531.4069 | 5.70 | LCAT_E_POS_0258 | Oxidized DLTDP | Antioxidant | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | -3.20 | 0.983 (7) | 0.968 (11) | 14 | Eppendorf+Fisher+Axygen | 105.00(1.00/1.00), 85.10(0.11/0.06), 345.21(0.09/0.04), 97.10(0.03/0.09) | OK |
+| 3 | 906.8486 | 13.79 | LCAT_MC_POS_3369 | TG 54:1 | Fatty acid / glyceride | flag (WARN_QUANT_INTERFERENCE) | +0.73 | 0.762 (12) | 0.653 (12) | 11 | Fisher | 605.55(1.00/1.00), 607.57(0.46/0.52), 633.58(0.20/0.34), 95.09(0.08/0.62) | OK |
+| 4 | 824.7690 | 12.94 | LCAT_E_POS_0660 | TG 48:0 | Fatty acid / glyceride | flag (WARN_QUANT_INTERFERENCE) | -1.06 | 0.938 (8) | 0.938 (8) | 8 | Eppendorf+Fisher | 551.50(1.00/1.00), 523.47(0.24/0.34), 579.53(0.17/0.29), 123.12(0.02/0.04) | OK |
+| 5 | 512.4146 | 2.01 | LCAT_MC_POS_1192 | Fatty alcohol ethoxylate | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -3.39 | 0.810 (3) | 0.778 (3) | 6 | Axygen | 89.06(1.00/1.00), 133.09(0.76/0.22), 87.04(0.07/0.03) | OK |
+| 6 | 371.1014 | 2.36 | LCAT_E_POS_0447 | Linear PDMS L7 in-source fragment | Siloxane (PDMS) | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +0.70 | 0.938 (13) | 0.930 (14) | 5 | Eppendorf+Fisher | 285.01(1.00/1.00), 91.06(0.98/0.74), 355.07(0.78/0.43), 268.98(0.43/0.06) | OK |
+| 7 | 473.3176 | 3.97 | LCAT_E_POS_0803 | Methylated bis(di-tert-butylphenyl) phosphite | Antioxidant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.09 | 0.890 (4) | 0.889 (4) | 4 | Eppendorf+Fisher+Axygen | 361.19(1.00/1.00), 417.25(0.44/0.46), 305.13(0.53/0.14), 249.07(0.39/0.01) | OK |
+| 8 | 607.3892 | 7.95 | LCAT_E_POS_0095 | De-tBu oxidized Irgafos 168 | Antioxidant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -3.77 | 0.851 (5) | 0.851 (5) | 4 | Eppendorf+Fisher+Axygen | 495.27(1.00/1.00), 439.20(0.51/0.54), 551.33(0.56/0.39), 327.08(0.31/0.57) | OK |
+| 9 | 816.6385 | 3.63 | LCAT_E_POS_0074 | PEG / PEGylated surfactant | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -3.64 | 0.776 (7) | 0.752 (7) | 4 | Eppendorf+Fisher | 89.06(1.00/1.00), 133.09(0.96/0.72), 177.11(0.34/0.17), 117.09(0.19/0.07) | OK |
+| 10 | 432.2806 | 1.64 | LCAT_E_POS_0663 | Nonaethylene glycol | Polyether / surfactant | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +0.34 | 0.995 (18) | 0.995 (19) | 3 | Eppendorf+Axygen | 89.06(1.00/1.00), 133.09(0.80/0.84), 415.25(0.35/0.26), 177.11(0.25/0.26) | OK |
+| 11 | 675.6751 | 4.54 | LCAT_E_POS_0012 | NAH 22:1 (Erucamide) | Fatty amide / slip agent | flag (WARN_QUANT_INTERFERENCE) | -2.46 | 0.964 (16) | 0.961 (18) | 3 | Eppendorf+Fisher | 338.34(1.00/1.00), 321.31(0.19/0.28), 303.30(0.09/0.16), 97.10(0.06/0.06) | OK |
+| 12 | 371.3166 | 3.81 | LCAT_E_POS_0197 | DEHA | Plasticizer | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +3.04 | 0.840 (4) | 0.831 (5) | 3 | Eppendorf+Fisher | 129.05(1.00/1.00), 147.06(0.77/0.38), 101.06(0.85/0.27), 111.04(0.66/0.25) | DB_MS2_CONFLICT |
+| 13 | 388.2558 | 1.65 | LCAT_E_POS_0692 | Octaethylene glycol | Polyether / surfactant | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +4.01 | 0.993 (14) | 0.993 (15) | 2 | Eppendorf+Axygen | 89.06(1.00/1.00), 133.09(0.64/0.71), 371.23(0.30/0.18), 177.11(0.22/0.20) | OK |
+| 14 | 679.4320 | 8.83 | LCAT_E_POS_0279 | Aryl phosphite / phosphate antioxidant | Antioxidant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +0.38 | 0.937 (7) | 0.937 (7) | 2 | Eppendorf+Fisher | 511.24(1.00/1.00), 455.18(0.34/0.36), 399.12(0.21/0.25), 567.30(0.24/0.10) | OK |
+| 15 | 586.4392 | 6.83 | LCAT_E_POS_0208 | Aminated aryl phosphite | Antioxidant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +1.14 | 0.910 (5) | 0.910 (5) | 2 | Eppendorf+Fisher | 474.31(1.00/1.00), 362.19(0.37/0.77), 418.25(0.49/0.43), 530.38(0.59/0.31) | DB_TIER_B1_CHIMERIC |

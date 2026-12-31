@@ -1,0 +1,28 @@
+## ST004229 — Hippuric Acid Macrophage Lipidomics (Wistar Institute, Cell Reports 2026)
+- **Stated Container**: Corning PYREX Borosilicate Glass Tubes w/ PTFE-lined Caps (Fisher 99502-10 & 999815)
+- **Instrument / Polarity**: Thermo Q Exactive HF-X Orbitrap (Vanquish Accucore C30) | Pos=53618, Neg=7041 (Total MS2=60659, Usable >=85 Da=60657)
+- **Confirmed MS/MS Hits (minMz=85, cos>=0.70, +-10 ppm)**: 4453 scans (7.341%) -> **233 unique Lipid CAT entries** (Remove=216, Keep & flag=17; Weak Review=186)
+- **Sensitivity**: minMz=85 & matched>=3: **198** unique (1706 scans); minMz=50: **227** unique (matched>=3: **196**)
+- **Container Provenance (unique minMz=85)**: {'Axygen-only': 50, 'Fisherbrand-only': 34, 'Cross-container (>=2)': 76, 'Eppendorf-only': 61, 'AuthenticStandard': 9, 'Corning-only': 3}
+- **Container Provenance (unique minMz=85, mp>=3)**: {'Axygen-only': 48, 'Fisherbrand-only': 30, 'Cross-container (>=2)': 61, 'Eppendorf-only': 49, 'AuthenticStandard': 9, 'Corning-only': 1}
+- **Categories (unique)**: {'Plasticizer': 6, 'Salt cluster': 4, 'Unknown': 68, 'Polyether / surfactant': 62, 'Predicted class only': 14, 'Polyolefin oligomer': 4, 'Antioxidant': 16, 'Siloxane (PDMS)': 29, 'Fatty amide / slip agent': 12, 'Fatty acid / glyceride': 9, 'Authentic Standard (L1)': 9}
+- **Blank vs Sample**: Blank=2272/25806 (8.8%) vs Sample=2181/34851 (6.26%), enrichment=1.41x; unique features: Blank-only=32, Shared=165, Sample-only=36
+
+### Top Forensic Hits (Annotated & Multi-Peak Priority)
+| # | Query m/z | RT | Lipid CAT ID | Name | Category | Verdict / Action | dppm | Cos85 (mp) | Cos50 (mp) | Scans | DB Containers | Top Overlapping m/z (q/ref) | Flags |
+|---:|---:|---:|---|---|---|---|---:|---:|---:|---:|---|---|---|
+| 1 | 413.2663 | 33.49 | LCAT_MC_POS_3722 | DEHP | Plasticizer | remove (EXCLUDE_SOLVENT_BACKGROUND) | -1.72 | 0.998 (3) | 0.997 (3) | 579 | Axygen | 301.14(1.00/1.00), 189.02(0.23/0.23), 171.00(0.15/0.15) | OK |
+| 2 | 371.3154 | 11.31 | LCAT_E_POS_0197 | DEHA | Plasticizer | remove (EXCLUDE_CONFIRMED_EXOGENOUS) | +0.01 | 0.931 (7) | 0.923 (8) | 174 | Eppendorf+Fisher | 129.05(1.00/1.00), 147.07(0.46/0.38), 111.04(0.39/0.25), 101.06(0.16/0.27) | DB_MS2_CONFLICT |
+| 3 | 355.0703 | 9.98 | LCAT_MC_POS_1077 | Carboline alkaloids | Predicted class only | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | +0.13 | 0.986 (6) | 0.985 (8) | 37 | Fisher+Axygen | 285.01(1.00/1.00), 91.06(0.61/0.75), 268.98(0.06/0.07), 267.00(0.08/0.05) | OK |
+| 4 | 371.1011 | 12.77 | LCAT_E_POS_0447 | Linear PDMS L7 in-source fragment | Siloxane (PDMS) | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.01 | 0.919 (5) | 0.924 (6) | 34 | Eppendorf+Fisher | 285.01(1.00/1.00), 91.06(0.61/0.74), 355.07(0.97/0.43), 299.06(0.10/0.09) | OK |
+| 5 | 369.3514 | 23.69 | LCAT_E_POS_0825 | Cholesterol fragment | Fatty acid / glyceride | flag (WARN_QUANT_INTERFERENCE) | +0.25 | 0.874 (30) | 0.866 (31) | 33 | Eppendorf | 147.12(1.00/0.74), 95.09(0.54/1.00), 161.13(0.79/0.55), 109.10(0.54/0.69) | DB_TIER_B2_LOWFRAG |
+| 6 | 336.3260 | 11.67 | LCAT_E_POS_0042 | NAH 22:2 (Docosadienamide) | Fatty amide / slip agent | flag (WARN_QUANT_INTERFERENCE) | -0.27 | 0.945 (10) | 0.921 (12) | 22 | Eppendorf+Fisher+Axygen | 319.30(1.00/1.00), 301.29(0.40/0.38), 95.09(0.25/0.23), 97.10(0.18/0.13) | OK |
+| 7 | 816.6408 | 11.63 | LCAT_E_POS_0074 | PEG / PEGylated surfactant | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.78 | 0.983 (9) | 0.982 (13) | 12 | Eppendorf+Fisher | 89.06(1.00/1.00), 133.09(0.64/0.62), 177.11(0.28/0.20), 85.10(0.14/0.17) | OK |
+| 8 | 352.3208 | 9.61 | LCAT_E_POS_0303 | Unsaturated fatty-acyl slip agent | Fatty amide / slip agent | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.18 | 0.806 (5) | 0.770 (7) | 12 | Eppendorf+Axygen | 335.29(1.00/0.86), 95.09(0.40/1.00), 109.10(0.44/0.62), 123.12(0.27/0.34) | OK |
+| 9 | 860.6677 | 11.60 | LCAT_E_POS_0075 | PEG / PEGylated surfactant | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.17 | 0.992 (14) | 0.985 (17) | 11 | Eppendorf | 89.06(1.00/1.00), 133.09(0.81/0.71), 177.11(0.31/0.24), 85.10(0.18/0.15) | OK |
+| 10 | 482.4051 | 9.11 | LCAT_MC_POS_1177 | Fatty alcohol ethoxylate | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -1.35 | 0.973 (4) | 0.969 (4) | 11 | Axygen | 283.18(1.00/1.00), 133.09(0.62/0.62), 89.06(0.58/0.63), 177.11(0.17/0.25) | OK |
+| 11 | 526.4318 | 9.10 | LCAT_MC_POS_1199 | PEG / PEGylated surfactant | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.84 | 0.973 (4) | 0.969 (4) | 11 | Axygen | 327.20(1.00/1.00), 133.09(0.82/0.74), 89.06(0.71/0.58), 177.11(0.25/0.27) | OK |
+| 12 | 496.4204 | 9.79 | LCAT_MC_POS_1183 | Fatty alcohol ethoxylate | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -1.62 | 0.972 (4) | 0.967 (4) | 11 | Axygen | 283.17(1.00/1.00), 133.09(0.52/0.58), 89.06(0.44/0.58), 177.11(0.20/0.24) | OK |
+| 13 | 924.2708 | 13.47 | LCAT_E_POS_0552 | Linear PDMS L12 | Siloxane (PDMS) | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.47 | 0.972 (19) | 0.966 (20) | 11 | Eppendorf+Fisher | 355.07(1.00/1.00), 359.03(0.41/0.45), 285.01(0.25/0.36), 429.09(0.37/0.25) | OK |
+| 14 | 571.4288 | 11.39 | LCAT_E_POS_0047 | Steareth-19 | Polyether / surfactant | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.64 | 0.958 (8) | 0.956 (8) | 11 | Eppendorf | 89.06(1.00/1.00), 133.09(0.97/0.74), 177.11(0.43/0.27), 85.10(0.17/0.14) | DB_MS2_CONFLICT |
+| 15 | 772.6149 | 11.70 | LCAT_E_POS_0084 | Cyclic peptides | Predicted class only | remove (EXCLUDE_UNANNOTATED_LEACHABLE) | -0.40 | 0.952 (10) | 0.952 (15) | 11 | Eppendorf+Fisher+Axygen | 89.06(1.00/1.00), 133.09(0.76/0.57), 177.11(0.35/0.16), 85.10(0.17/0.18) | OK |
